@@ -358,7 +358,7 @@ async def run_interview(posting_id: str, req: InterviewRequest, user: UserId) ->
             if not req.answer.strip():
                 raise HTTPException(422, "답변을 입력해 주세요.")
             if now.turns[-1].answer is None:  # 피드백만 실패했으면 답은 이미 저장돼 있다
-                await _ai(interview.answer(saved, now, req.answer.strip()))
+                await _ai(interview.answer(saved, now, req.answer.strip(), req.signals))
         elif not any(t.answer for t in now.turns):
             raise HTTPException(409, "답변을 하나 이상 한 뒤에 끝낼 수 있어요.")
 
