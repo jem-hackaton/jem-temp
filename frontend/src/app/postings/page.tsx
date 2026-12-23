@@ -70,6 +70,7 @@ function Row({ posting, matched, preps }: { posting: Posting; matched: string[];
             {posting.org && <span className="font-medium text-foreground"> {posting.org}</span>}
           </p>
           <h2 className="mt-1.5 text-xl leading-snug font-semibold tracking-[-0.01em] break-keep group-hover:underline">{posting.title}</h2>
+          {posting.closed && <p className="mt-1.5 text-sm font-medium text-urgent">마감된 것 같아요. 지원 페이지가 없어졌어요.</p>}
           {matched.length > 0 && (
             <p className="mt-3 text-sm font-medium text-brand">내 스펙과 겹침: {matched.slice(0, 6).join(", ")}</p>
           )}
@@ -83,7 +84,7 @@ function Row({ posting, matched, preps }: { posting: Posting; matched: string[];
           {Object.entries(posting.details).map(([k, v]) => (
             <div key={k} className="grid gap-x-4 sm:grid-cols-[5rem_1fr]">
               <dt className="text-muted-foreground">{k}</dt>
-              <dd className="whitespace-pre-line">{v}</dd>
+              <dd className="min-w-0 wrap-anywhere whitespace-pre-line">{v}</dd>
             </div>
           ))}
           <div className="grid gap-x-4 sm:grid-cols-[5rem_1fr]">

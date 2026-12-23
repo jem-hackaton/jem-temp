@@ -229,6 +229,7 @@ class Posting(BaseModel):
     source: str
     details: dict[str, str]  # 화면에 그대로 보여 줄 항목 ("지원 자격": "...")
     custom: bool = False  # 사용자가 직접 등록한 공고
+    closed: bool = False  # 지원 페이지가 없어져 마감된 것으로 보임 (수집할 때 확인, ADR 0029)
 
 
 class PostingSource(BaseModel):

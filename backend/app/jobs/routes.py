@@ -15,7 +15,8 @@ from fastapi import APIRouter, HTTPException, Query, Response, UploadFile
 
 from app.auth import UserId
 from app.jobs import analysis, certs, insights, interview, optimize, plan, portfolio, recycle, reuse, study, writing
-from app.jobs.sources import KST, load_postings, valid_day
+from app.jobs.collected import merge
+from app.jobs.sources import KST, collected, load_postings, valid_day
 from app.jobs.store import get_store
 from app.schemas import (AnalyzeRequest, ApplyRecord, Card, CardUpdate, CertRequest, CertSuggestion, Documents, DocumentsView,
                          EssayQuestion, EssayQuestionInput, ExamId, ImportRequest, Insights, InterviewRequest,
@@ -162,6 +163,7 @@ async def analyze(posting_id: str, req: AnalyzeRequest, user: UserId) -> SavedPo
         raise HTTPException(409, "먼저 내 스펙을 등록해 주세요.")
     if req.text:
         saved.source_text = req.text
+    saved.posting = merge(saved.posting, (await collected()).get(posting_id))  # 담은 뒤에 찾은 상세 내용도 쓴다
     saved.analysis = await _ai(analysis.analyze(saved, spec))
     await _get_saved(user, posting_id)  # 분석하는 동안 공고를 뺐으면 되살리지 않는다
     now = await asyncio.to_thread(store.get_spec, user)
@@ -634,4 +636,4 @@ async def find_next(posting_id: str, user: UserId) -> list[NextPosting]:
     current, saved = await _load_plan(user)
     spec = await asyncio.to_thread(get_store().get_spec, user)
     board = await load_postings()
-    return await _ai(recycle.next_postings(current, saved, rejected, spec, board.postings))
+    return await _ai(recycle.next_postings(current, saved, rejected, spec, [p for p in board.postings if not p.closed]))
