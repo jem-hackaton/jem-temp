@@ -80,7 +80,7 @@
 
 ## 움직임
 
-- 뚜렷한 움직임은 네 장면에만 쓴다 (ADR 0026, 0028): 소개 첫 장의 한 줄로 잇기 `PrepLine`, 카드 합치기 `MergeStory`, 순위 상승 `RankClimb`, 준비 완료 `PriceDrops`.
+- 뚜렷한 움직임은 네 장면에만 쓴다 (ADR 0026, 0029): 소개 첫 장의 한 줄로 잇기 `PrepLine`, 카드 합치기 `MergeStory`, 순위 상승 `RankClimb`, 준비 완료 `PriceDrops`.
 - 나머지는 짧고 옅은 CSS로 둔다. 화면 등장(`rise`, `Page`에 들어 있음), 버튼 눌림(`button-press`), 점수 원(`score-fill`)을 다시 쓴다.
 - 장면을 만들 때는 `components/motion.tsx`의 `EASE`, `SPRING`과 `motion/react-m`의 `m`을 쓴다. `motion.div`는 오류가 난다.
 - 숫자는 실제 값이나 예시라고 밝힌 값만 움직인다.
