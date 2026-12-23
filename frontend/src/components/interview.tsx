@@ -318,7 +318,7 @@ export function InterviewRoom({
     <>
       <p role="status" className="text-sm text-muted-foreground empty:sr-only">
         {busy === "prepare" && (mode === "voice" ? "마이크를 켜고 있어요." : "카메라와 마이크를 켜고 있어요. 처음에는 몇 초 걸려요.")}
-        {!busy && voice.state === "loading" && "면접관이 말을 꺼내려고 해요."}
+        {!busy && voice.state === "loading" && "면접관이 곧 질문해요. 소리를 켜 주세요."}
         {!busy && voice.state === "speaking" && "면접관이 질문하고 있어요."}
         {busy === "start" && "공고와 내 스펙, 자소서를 읽고 질문을 준비하고 있어요."}
         {busy === "hearing" && "마지막 말까지 받아 적고 있어요."}
@@ -352,9 +352,14 @@ export function InterviewRoom({
             </p>
             <h2 className="mt-2 text-xl leading-snug font-semibold break-keep sm:text-2xl">{last.question}</h2>
             {!answering && !voice.failed && (
-              <Button variant="ghost" size="sm" className="mt-2" onClick={() => ask(last.question)} disabled={!!busy || voice.state !== "idle"}>
-                <Volume2 aria-hidden />
-                질문 다시 듣기
+              <Button
+                variant={voice.state === "idle" ? "ghost" : "secondary"}
+                className={cn("mt-3", voice.state !== "idle" && "disabled:opacity-100")}
+                onClick={() => ask(last.question)}
+                disabled={!!busy || voice.state !== "idle"}
+              >
+                <Volume2 aria-hidden className={cn(voice.state !== "idle" && "animate-pulse")} />
+                {{ idle: "질문 다시 듣기", loading: "소리 준비 중", speaking: "질문 읽는 중" }[voice.state]}
               </Button>
             )}
           </>
@@ -386,7 +391,8 @@ export function InterviewRoom({
                 답변 끝내기
               </Button>
             ) : (
-              <Button size="lg" className={answerButton} onClick={startAnswer} disabled={!!busy}>
+              // 소리가 나오기 전에 누르면 질문을 듣지 못하므로 기다린다. 읽는 중에는 눌러서 바로 답할 수 있다
+              <Button size="lg" className={answerButton} onClick={startAnswer} disabled={!!busy || voice.state === "loading"}>
                 답변 시작하기
               </Button>
             ))}

@@ -138,6 +138,7 @@ async function mockApi(page: Page) {
     if (path.endsWith("/interview/voice")) {
       voice.calls++;
       if (!voice.works) return route.fulfill({ status: 502, json: { detail: "실패" }, headers: { "access-control-allow-origin": "*" } });
+      await new Promise((r) => setTimeout(r, 1000)); // 소리를 만드는 시간
       return route.fulfill({ contentType: "audio/wav", body: silentWav(), headers: { "access-control-allow-origin": "*" } });
     }
     if (path.endsWith("/interview")) {
@@ -703,6 +704,8 @@ test.describe("AI 면접", () => {
     voice.works = true;
     await page.getByRole("button", { name: "음성 면접 시작" }).click();
     const again = page.getByRole("button", { name: "질문 다시 듣기" });
+    await expect(page.getByRole("button", { name: "소리 준비 중" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "답변 시작하기" })).toBeDisabled(); // 소리가 나오기 전에는 기다린다
     await expect(page.getByText("면접관이 질문하고 있어요.")).toBeVisible();
     await expect(again).toBeEnabled(); // 끝까지 읽었다
     await again.click();

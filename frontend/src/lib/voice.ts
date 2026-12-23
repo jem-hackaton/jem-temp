@@ -1,6 +1,7 @@
 // 면접관 목소리: 서버가 만든 사람 같은 음성(mp3)을 튼다. 받지 못하면 브라우저 내장 음성으로 읽는다.
 import { useCallback, useEffect, useRef, useState } from "react";
 
+const LOAD_WAIT_MS = 10_000; // 서버 음성을 이만큼 기다리고, 늦으면 내장 음성으로 읽는다
 const START_WAIT_MS = 4000; // 내장 음성이 이 안에 소리를 내지 않으면 읽지 못한 것으로 본다
 // 아주 짧은 무음 wav. iPhone은 버튼을 누른 순간 한 번 틀어 둔 오디오만 나중에 다시 틀 수 있다
 const SILENCE = "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==";
@@ -13,6 +14,13 @@ function koreanVoice(): SpeechSynthesisVoice | null | undefined {
   const voices = window.speechSynthesis.getVoices();
   if (!voices.length) return undefined;
   return voices.find((v) => /^ko\b/i.test(v.lang.replace("_", "-"))) ?? null;
+}
+
+function within<T>(work: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("시간 초과")), ms);
+    work.then(resolve, reject).finally(() => clearTimeout(timer));
+  });
 }
 
 /** 내장 음성으로 읽는다. 끝까지 읽으면 true, 읽지 못하면 false */
@@ -86,7 +94,7 @@ export function useVoice() {
       let ok = false;
       try {
         if (last.current?.text !== text) {
-          const url = URL.createObjectURL(await load());
+          const url = URL.createObjectURL(await within(load(), LOAD_WAIT_MS));
           if (!current()) return URL.revokeObjectURL(url);
           if (last.current) URL.revokeObjectURL(last.current.url);
           last.current = { text, url };
