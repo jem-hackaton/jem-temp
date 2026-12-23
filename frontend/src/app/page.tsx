@@ -2,7 +2,7 @@
 
 import { ArrowUpRight } from "lucide-react";
 import { ThemeArt } from "@/components/theme-art";
-import type { ArtName } from "@/lib/art";
+import { FeatureJourney } from "@/components/feature-journey";
 import Link from "next/link";
 import { MergeStory } from "@/components/merge-story";
 import { useApp } from "@/hooks/use-app";
@@ -13,14 +13,7 @@ import { TYPE_LABELS } from "@/lib/postings";
 import type { PostingType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const PAGES = ["소개", "한 번에 준비하기", "할 수 있는 일", "모집 중인 공고"];
-
-const SERVICES: { title: string; body: string; href: string; art: ArtName; objectPosition?: string }[] = [
-  { title: "공고 고르기", body: "채용, 인턴, 부트캠프, 공모전을 한곳에서 봐요. 내 스펙과 겹치는 공고부터 보여요.", href: "/postings", art: "magnifier", objectPosition: "object-[75%_50%]" },
-  { title: "일정 짜기", body: "마감일부터 거꾸로 할 일을 나눠요. 먼저 할 일과 시간이 모자란 공고도 알려 줘요.", href: "/plan", art: "cubes", objectPosition: "object-[78%_50%]" },
-  { title: "서류와 면접", body: "자소서를 쓰고 평가받고, AI 면접을 연습해요.", href: "/saved", art: "mic" },
-  { title: "준비 다시 쓰기", body: "불합격해도 해 둔 준비로 지원할 수 있는 다른 공고를 찾아 줘요.", href: "/saved", art: "rings" },
-];
+const PAGES = ["소개", "할 수 있는 일", "한 번에 준비하기", "모집 중인 공고"];
 
 const heading = "text-4xl leading-[1.1] font-semibold tracking-[-0.028em] break-keep sm:text-5xl lg:text-[clamp(3rem,7.4svh,4.5rem)]";
 const number = "text-5xl leading-none font-semibold tracking-[-0.03em] tabular-nums";
@@ -99,7 +92,9 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section aria-label={PAGES[1]} className={page}>
+      <FeatureJourney />
+
+      <section aria-label={PAGES[2]} className={page}>
         <div className="wrap flex flex-1 flex-col justify-center gap-8 lg:gap-[5svh]">
           <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
             <h2 className={heading}>
@@ -111,40 +106,7 @@ export default function LandingPage() {
               내 일정 보기
             </PillLink>
           </div>
-          <MergeStory active={active === 1} />
-        </div>
-      </section>
-
-      <section aria-label={PAGES[2]} className={page}>
-        <div className="wrap flex flex-1 flex-col justify-center gap-8 lg:gap-[5svh]">
-          <h2 className={cn(heading, "lg:text-right")}>
-            <span className="text-primary dark:text-[#4f83ff]">공고 찾기부터</span>
-            <br />
-            면접까지 이어서 해요
-          </h2>
-          <ul className="grid gap-4 sm:grid-cols-2 lg:h-[min(30rem,56svh)] lg:grid-cols-4">
-            {SERVICES.map(({ title, body, href, art, objectPosition }, i) => (
-              <li key={title} className={cn("h-64 lg:h-auto", i % 2 === 1 ? "lg:pt-10" : "lg:pb-10")}>
-                <Link
-                  href={href}
-                  className="not-dark:shadow-(--lift) group relative isolate flex h-full flex-col justify-between gap-6 overflow-hidden rounded-3xl border border-(--glass-border) dark:border-white/10 p-5 outline-none focus-visible:ring-3 focus-visible:ring-ring"
-                >
-                  <ThemeArt
-                    art={art}
-                    fill
-                    sizes="(min-width: 1024px) 30rem, 100vw"
-                    className={cn("-z-10 object-cover transition-transform duration-700 ease-out group-hover:scale-105 motion-reduce:transition-none", objectPosition)}
-                  />
-                  <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(rgb(245_248_255/0.95),transparent_40%,rgb(245_248_255/0.8)_65%,#f5f8ff_90%)] dark:bg-[linear-gradient(rgb(2_3_6/0.7),transparent_35%,transparent_50%,rgb(2_3_6/0.94)_82%)]" />
-                  <span className="flex items-start justify-between gap-3">
-                    <h3 className="text-2xl leading-snug font-semibold tracking-[-0.02em] break-keep">{title}</h3>
-                    <Arrow className="bg-paper text-ink" />
-                  </span>
-                  <span className="text-sm leading-relaxed break-keep text-foreground/85 dark:text-white/85">{body}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <MergeStory active={active === 2} />
         </div>
       </section>
 
