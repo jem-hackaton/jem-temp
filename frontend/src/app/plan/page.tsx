@@ -7,6 +7,7 @@ import cubes from "@/art/cubes.webp";
 import { TimeBudget } from "@/components/budget";
 import { CalendarExport } from "@/components/calendar-export";
 import { InsightsPanel } from "@/components/insights-panel";
+import { Optimizer } from "@/components/optimizer";
 import { Page } from "@/components/page";
 import { PriceDrops } from "@/components/price";
 import { ReusePanel } from "@/components/reuse-panel";
@@ -596,6 +597,15 @@ export default function PlanPage() {
             </div>
             {plan.today.length > 0 && <TodayStudy items={plan.today} />}
             <Summary plan={plan} cards={cards} postings={postings} onMove={move} />
+            {plan.optimization && (
+              <Optimizer
+                result={plan.optimization}
+                names={new Map([...postings].map(([id, p]) => [id, [p.org, p.title].filter(Boolean).join(" ")]))}
+                cards={new Map(cards.map((c) => [c.id, `${c.title} (${c.hours}시간)`]))}
+                unanalyzed={(me?.saved ?? []).filter((s) => !s.rejected && !s.analysis && (daysLeft(s.posting.deadline) ?? 0) >= 0).length}
+                onDaily={setDaily}
+              />
+            )}
             <details className="group mt-4">
               <summary className={cn(buttonVariants({ variant: "outline" }), "cursor-pointer list-none")}>
                 <span className="group-open:hidden">남은 시간과 분석 보기</span>
