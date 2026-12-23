@@ -136,7 +136,7 @@ function PreparePosting({
             aria-current={active === t.id ? "page" : undefined}
             className={cn(
               "rounded-full px-4 py-2.5 font-semibold hover:bg-foreground/10 sm:px-7",
-              active === t.id && "bg-paper text-ink hover:bg-paper",
+              active === t.id && "bg-paper text-ink hover:bg-paper not-dark:bg-primary not-dark:text-white not-dark:hover:bg-primary not-dark:hover:text-white",
             )}
           >
             {t.label}

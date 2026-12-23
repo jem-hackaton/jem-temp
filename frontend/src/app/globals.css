@@ -61,7 +61,7 @@
   --paper: #d8e4ff; /* 고른 항목과 눈에 띄는 숫자 카드 */
   --ink: #05070d;
   --urgent: #cc1f3d;
-  --background: #f5f8ff;
+  --background: #edf2ff;
   --foreground: #0b1224;
   --card: #fff;
   --card-foreground: #0b1224;
@@ -76,14 +76,17 @@
   --accent: #e2eaff;
   --accent-foreground: #0b1224;
   --destructive: #cc1f3d;
-  --border: rgb(11 18 36 / 0.12);
+  --border: rgb(26 60 160 / 0.14);
   --input: rgb(11 18 36 / 0.22);
   --ring: #3d74ff;
   --panel-from: #fff;
   --panel-to: #fff;
   --glass: rgb(255 255 255 / 0.85);
   --glass-border: rgb(11 18 36 / 0.12);
-  --glow: rgb(20 72 255 / 0.07);
+  --glow: rgb(20 72 255 / 0.18);
+  /* 카드와 그림 머리를 바탕에서 띄우는 파란 그림자. 다크에는 없다 */
+  --lift: 0 1px 2px rgb(11 18 36 / 0.05), 0 20px 44px -24px rgb(26 79 224 / 0.38);
+  --control: #fff;
   --trunk: #1f5bff;
   --closed: #7a859c;
   --line-1: #d9660f;
@@ -128,6 +131,8 @@
   --glass: rgb(255 255 255 / 0.1);
   --glass-border: rgb(255 255 255 / 0.15);
   --glow: rgb(20 72 255 / 0.2);
+  --lift: none;
+  --control: rgb(255 255 255 / 0.05);
   --trunk: #3d74ff; /* 노선도 */
   --closed: #6b7690;
   --line-1: #ff9f5a;
@@ -190,13 +195,13 @@ body::before {
 
 /* 내용을 담는 면: panel은 유리 카드, paper는 밝은 카드, feature는 화면에서 가장 중요한 것 하나를 말하는 파란 카드 */
 @utility panel {
-  @apply rounded-3xl border border-foreground/8 bg-linear-to-b from-(--panel-from) to-(--panel-to);
+  @apply rounded-3xl border border-foreground/8 bg-linear-to-b from-(--panel-from) to-(--panel-to) shadow-(--lift);
 }
 @utility glass {
   @apply border border-(--glass-border) bg-(--glass) backdrop-blur-xl;
 }
 @utility paper {
-  @apply rounded-3xl bg-paper text-ink;
+  @apply rounded-3xl bg-paper text-ink shadow-(--lift);
 }
 @utility feature {
   @apply rounded-3xl bg-[linear-gradient(135deg,#2f6bff_0%,#1440e0_45%,#061a6b_100%)] p-6 text-white sm:p-8;

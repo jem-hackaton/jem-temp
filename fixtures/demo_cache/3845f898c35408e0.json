@@ -1,0 +1,38 @@
+{
+ "sentences": [
+  {
+   "text": "학식 알리미 개발에서 백엔드 성능 개선을 맡아 팀 결과에 기여했습니다.",
+   "evidence_ids": [
+    "S12",
+    "S13",
+    "S14"
+   ],
+   "line_break": false
+  },
+  {
+   "text": "4인 팀에서 Spring Boot, MySQL, Redis 기반 백엔드를 담당했고, 메뉴 조회 API 응답시간을 800ms에서 120ms로 개선했습니다.",
+   "evidence_ids": [
+    "S13",
+    "S14"
+   ],
+   "line_break": false
+  },
+  {
+   "text": "서비스는 사용자 300명에게 이용됐습니다.",
+   "evidence_ids": [
+    "S15"
+   ],
+   "line_break": false
+  },
+  {
+   "text": "이 경험을 통해 협업에서는 성능 목표와 변경 근거를 공유하는 일이 중요하다고 생각했습니다.",
+   "evidence_ids": [],
+   "line_break": false
+  },
+  {
+   "text": "다만 현재 자료에는 팀원과 의견이 달랐던 상황이나 조율한 행동이 없어, 그 부분은 꾸며 쓰지 않았습니다.",
+   "evidence_ids": [],
+   "line_break": false
+  }
+ ]
+}

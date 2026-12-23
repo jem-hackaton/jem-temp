@@ -9,6 +9,7 @@ import mic from "@/art/mic.webp";
 import papers from "@/art/papers.webp";
 import rings from "@/art/rings.webp";
 import { useApp } from "@/hooks/use-app";
+import { STEPS } from "@/components/step-guide";
 import { usePageScroll } from "@/hooks/use-page-scroll";
 import { daysLeft, ddayLabel, TYPE_LABELS } from "@/lib/postings";
 import type { PostingType } from "@/lib/types";
@@ -108,7 +109,7 @@ export default function LandingPage() {
 
   return (
     <main ref={ref} data-pages className="flex-1 overflow-x-clip">
-      <section aria-label={PAGES[0]} className={cn(page, "dark bg-background")}>
+      <section aria-label={PAGES[0]} className={cn(page, "dark rounded-b-[2.5rem] bg-background dark:rounded-none")}>
         <Image src={hourglass} alt="" fill preload fetchPriority="high" sizes="100vw" className="-z-10 object-cover object-[55%_50%]" />
         <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(2_3_6/0.95),rgb(2_3_6/0.6)_22%,transparent_48%)] max-lg:bg-[linear-gradient(rgb(2_3_6/0.55),rgb(2_3_6/0.35)_35%,rgb(2_3_6/0.9)_80%)]" />
         <div className="wrap flex flex-1 flex-col justify-center gap-10 lg:flex-row lg:items-center lg:justify-between">
@@ -128,6 +129,16 @@ export default function LandingPage() {
                 공고 먼저 보기
               </PillLink>
             </div>
+            <ol aria-label="시작하는 순서" className="mt-6 flex flex-wrap gap-2 text-sm lg:mt-[4svh]">
+              {STEPS.map(({ href, title }, i) => (
+                <li key={href}>
+                  <Link href={href} className="glass flex h-10 items-center gap-2 rounded-full pr-4 pl-1.5 font-semibold outline-none hover:bg-white/20 focus-visible:ring-3 focus-visible:ring-ring">
+                    <span className="grid size-7 place-items-center rounded-full bg-primary text-white">{i + 1}</span>
+                    {title}
+                  </Link>
+                </li>
+              ))}
+            </ol>
           </div>
           <ClosingSoon />
         </div>
@@ -213,7 +224,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section aria-label={PAGES[3]} className={cn(page, "dark bg-background dark:bg-transparent")}>
+      <section aria-label={PAGES[3]} className={cn(page, "dark rounded-t-[2.5rem] bg-background dark:rounded-none dark:bg-transparent")}>
         <div aria-hidden className="absolute inset-y-0 right-0 -z-10 w-full opacity-40 lg:w-3/5 lg:opacity-100">
           <Image src={rings} alt="" fill sizes="(min-width: 1024px) 60vw, 100vw" className="mask-[radial-gradient(closest-side,#000_45%,transparent)] object-cover" />
         </div>

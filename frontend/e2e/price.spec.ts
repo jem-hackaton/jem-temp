@@ -27,6 +27,7 @@ test("공고 2개 담기 → 가격 → 공통 준비 완료 → 둘 다 할인 
   expect(await fits()).toBe(true);
 
   await page.goto("/plan");
+  await page.getByText("남은 시간과 분석 보기").click();
   const budget = page.getByRole("region", { name: "내 시간 잔액" });
   await expect(budget).toContainText("1월 29일까지 152시간");
   await budget.getByRole("button", { name: "1시간", exact: true }).click();

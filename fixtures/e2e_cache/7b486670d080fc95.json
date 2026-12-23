@@ -1,0 +1,14 @@
+{
+ "scores": [
+  {
+   "number": 1,
+   "score": 40,
+   "reason": "Spring Boot API의 실사용·성능 개선은 강점이나 Docker·EC2·JUnit 근거와 의견 조율 사례가 없어요."
+  },
+  {
+   "number": 2,
+   "score": 40,
+   "reason": "API 실사용 경험은 강점이나 Docker 학습은 실무 경험이 아니며, EC2·JUnit과 의견 조율 근거가 없어요."
+  }
+ ]
+}

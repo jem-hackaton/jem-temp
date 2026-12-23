@@ -73,12 +73,23 @@ async function authHeader(): Promise<Record<string, string>> {
 
 /** 사용자별 JSON API. 실패하면 서버가 보낸 안내 문구로 에러를 던진다 */
 export async function request<T>(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<T> {
+  const res = await send(method, path, body);
+  return (res.status === 204 ? undefined : await res.json()) as T;
+}
+
+/** 로그인해야 받을 수 있는 파일 */
+export async function requestFile(path: string): Promise<Blob> {
+  return (await send("GET", path)).blob();
+}
+
+async function send(method: string, path: string, body?: unknown): Promise<Response> {
+  const form = body instanceof FormData; // 파일을 보낼 때는 브라우저가 Content-Type을 정한다
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
       method,
-      headers: { "Content-Type": "application/json", ...(path === "/api/postings" ? {} : await authHeader()) },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: { ...(form ? {} : { "Content-Type": "application/json" }), ...(path === "/api/postings" ? {} : await authHeader()) },
+      body: form ? body : body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
     throw new Error("서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.");
@@ -87,5 +98,5 @@ export async function request<T>(method: "GET" | "POST" | "PUT" | "PATCH" | "DEL
     const detail: unknown = (await res.json().catch(() => null))?.detail;
     throw new Error(typeof detail === "string" ? detail : `요청을 처리하지 못했어요 (${res.status}).`);
   }
-  return (res.status === 204 ? undefined : await res.json()) as T;
+  return res;
 }

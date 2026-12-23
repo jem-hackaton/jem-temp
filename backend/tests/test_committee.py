@@ -9,7 +9,7 @@ import app.jobs.committee as committee
 import app.jobs.committee_routes as committee_routes
 from app.jobs.committee import LEVEL_COUNTS, POOL, DraftDebate, DraftPool, DraftScores, rank_of
 from app.jobs.store import get_store
-from app.schemas import (Analysis, Card, CardSource, Documents, EssayQuestion, Interview, InterviewReport, Plan, Posting, Project,
+from app.schemas import (Analysis, Card, CardSource, Documents, EssayQuestion, Interview, InterviewReport, Plan, Posting,
                          Requirement, SavedPosting, Spec, Writing)
 
 A = {"X-User-Id": "00000000-0000-4000-8000-00000000000a"}
@@ -40,9 +40,12 @@ def isolated(monkeypatch):
     monkeypatch.setenv("SUPABASE_SECRET_KEY", "")
     get_store.cache_clear()
     store = get_store()
-    store.put_spec(USER, Spec(name="김세종", school="세종대", major="컴퓨터공학", grade=None, gpa=None, desired_roles=[], skills=["나의기술"],
-                              projects=[Project(name="알리미", role=None, stack=["Java"], outcomes=[])], experiences=[],
-                              certificates=[], awards=[], languages=[], links=["https://me.example"]))
+    store.put_spec(USER, Spec.model_validate({
+        "name": "김세종", "phone": "010-1234-5678", "disability": "대상", "skills": ["나의기술"], "links": ["https://me.example"],
+        "universities": [{"name": "세종대", "major": "컴퓨터공학", "start": None, "end": None, "status": "재학", "gpa": None, "gpa_max": None}],
+        "careers": [{"employment": "인턴", "company": "가온소프트", "department": None, "start": "2026-07-01", "end": None, "position": None,
+                     "duties": "세종대 산학협력 과제에서 API 개발"}],
+        "portfolio": {"filename": "p.pdf", "size": 1, "uploaded_at": "2026-12-24", "text": "김세종의 알리미\nhttps://me.example/app"}}))
     store.put_saved(USER, saved())
     store.put_documents(USER, "a", interviewed(70))
     store.put_plan(USER, Plan(cards=[
@@ -103,7 +106,8 @@ def final(client, verdict) -> list[dict]:
 
 def test_ranks_blind_applications_by_average(client, llm):
     v = run(client)
-    assert not any(w in p for p in llm for w in ("김세종", "세종대", "me.example", "비밀소개", "강하람"))
+    assert not any(w in p for p in llm for w in ("김세종", "세종대", "me.example", "010-1234", "장애", "비밀소개", "강하람"))
+    assert any("알리미" in p and "산학협력" in p for p in llm)
     assert len(v["ranking"]) == POOL + 1 and sum(r["me"] for r in v["ranking"]) == 1
     assert len({r["alias"] for r in v["ranking"]}) == POOL + 1 and v["questions"] == ["동기"]
     averages = [r["average"] for r in v["ranking"]]

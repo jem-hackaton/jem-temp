@@ -43,7 +43,7 @@ CERTS: dict[ExamId, Cert] = {
 def available(plan: Plan, spec: Spec | None) -> list[ExamId]:
     """이미 일정에 있거나 딴 것, 접수할 수 있는 회차가 없는 것은 뺀다."""
     planned = {c.exam_id for c in plan.cards}
-    owned = " ".join([*spec.certificates, *spec.languages]).lower() if spec else ""
+    owned = " ".join(filter(None, [*(c.name for c in spec.certificates), *(x.test for x in spec.languages)])).lower() if spec else ""
     return [i for i, c in CERTS.items()
             if i not in planned and not any(w in owned for w in c.words) and next_exam(i, None, c.hours)]
 

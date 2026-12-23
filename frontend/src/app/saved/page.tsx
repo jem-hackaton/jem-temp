@@ -203,7 +203,7 @@ function SavedItem({ item, price, counting }: { item: SavedPosting; price?: Pric
         </Link>
         {me?.spec && analysis && (
           <Link className={buttonVariants({ variant: "outline" })} href={`/committee?posting=${encodeURIComponent(posting.id)}`}>
-            먼저 떨어져 보기
+            모의 심사
           </Link>
         )}
         {me?.spec && !rejected && (

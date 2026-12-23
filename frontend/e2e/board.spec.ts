@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { EMPTY_SPEC } from "../src/lib/spec-fields";
 import type { DocumentsView, Insights, Interview, Me, NextPosting, PlanCard, PlanView, Posting, SavedPosting, Spec, StudyView, Writing } from "../src/lib/types";
 import { signIn } from "./login";
 import { fakeSpeech } from "./speech";
@@ -26,19 +27,11 @@ const POSTINGS = [
   posting("p2", "서버 인턴", { type: "intern_conversion", deadline: deadline(9), tags: ["백엔드", "Java"] }),
 ];
 const SPEC: Spec = {
+  ...EMPTY_SPEC,
   name: "김세종",
-  school: "세종대",
-  major: null,
-  grade: null,
-  gpa: null,
   desired_roles: ["백엔드 개발자"],
+  universities: [{ name: "세종대", major: null, start: null, end: null, status: null, gpa: null, gpa_max: null }],
   skills: ["Java"],
-  projects: [{ name: "학식 알리미", role: null, stack: ["Java"], outcomes: [] }],
-  experiences: [],
-  certificates: [],
-  awards: [],
-  languages: [],
-  links: [],
 };
 
 const planCard = (id: string, title: string, over: Partial<PlanCard>): PlanCard => ({
@@ -273,13 +266,14 @@ test("스펙 등록 → 겹치는 공고 먼저 보기 → 담기 → 갭 분석
   await mockApi(page);
   await page.goto("/spec");
   await page.getByLabel("이름", { exact: true }).fill("김세종");
-  await page.getByLabel("학교").fill("세종대");
-  await page.getByLabel("희망 직무").fill("백엔드 개발자");
-  await page.getByLabel("기술 (쉼표로 구분)", { exact: true }).fill("Java");
-  await page.getByLabel("프로젝트 이름").fill("학식 알리미");
-  await page.getByLabel("사용 기술").fill("Java");
+  await page.getByRole("button", { name: "백엔드 개발자" }).click();
+  await page.getByRole("button", { name: "다음" }).click();
+  await page.getByRole("button", { name: "대학교 추가" }).click();
+  await page.getByRole("group", { name: "대학교 1" }).getByLabel("학교명").fill("세종대");
+  await page.getByRole("button", { name: /기술·링크/ }).click();
+  await page.getByLabel("기술 (쉼표로 구분)").fill("Java, ");
   const put = page.waitForRequest((r) => r.method() === "PUT" && r.url().endsWith("/api/spec"));
-  await page.getByRole("button", { name: "스펙 저장" }).click();
+  await page.getByRole("button", { name: "저장하고 마치기" }).click();
   expect((await put).postDataJSON()).toEqual(SPEC);
   await page.getByRole("link", { name: "나와 겹치는 공고 보기" }).click();
 
@@ -303,7 +297,7 @@ test("담은 공고 → 겹치는 준비를 합친 일정 → 버튼과 끌어�
   await page.goto("/postings");
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("button", { name: "프론트엔드 채용 담기" }).click();
-  await page.getByRole("link", { name: "일정" }).click();
+  await page.getByRole("link", { name: "일정", exact: true }).click();
 
   const column = (name: string) => page.getByRole("region", { name, exact: true });
   await expect(page.getByText("8시간을 아꼈어요", { exact: false })).toBeVisible();
@@ -434,6 +428,7 @@ test("일정에서 효과가 큰 준비, 안 쓴 경험, 반복된 부족을 알
   await page.goto("/postings");
   await page.getByRole("button", { name: "프론트엔드 채용 담기" }).click();
   await page.goto("/plan");
+  await page.getByText("남은 시간과 분석 보기").click();
   const found = page.getByRole("region", { name: "내 기록에서 찾은 것" });
   await expect(found.getByText("공고 2개의 부족한 요건이 채워져요.")).toBeVisible();
   await expect(found.getByText("33점 → 67점")).toBeVisible();

@@ -12,12 +12,12 @@ export function SiteHeader() {
   const pathname = usePathname();
   const { user, login, logout, me, error, clearError, loadError, reload } = useApp();
   const items = [
+    { href: "/spec", label: "내 스펙" },
     { href: "/postings", label: "공고" },
     { href: "/saved", label: "담은 공고", count: me?.saved.length },
     { href: "/plan", label: "일정" },
     { href: "/committee", label: "모의 심사" },
     { href: "/status", label: "지원 현황" },
-    { href: "/spec", label: "내 스펙" },
   ];
   return (
     <header className="pointer-events-none fixed inset-x-0 top-0 z-20 dark:bg-linear-to-b dark:from-background/80 dark:to-transparent pt-3 pb-5 *:pointer-events-auto">
@@ -35,11 +35,11 @@ export function SiteHeader() {
               aria-current={pathname === href ? "page" : undefined}
               className={cn(
                 "flex h-9 grow items-center justify-center gap-1 rounded-full px-1 text-[13px] font-semibold whitespace-nowrap text-foreground/80 outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring sm:px-2 sm:text-sm lg:px-4",
-                pathname === href && "bg-paper text-ink hover:bg-paper hover:text-ink",
+                pathname === href && "bg-paper text-ink hover:bg-paper hover:text-ink not-dark:bg-primary not-dark:text-white not-dark:hover:bg-primary not-dark:hover:text-white",
               )}
             >
               {label}
-              {!!count && <span className={cn("tabular-nums", pathname === href ? "text-primary" : "text-brand")}>{count}</span>}
+              {!!count && <span className={cn("tabular-nums", pathname === href ? "text-primary not-dark:text-white" : "text-brand")}>{count}</span>}
             </Link>
           ))}
         </nav>

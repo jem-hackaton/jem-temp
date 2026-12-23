@@ -7,12 +7,14 @@
 import asyncio
 import json
 import random
+import re
 from statistics import mean, median
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.jobs.analysis import UNTRUSTED
+from app.jobs.analysis import UNTRUSTED, records
+from app.jobs.portfolio import chunks
 from app.jobs.writing import questions_of
 from app.llm.client import generate_structured
 from app.schemas import CardView, Documents, SavedPosting, Spec
@@ -230,16 +232,24 @@ def missing_essays(docs: Documents) -> list[str]:
 
 
 def my_application(spec: Spec, docs: Documents) -> Application:
-    essays = [docs.essays[q.text].text[:2000] for q in questions_of(docs)]
-    for hidden in filter(None, [spec.name, spec.school]):
-        essays = [e.replace(hidden, "○○") for e in essays]
+    names = [spec.name, *(s.name for s in [*spec.high_schools, *spec.universities])]
+
+    def hide(text: str) -> str:
+        text = re.sub(r"(?:https?://|www\.)\S+", "(링크)", text)
+        for name in filter(None, names):
+            text = text.replace(name, "○○")
+        return text
+
+    background = [", ".join(filter(None, [u.major, u.status, u.gpa and f"학점 {'/'.join(filter(None, [u.gpa, u.gpa_max]))}"]))
+                  for u in spec.universities]
     return Application(
-        background=", ".join(filter(None, [spec.major, spec.grade, spec.gpa and f"학점 {spec.gpa}"])) or "적지 않음",
+        background="; ".join(filter(None, background)) or "적지 않음",
         skills=spec.skills,
-        projects=[f"{p.name}" + (f" ({p.role})" if p.role else "") + (f": {', '.join(p.stack)}" if p.stack else "")
-                  + (f". {', '.join(p.outcomes)}" if p.outcomes else "") for p in spec.projects],
-        experiences=[*spec.experiences, *spec.awards], certificates=[*spec.certificates, *spec.languages],
-        essays=essays)
+        projects=[hide(c) for c in chunks(spec.portfolio.text)] if spec.portfolio else [],
+        experiences=[hide(". ".join([r.head, *r.details])) for r in records(spec)],
+        certificates=[*(c.name for c in spec.certificates if c.name),
+                      *(" ".join(filter(None, [x.test, x.score])) for x in spec.languages)],
+        essays=[hide(docs.essays[q.text].text[:2000]) for q in questions_of(docs)])
 
 
 # ---------- 2. 심사와 토론 ----------
