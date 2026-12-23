@@ -189,14 +189,14 @@ async def get_documents(posting_id: str, user: UserId) -> DocumentsView:
     return DocumentsView(resume=docs.resume, essays=docs.essays, interview=interview.view(docs.interview), questions=questions, questions_basis=basis)
 
 
-async def _reusable(user: str, posting_id: str, question: str) -> tuple[str, str] | None:
-    """비슷한 문항에 이미 쓴 답과 그 공고 이름."""
+async def _reusable(user: str, posting_id: str, question: str) -> tuple[Writing, str] | None:
+    """비슷한 문항에 이미 쓴 글과 그 공고 이름."""
     store = get_store()
     for other, text in writing.similar_questions(await asyncio.to_thread(store.get_plan, user), posting_id, question):
         saved = await asyncio.to_thread(store.get_saved, user, other)
         answer = (await asyncio.to_thread(store.get_documents, user, other)).essays.get(text)
         if saved and answer:
-            return answer.text, saved.posting.org or saved.posting.title
+            return answer, saved.posting.org or saved.posting.title
     return None
 
 
@@ -212,8 +212,10 @@ async def write_document(posting_id: str, req: WritingRequest, user: UserId) -> 
     if req.action == "draft":
         spec = await _require_spec(user)
         reuse = await _reusable(user, posting_id, req.question) if req.question else None
-        new = await _ai(writing.write(saved, spec, req.question, req.note, reuse=reuse[0] if reuse else None))
-        result = Writing(**new.model_dump(), note=req.note, adapted_from=reuse[1] if reuse else None)
+        # 이미 쓴 답의 메모도 넘겨야 그 답에 나온 경험을 사실로 쓸 수 있다
+        note = "\n".join(dict.fromkeys(filter(None, [reuse[0].note, req.note]))) if reuse else req.note
+        new = await _ai(writing.write(saved, spec, req.question, note, reuse=reuse[0].text if reuse else None))
+        result = Writing(**new.model_dump(), note=note, adapted_from=reuse[1] if reuse else None)
     elif req.action == "restore":
         if old is None or old.previous is None:
             raise HTTPException(409, "되돌릴 글이 없어요.")

@@ -87,9 +87,10 @@ def test_similar_question_reuses_existing_answer(client, monkeypatch):
     get_store().put_plan(USER, Plan(cards=[Card(id="c", kind="essay", title="협업", hours=4, steps=[], sources=[
         CardSource(posting_id="a", text="협업 경험(700자)"), CardSource(posting_id="b", text="협업 사례")])]))
     prompts = fake_llm(monkeypatch)
-    assert post(client, "draft").json()["adapted_from"] is None
+    assert post(client, "draft", note="문서를 만들었다").json()["adapted_from"] is None
     r = post(client, "draft", "협업 사례", "b").json()
     assert r["adapted_from"] == "회사a" and "비슷한 문항에 이미 쓴 답" in prompts[-1]
+    assert r["note"] == "문서를 만들었다" and "[M] 내 메모: 문서를 만들었다" in prompts[-1]  # 그 답의 경험도 사실로 넘긴다
 
 
 def test_questions_fall_back_to_common_ones(client):
