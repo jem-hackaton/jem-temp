@@ -49,9 +49,9 @@ test("공고 2개 담기 → 가격 → 공통 준비 완료 → 둘 다 할인 
   for (const name of ["누리페이", "다온커머스"]) await expect(row(name)).toContainText(`${before}시간 중 6시간 완료`);
   expect(await fits()).toBe(true);
 
+  await row("누리페이").getByRole("heading").getByRole("button").click();
   await page.getByRole("button", { name: "누리페이 1차 서류 불합격", exact: true }).click();
   await expect(page.getByText("1차 서류 불합격")).toBeVisible();
-  await row("누리페이").getByRole("heading").getByRole("button").click();
   await expect(page.getByRole("list", { name: "남은 공고" })).toContainText(`이미 한 준비로 6시간 할인, 예상 ${before - 6}시간이면 지원 가능`);
   expect(await fits()).toBe(true);
 });
