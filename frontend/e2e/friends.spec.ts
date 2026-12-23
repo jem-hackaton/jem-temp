@@ -76,7 +76,7 @@ for (const width of [375, 640, 1440]) {
     await expect(page.getByText("A사 서버 개발 인턴")).toBeVisible();
 
     const nav = page.getByRole("navigation", { name: "주 메뉴" });
-    await expect(nav.getByRole("link")).toHaveCount(5);
+    await expect(nav.getByRole("link")).toHaveCount(6);
     const [navBox, logoBox, barBox] = await Promise.all([
       nav.boundingBox(),
       page.getByRole("link", { name: "취뽀챌린저" }).boundingBox(),
