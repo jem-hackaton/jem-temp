@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Dday } from "@/components/dday";
+import { RecyclePanel } from "@/components/recycle-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -104,8 +105,9 @@ function AnalysisView({ analysis }: { analysis: Analysis }) {
 }
 
 function SavedItem({ item }: { item: SavedPosting }) {
-  const { me, analyze, analyzing, unsave } = useApp();
-  const { posting, analysis } = item;
+  const { me, analyze, analyzing, unsave, setRejected } = useApp();
+  const { posting, rejected } = item;
+  const analysis = rejected ? null : item.analysis;
   const [pasting, setPasting] = useState(false);
   const [text, setText] = useState("");
   const busy = analyzing.has(posting.id);
@@ -118,10 +120,11 @@ function SavedItem({ item }: { item: SavedPosting }) {
         <div className="min-w-0 flex-1">
           <p className="text-sm text-muted-foreground">
             {TYPE_LABELS[posting.type]} <span className="text-foreground">{posting.org}</span>
+            {rejected && <strong className="ml-2 rounded-full bg-secondary px-2.5 py-1 text-xs text-foreground">불합격</strong>}
           </p>
           <h2 className="mt-1 text-xl leading-snug font-bold break-keep sm:text-2xl">{posting.title}</h2>
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            {me?.spec && (
+            {me?.spec && !rejected && (
               <Button
                 size="sm"
                 variant={analysis && !analysis.stale ? "outline" : "default"}
@@ -139,6 +142,9 @@ function SavedItem({ item }: { item: SavedPosting }) {
                 공고 열기
               </a>
             )}
+            <Button size="sm" variant="ghost" onClick={() => setRejected(posting.id, !rejected)} disabled={busy}>
+              {rejected ? "불합격 취소" : "불합격"}
+            </Button>
             <Button size="sm" variant="ghost" onClick={() => unsave(posting.id)} disabled={busy}>
               빼기
             </Button>
@@ -146,6 +152,7 @@ function SavedItem({ item }: { item: SavedPosting }) {
         </div>
       </div>
 
+      {rejected && <RecyclePanel postingId={posting.id} />}
       {analysis && (
         <div className="mt-6 border-t pt-6">
           {analysis.stale && (

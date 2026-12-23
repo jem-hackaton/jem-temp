@@ -1,0 +1,245 @@
+{
+ "checked_on": "2026-12-23",
+ "sites": [
+  {
+   "id": "docker",
+   "name": "Docker 공식 학습",
+   "url": "https://docs.docker.com/get-started/",
+   "topics": "Docker, 컨테이너, 이미지"
+  },
+  {
+   "id": "play-docker",
+   "name": "Play with Docker (설치 없이 실습)",
+   "url": "https://labs.play-with-docker.com/",
+   "topics": "Docker 실습"
+  },
+  {
+   "id": "k8s",
+   "name": "쿠버네티스 튜토리얼 (한국어)",
+   "url": "https://kubernetes.io/ko/docs/tutorials/",
+   "topics": "쿠버네티스, 배포"
+  },
+  {
+   "id": "aws",
+   "name": "AWS 시작하기 자습서 (한국어)",
+   "url": "https://aws.amazon.com/ko/getting-started/",
+   "topics": "AWS, 클라우드 배포"
+  },
+  {
+   "id": "aws-skill",
+   "name": "AWS Skill Builder",
+   "url": "https://skillbuilder.aws/",
+   "topics": "AWS, 클라우드 강의"
+  },
+  {
+   "id": "spring",
+   "name": "Spring 가이드",
+   "url": "https://spring.io/guides",
+   "topics": "Spring, REST API, JPA"
+  },
+  {
+   "id": "spring-boot",
+   "name": "Spring Boot 첫 앱 만들기",
+   "url": "https://docs.spring.io/spring-boot/tutorial/first-application/index.html",
+   "topics": "Spring Boot 입문"
+  },
+  {
+   "id": "java",
+   "name": "Dev.java 튜토리얼",
+   "url": "https://dev.java/learn/",
+   "topics": "Java"
+  },
+  {
+   "id": "kotlin",
+   "name": "Kotlin 공식 문서",
+   "url": "https://kotlinlang.org/docs/home.html",
+   "topics": "Kotlin"
+  },
+  {
+   "id": "python",
+   "name": "파이썬 자습서 (한국어)",
+   "url": "https://docs.python.org/ko/3/tutorial/",
+   "topics": "Python"
+  },
+  {
+   "id": "fastapi",
+   "name": "FastAPI 자습서 (한국어)",
+   "url": "https://fastapi.tiangolo.com/ko/tutorial/",
+   "topics": "FastAPI, Python API"
+  },
+  {
+   "id": "sqlzoo",
+   "name": "SQLZoo (브라우저 실습)",
+   "url": "https://sqlzoo.net/wiki/SQL_Tutorial",
+   "topics": "SQL, SQLD, 쿼리 연습"
+  },
+  {
+   "id": "postgres",
+   "name": "PostgreSQL 튜토리얼",
+   "url": "https://www.postgresql.org/docs/current/tutorial.html",
+   "topics": "PostgreSQL, RDBMS, 인덱스, 트랜잭션"
+  },
+  {
+   "id": "redis",
+   "name": "Redis 개발자 학습",
+   "url": "https://redis.io/learn",
+   "topics": "Redis, 캐시"
+  },
+  {
+   "id": "kafka",
+   "name": "Kafka 빠른 시작",
+   "url": "https://kafka.apache.org/quickstart",
+   "topics": "Kafka, 메시지 큐"
+  },
+  {
+   "id": "git",
+   "name": "Pro Git (한국어)",
+   "url": "https://git-scm.com/book/ko/v2",
+   "topics": "Git, 협업"
+  },
+  {
+   "id": "github-actions",
+   "name": "GitHub Actions 문서 (한국어)",
+   "url": "https://docs.github.com/ko/actions",
+   "topics": "CI/CD, 배포 자동화"
+  },
+  {
+   "id": "mdn-js",
+   "name": "MDN JavaScript (한국어)",
+   "url": "https://developer.mozilla.org/ko/docs/Web/JavaScript",
+   "topics": "JavaScript"
+  },
+  {
+   "id": "mdn-http",
+   "name": "MDN HTTP (한국어)",
+   "url": "https://developer.mozilla.org/ko/docs/Web/HTTP",
+   "topics": "HTTP, 네트워크, REST"
+  },
+  {
+   "id": "react",
+   "name": "React 빠르게 시작하기 (한국어)",
+   "url": "https://ko.react.dev/learn",
+   "topics": "React, 프론트엔드"
+  },
+  {
+   "id": "nextjs",
+   "name": "Next.js 학습",
+   "url": "https://nextjs.org/learn",
+   "topics": "Next.js, 프론트엔드"
+  },
+  {
+   "id": "typescript",
+   "name": "TypeScript 문서 (한국어)",
+   "url": "https://www.typescriptlang.org/ko/docs/",
+   "topics": "TypeScript"
+  },
+  {
+   "id": "programmers",
+   "name": "프로그래머스 코딩테스트 연습",
+   "url": "https://school.programmers.co.kr/learn/challenges",
+   "topics": "코딩테스트, 알고리즘, SQL 문제"
+  },
+  {
+   "id": "baekjoon",
+   "name": "백준 단계별로 풀어보기",
+   "url": "https://www.acmicpc.net/step",
+   "topics": "코딩테스트, 알고리즘"
+  },
+  {
+   "id": "kaggle",
+   "name": "Kaggle Learn",
+   "url": "https://www.kaggle.com/learn",
+   "topics": "데이터 분석, 머신러닝, Pandas"
+  },
+  {
+   "id": "sklearn",
+   "name": "scikit-learn 시작하기",
+   "url": "https://scikit-learn.org/stable/getting_started.html",
+   "topics": "머신러닝"
+  },
+  {
+   "id": "pytorch",
+   "name": "PyTorch 튜토리얼",
+   "url": "https://pytorch.org/tutorials/",
+   "topics": "딥러닝"
+  },
+  {
+   "id": "ml-course",
+   "name": "Google 머신러닝 단기집중과정 (한국어)",
+   "url": "https://developers.google.com/machine-learning/crash-course?hl=ko",
+   "topics": "머신러닝, AI 기초"
+  },
+  {
+   "id": "boostcourse",
+   "name": "부스트코스 (무료 강의)",
+   "url": "https://www.boostcourse.org/",
+   "topics": "웹, 앱, 데이터, 컴퓨터 과학 강의"
+  },
+  {
+   "id": "kocw",
+   "name": "KOCW 대학 공개 강의",
+   "url": "https://www.kocw.net/",
+   "topics": "운영체제, 네트워크, 자료구조, 전공 기초, 경영, 회계"
+  },
+  {
+   "id": "linux",
+   "name": "Ubuntu 리눅스 명령어 입문",
+   "url": "https://ubuntu.com/tutorials/command-line-for-beginners",
+   "topics": "리눅스, 서버"
+  },
+  {
+   "id": "ostep",
+   "name": "운영체제: 아주 쉬운 세 가지 이야기",
+   "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/",
+   "topics": "운영체제, 프로세스, 메모리"
+  },
+  {
+   "id": "backend-map",
+   "name": "백엔드 개발자 로드맵",
+   "url": "https://roadmap.sh/backend",
+   "topics": "백엔드, 대용량 트래픽, 시스템 설계"
+  },
+  {
+   "id": "qnet",
+   "name": "Q-Net (시험 공고, 공개 문제)",
+   "url": "https://www.q-net.or.kr/",
+   "topics": "정보처리기사, 국가기술자격"
+  },
+  {
+   "id": "dataq",
+   "name": "데이터자격검정",
+   "url": "https://www.dataq.or.kr/",
+   "topics": "SQLD, ADsP"
+  },
+  {
+   "id": "toeic",
+   "name": "TOEIC 공식 사이트",
+   "url": "https://exam.toeic.co.kr/",
+   "topics": "토익"
+  },
+  {
+   "id": "figma",
+   "name": "Figma 리소스 라이브러리",
+   "url": "https://www.figma.com/resource-library/",
+   "topics": "디자인, UI, UX"
+  },
+  {
+   "id": "mslearn",
+   "name": "Microsoft Learn (한국어)",
+   "url": "https://learn.microsoft.com/ko-kr/training/",
+   "topics": "Azure, 클라우드, AI, 엑셀"
+  },
+  {
+   "id": "prometheus",
+   "name": "Prometheus 첫걸음",
+   "url": "https://prometheus.io/docs/introduction/first_steps/",
+   "topics": "모니터링, 서버 운영"
+  },
+  {
+   "id": "owasp",
+   "name": "OWASP Top 10",
+   "url": "https://owasp.org/www-project-top-ten/",
+   "topics": "보안, 웹 취약점"
+  }
+ ]
+}

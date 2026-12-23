@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { CalendarExport } from "@/components/calendar-export";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
 import { usePlan } from "@/hooks/use-plan";
@@ -26,6 +27,8 @@ const HELPERS: Partial<Record<CardKind, { tab: PrepareTab; label: string }>> = {
   essay: { tab: "essay", label: "AI와 함께 쓰기" },
   interview: { tab: "interview", label: "AI 면접 보기" },
 };
+
+const STUDY_KINDS: CardKind[] = ["study", "cert", "test"];
 
 const COLUMNS: { status: CardStatus; label: string; empty: string }[] = [
   { status: "todo", label: "할 일", empty: "남은 할 일이 없어요." },
@@ -111,6 +114,14 @@ function PlanCardItem({
         names[0] && <p className="mt-1 truncate text-muted-foreground">{names[0].short}</p>
       )}
       {!done && card.exam && <Exam exam={card.exam} />}
+      {STUDY_KINDS.includes(card.kind) && (
+        <Link
+          className="mt-2 inline-block font-medium text-phosphor underline underline-offset-4"
+          href={`/study?card=${encodeURIComponent(card.id)}`}
+        >
+          {done ? "공부한 내용 보기" : "AI와 공부하기"}
+        </Link>
+      )}
       {!done && helper && (
         <ul className="mt-2 space-y-1">
           {names.map((n) => (
@@ -306,6 +317,7 @@ export default function PlanPage() {
               </p>
             )}
             <Summary plan={plan} />
+            <CalendarExport cards={cards} postings={postings} />
             <div className="mt-6 grid items-start gap-4 md:grid-cols-3">
               {COLUMNS.map((col) => (
                 <Column

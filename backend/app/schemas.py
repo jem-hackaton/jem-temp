@@ -152,6 +152,7 @@ class SavedPosting(BaseModel):
     saved_at: str
     source_text: str | None = None  # 사용자가 붙여 넣은 공고 원문
     analysis: Analysis | None = None
+    rejected: bool = False  # 불합격. 일정에서는 빠지고 끝낸 준비만 남는다
 
 
 class Me(BaseModel):
@@ -204,9 +205,47 @@ class Card(BaseModel):
     exam_id: ExamId | None = None
 
 
+class Problem(BaseModel):
+    question: str
+    answer: str
+
+
+class Quiz(BaseModel):
+    question: str
+    choices: list[str]
+    answer: int  # 정답 번호 (0부터)
+    explanation: str
+
+
+class Site(BaseModel):
+    name: str
+    url: str
+
+
+class Lesson(BaseModel):
+    summary: list[str]
+    problems: list[Problem]
+    quiz: list[Quiz]
+    sites: list[Site]  # fixtures/study_sites.json 에서만 고른다
+
+
+class StudyDay(BaseModel):
+    title: str
+    tasks: list[str]
+    lesson: Lesson | None = None  # 그날 공부를 열 때 만든다
+    answers: list[int] | None = None  # 마지막으로 낸 퀴즈 답
+    done: bool = False
+
+
+class Study(BaseModel):
+    started_on: str  # 1일차 날짜
+    days: list[StudyDay]
+
+
 class Plan(BaseModel):
     """저장하는 것. 날짜와 우선순위는 볼 때마다 계산한다."""
     cards: list[Card] = []
+    studies: dict[str, Study] = {}  # 카드 id -> 공부 루틴
 
 
 class ExamInfo(BaseModel):
@@ -243,6 +282,46 @@ class PlanView(BaseModel):
 
 class CardUpdate(BaseModel):
     status: CardStatus
+
+
+class StudyView(BaseModel):
+    card: CardView
+    study: Study | None
+
+
+class QuizRequest(BaseModel):
+    answers: list[int]
+
+
+# ---- 개취뽀: 불합격한 준비 되살리기 ----
+
+class SavedUpdate(BaseModel):
+    rejected: bool
+
+
+class KeptWork(BaseModel):
+    title: str
+    hours: int  # 쓴 시간
+    kept: int  # 그중 다음 지원에 다시 쓸 수 있는 시간
+
+
+class NextTask(BaseModel):
+    title: str
+    hours: int
+
+
+class NextPosting(BaseModel):
+    posting: Posting
+    saved: bool  # 이미 담은 공고면 내 일정으로 계산하고, 아니면 추정한다
+    extra_hours: int
+    reused: list[str]  # 다시 쓰는 준비
+    todo: list[NextTask]
+
+
+class Recycle(BaseModel):
+    spent_hours: int
+    kept_hours: int
+    works: list[KeptWork]
 
 
 # ---- 개취뽀: 이력서·자소서 도우미 ----

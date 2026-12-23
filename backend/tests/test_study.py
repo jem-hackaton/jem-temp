@@ -1,0 +1,87 @@
+"""공부 루틴: 날짜 나누기, 학습지, 퀴즈 채점과 카드 완료."""
+
+import pytest
+
+import app.jobs.study as study
+from app.jobs.store import get_store
+from app.jobs.study import DraftLesson, DraftStudy
+from app.schemas import Analysis, Card, CardSource, Plan, Posting, Requirement, SavedPosting
+
+A = {"X-User-Id": "00000000-0000-4000-8000-00000000000a"}
+USER = A["X-User-Id"]
+URL = "/api/plan/cards/docker/study"
+
+
+@pytest.fixture(autouse=True)
+def isolated(monkeypatch):
+    monkeypatch.setenv("SUPABASE_URL", "")
+    monkeypatch.setenv("SUPABASE_SECRET_KEY", "")
+    get_store.cache_clear()
+    get_store().put_saved(USER, SavedPosting(
+        posting=Posting(id="a", type="job", org=None, title="공고", deadline=None, tags=[], url=None, apply_url=None, source="", details={}),
+        saved_at="", analysis=Analysis(summary="", basis="original", score=None, essay_questions=[], schedule=["코딩테스트: 2099-01-01"],
+                                       requirements=[Requirement(text="Docker", kind="required", status="gap", evidence=[])])))
+    get_store().put_plan(USER, Plan(cards=[Card(id="docker", kind="study", title="Docker 익히기", hours=8, steps=[],
+                                               sources=[CardSource(posting_id="a", text="Docker")])]))
+    yield
+    get_store.cache_clear()
+
+
+@pytest.fixture
+def llm(monkeypatch):
+    calls = []
+
+    async def generate(prompt, schema, system=None):
+        calls.append(schema)
+        if schema is DraftStudy:
+            return DraftStudy.model_validate({"days": [{"title": f"{n}일", "tasks": ["하기"] * 6} for n in range(12)]})
+        q = {"question": "?", "choices": ["가", "나", "다", "라"], "answer": 1, "explanation": "이유"}
+        return DraftLesson.model_validate({"summary": ["핵심"], "problems": [], "site_ids": ["docker", "지어낸-사이트"],
+                                           "quiz": [{**q, "answer": 9}, q, q, q]})
+    monkeypatch.setattr(study, "generate_structured", generate)
+    return calls
+
+
+def test_days_follow_card_hours_and_start_the_card(client, llm):
+    assert client.get(URL, headers=A).json()["study"] is None
+    v = client.post(URL, headers=A).json()
+    assert len(v["study"]["days"]) == 2 and v["card"]["status"] == "doing"  # 8시간 = 하루 4시간씩 이틀
+    client.post(URL, headers=A)
+    assert llm == [DraftStudy]  # 다시 열어도 새로 만들지 않는다
+
+
+def test_lesson_uses_only_known_sites_and_valid_quiz(client, llm):
+    client.post(URL, headers=A)
+    lesson = client.post(f"{URL}/0", headers=A).json()["study"]["days"][0]["lesson"]
+    assert [s["url"] for s in lesson["sites"]] == ["https://docs.docker.com/get-started/"]
+    assert [q["answer"] for q in lesson["quiz"]] == [1, 1, 1]
+    client.post(f"{URL}/0", headers=A)
+    assert llm.count(DraftLesson) == 1
+
+
+def test_quiz_completes_day_then_card(client, llm):
+    client.post(URL, headers=A)
+    for n in (0, 1):
+        client.post(f"{URL}/{n}", headers=A)
+    quiz = lambda n, a: client.post(f"{URL}/{n}/quiz", json={"answers": a}, headers=A)  # noqa: E731
+    assert not quiz(0, [1, 0, 0]).json()["study"]["days"][0]["done"]
+    v = quiz(0, [1, 1, 0]).json()
+    assert v["study"]["days"][0]["done"] and v["card"]["status"] == "doing"
+    assert quiz(1, [1, 1, 1]).json()["card"]["status"] == "done"
+    assert quiz(1, [1]).status_code == 422
+
+
+def test_study_survives_sync_and_dies_with_card(client, llm):
+    client.post(URL, headers=A)
+    client.post("/api/plan/sync", headers=A)
+    assert client.get(URL, headers=A).json()["study"]
+    client.delete("/api/saved/a", headers=A)
+    assert client.get(URL, headers=A).status_code == 404
+    client.post("/api/plan/sync", headers=A)
+    assert get_store().get_plan(USER).studies == {}
+
+
+def test_only_study_cards(client, llm):
+    assert client.post("/api/plan/cards/submit:a/study", headers=A).status_code == 404
+    assert client.post("/api/plan/cards/test:a/study", headers=A).status_code == 200  # 저장 전인 코딩테스트 카드도 된다
+    assert client.post(f"{URL}/0", headers=A).status_code == 404  # 루틴을 먼저 만들어야 한다

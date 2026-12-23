@@ -10,6 +10,7 @@ from postgrest import APIError
 from app.agent import loop
 from app.config import get_settings
 from app.jobs.routes import router as jobs_router
+from app.poppy import router as poppy_router
 from app.schemas import AgentRunRequest, ApprovalDecision, ResetRequest
 
 log = logging.getLogger(__name__)
@@ -24,6 +25,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(jobs_router)
+app.include_router(poppy_router)
 
 
 @app.exception_handler(APIError)
