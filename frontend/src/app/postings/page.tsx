@@ -191,7 +191,7 @@ export default function BoardPage() {
                   setPage(1);
                 }}
                 className={cn(
-                  "flex h-11 items-center gap-2 rounded-full border border-white/12 bg-white/5 px-4 text-sm font-semibold outline-none hover:bg-white/12 focus-visible:ring-3 focus-visible:ring-ring",
+                  "flex h-11 items-center gap-2 rounded-full border border-foreground/12 bg-foreground/5 px-4 text-sm font-semibold outline-none hover:bg-foreground/12 focus-visible:ring-3 focus-visible:ring-ring",
                   type === t && "border-transparent bg-paper text-ink hover:bg-paper",
                 )}
               >

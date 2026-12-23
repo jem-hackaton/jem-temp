@@ -135,7 +135,7 @@ function PreparePosting({
             replace
             aria-current={active === t.id ? "page" : undefined}
             className={cn(
-              "rounded-full px-4 py-2.5 font-semibold hover:bg-white/10 sm:px-7",
+              "rounded-full px-4 py-2.5 font-semibold hover:bg-foreground/10 sm:px-7",
               active === t.id && "bg-paper text-ink hover:bg-paper",
             )}
           >
@@ -181,7 +181,7 @@ function PreparePosting({
                     replace
                     aria-current={q === current ? "true" : undefined}
                     className={cn(
-                      "flex h-full gap-3 rounded-2xl border border-white/8 bg-white/5 px-5 py-4 break-keep hover:bg-white/10",
+                      "flex h-full gap-3 rounded-2xl border border-foreground/8 bg-foreground/5 px-5 py-4 break-keep hover:bg-foreground/10",
                       q === current && "border-ring bg-primary/25 font-semibold hover:bg-primary/25",
                     )}
                   >

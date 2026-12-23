@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
 import { cn } from "@/lib/utils";
@@ -18,10 +19,10 @@ export function SiteHeader() {
     { href: "/spec", label: "내 스펙" },
   ];
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-0 z-20 bg-linear-to-b from-background/80 to-transparent pt-3 pb-5 *:pointer-events-auto">
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-20 dark:bg-linear-to-b dark:from-background/80 dark:to-transparent pt-3 pb-5 *:pointer-events-auto">
       <div className="wrap">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 md:flex-nowrap lg:grid lg:grid-cols-[1fr_auto_1fr]">
-        <Link href="/" className="flex h-11 w-fit shrink-0 items-center gap-2 rounded-full text-xl font-extrabold tracking-tight">
+        <Link href="/" className="flex h-11 w-fit shrink-0 items-center gap-2 rounded-full bg-(--glass) pr-4 pl-2 text-xl font-extrabold tracking-tight dark:bg-transparent dark:px-0">
           <Image src="/icon.svg" alt="" width={30} height={30} className="rounded-lg" />
           취뽀챌린저
         </Link>
@@ -32,7 +33,7 @@ export function SiteHeader() {
               href={href}
               aria-current={pathname === href ? "page" : undefined}
               className={cn(
-                "flex h-9 grow items-center justify-center gap-1 rounded-full px-2 text-sm font-semibold whitespace-nowrap text-white/80 outline-none hover:bg-white/10 hover:text-white focus-visible:ring-3 focus-visible:ring-ring md:px-4",
+                "flex h-9 grow items-center justify-center gap-1 rounded-full px-2 text-sm font-semibold whitespace-nowrap text-foreground/80 outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring md:px-4",
                 pathname === href && "bg-paper text-ink hover:bg-paper hover:text-ink",
               )}
             >
@@ -41,16 +42,19 @@ export function SiteHeader() {
             </Link>
           ))}
         </nav>
-        {user === null && (
-          <Button className="h-11 px-6 lg:justify-self-end" onClick={login}>
-            로그인
-          </Button>
-        )}
-        {user && (
-          <Button variant="outline" className="glass h-11 px-5 lg:justify-self-end" title={user.email} onClick={logout}>
-            로그아웃
-          </Button>
-        )}
+        <div className="flex gap-2 lg:justify-self-end">
+          <ThemeToggle />
+          {user === null && (
+            <Button className="h-11 px-6" onClick={login}>
+              로그인
+            </Button>
+          )}
+          {user && (
+            <Button variant="outline" className="glass h-11 bg-(--glass) px-5 hover:bg-(--glass)" title={user.email} onClick={logout}>
+              로그아웃
+            </Button>
+          )}
+        </div>
       </div>
       {(error || loadError) && (
         <div role="alert" className="mt-2 flex items-center justify-between gap-3 rounded-2xl border border-urgent bg-card px-4 py-2 text-sm sm:px-6">
