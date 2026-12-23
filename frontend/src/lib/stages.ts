@@ -11,6 +11,12 @@ export const GROUPS: [Group, string][] = [
 
 export const expired = (s: SavedPosting) => (daysLeft(s.posting.deadline) ?? 0) < 0;
 
+/** 마감이 3일 이내면 어떤 정렬에서도 맨 위에 둔다 */
+export function urgent({ posting }: SavedPosting) {
+  const days = daysLeft(posting.deadline);
+  return days !== null && days >= 0 && days <= 3;
+}
+
 /** 지금 상태를 한 줄로: 몇 차에서 결과를 기다리는지, 붙었는지, 떨어졌는지 */
 function stageStatus(stages: Stage[]): string {
   const lost = stages.findIndex((s) => s.result === "rejected");

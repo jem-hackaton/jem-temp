@@ -7,7 +7,7 @@ import { Dday } from "@/components/dday";
 import { Page } from "@/components/page";
 import { TimeBar } from "@/components/price";
 import { PriceDrops } from "@/components/price-drops";
-import { ScoreRing } from "@/components/score-mark";
+import { PostingScore } from "@/components/score-mark";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,7 +15,7 @@ import { useApp } from "@/hooks/use-app";
 import { usePlan } from "@/hooks/use-plan";
 import demo from "@/lib/demo.json";
 import { daysLeft, TYPE_LABELS } from "@/lib/postings";
-import { expired, groupOf, GROUPS, summarize, type Group } from "@/lib/stages";
+import { expired, groupOf, GROUPS, summarize, type Group, urgent } from "@/lib/stages";
 import type { Price, SavedPosting } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { PostingDialog } from "./posting-dialog";
@@ -27,12 +27,6 @@ const SORTS: [Sort, string][] = [
   ["hours", "시간 적은 순"],
 ];
 
-/** 마감이 3일 이내면 어떤 정렬에서도 맨 위에 둔다 */
-function urgent({ posting }: SavedPosting) {
-  const days = daysLeft(posting.deadline);
-  return days !== null && days >= 0 && days <= 3;
-}
-
 /** 전형 상태와 합격/불합격은 여기 두지 않고 공고를 눌러 여는 창에서만 보여 준다 (ADR 0038) */
 function SavedRow({ item, price, counting, onOpen }: { item: SavedPosting; price?: Price; counting: boolean; onOpen: () => void }) {
   const { me, analyzing } = useApp();
@@ -42,13 +36,7 @@ function SavedRow({ item, price, counting, onOpen }: { item: SavedPosting; price
     <li
       className="panel relative grid grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 p-4 transition-colors hover:border-ring sm:gap-x-6 sm:px-6 lg:grid-cols-[4rem_minmax(0,1fr)_16rem_6rem]"
     >
-      {typeof analysis?.score === "number" ? (
-        <ScoreRing score={analysis.score} />
-      ) : (
-        <p className="grid size-16 place-items-center rounded-full border-2 border-dashed border-input text-center text-xs leading-tight text-muted-foreground">
-          {busy ? "분석 중" : analysis ? "점수 없음" : "분석 전"}
-        </p>
-      )}
+      <PostingScore analysis={analysis} busy={busy} />
       <div className="min-w-0">
         <p className="text-xs text-muted-foreground sm:text-sm">
           {TYPE_LABELS[posting.type]} <span className="font-semibold text-foreground">{posting.org}</span>

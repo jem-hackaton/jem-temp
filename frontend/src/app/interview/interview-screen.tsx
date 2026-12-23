@@ -5,11 +5,12 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { InterviewResult, InterviewRoom } from "@/components/interview";
 import { Page } from "@/components/page";
+import { PostingPicker } from "@/components/posting-picker";
 import { buttonVariants } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
 import { request } from "@/lib/api";
 import { loadReview } from "@/lib/committee";
-import { deadlineLabel, interviewHref, recordDate } from "@/lib/postings";
+import { interviewHref, recordDate } from "@/lib/postings";
 import type { DocumentsView, Interview, SavedPosting } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -112,26 +113,7 @@ export function InterviewScreen() {
           <PostingInterview key={item.posting.id} item={item} userId={user.id} />
         </>
       )}
-      {me && !item && !missing && (
-        <section className="panel p-5 sm:p-8">
-          <h2 className="section-title">어느 공고로 면접 볼까요?</h2>
-          <ul className="mt-4 divide-y border-y">
-            {me.saved.map(({ posting: p }) => (
-              <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
-                <div className="min-w-0 flex-1 basis-64 break-keep">
-                  <p className="font-semibold">{p.title}</p>
-                  <p className="mt-1 text-sm text-muted-foreground tabular-nums">
-                    {[p.org, deadlineLabel(p.deadline)].filter(Boolean).join(", ")}
-                  </p>
-                </div>
-                <Link aria-label={`${p.title} 면접 보기`} className={buttonVariants({ variant: "outline" })} href={interviewHref(p.id)}>
-                  면접 보기
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {me && !item && !missing && <PostingPicker title="어느 공고로 면접 볼까요?" action="면접 보기" href={interviewHref} />}
     </Page>
   );
 }
