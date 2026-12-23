@@ -14,7 +14,6 @@ export function SiteHeader() {
     { href: "/postings", label: "공고" },
     { href: "/saved", label: "담은 공고", count: me?.saved.length },
     { href: "/plan", label: "일정" },
-    { href: "/friends", label: "친구" },
     { href: "/spec", label: "내 스펙" },
   ];
   // 높이가 0이라 제목 영역이 메뉴 뒤까지 올라온다

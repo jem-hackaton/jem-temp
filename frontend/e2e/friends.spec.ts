@@ -38,13 +38,15 @@ const card = (id: string, title: string, over: Partial<PlanCard> = {}): PlanCard
   due: null,
   saved_hours: 0,
   exam: null,
+  reuse: null,
+  transferred: false,
   ...over,
 });
 
 /** cards가 null이면 일정 API가 실패한다 */
 async function mockApi(page: Page, postings: SavedPosting[], cards: PlanCard[] | null = []) {
   const me: Me = { spec: null, saved: postings, storage: "supabase" };
-  const plan: PlanView = { cards: cards ?? [], focus: [], warnings: [], saved_hours: 0, needs_sync: false };
+  const plan: PlanView = { cards: cards ?? [], focus: [], warnings: [], saved_hours: 0, needs_sync: false, lines: [] };
   await signIn(page);
   await page.route(API, (route) => {
     const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type,authorization" };
@@ -57,10 +59,12 @@ async function mockApi(page: Page, postings: SavedPosting[], cards: PlanCard[] |
   });
 }
 
-test("담은 공고가 없어도 메뉴에서 들어가 친구 3명을 볼 수 있다", async ({ page }) => {
+test("메뉴에는 없지만 담은 공고가 없어도 주소로 들어가 친구 3명을 볼 수 있다", async ({ page }) => {
   await mockApi(page, []);
   await page.goto("/");
-  await page.getByRole("link", { name: "친구", exact: true }).click();
+  await expect(page.getByRole("link", { name: "일정", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "친구", exact: true })).toHaveCount(0);
+  await page.goto("/friends");
 
   await expect(page.getByRole("heading", { level: 1, name: "친구" })).toBeVisible();
   await expect(page.getByText("예시 데이터", { exact: true })).toBeVisible();
@@ -120,7 +124,7 @@ for (const width of [375, 640, 1440]) {
     await expect(page.getByRole("heading", { name: "Docker 익히기" })).toBeVisible();
 
     const nav = page.getByRole("navigation", { name: "주 메뉴" });
-    await expect(nav.getByRole("link")).toHaveCount(5);
+    await expect(nav.getByRole("link")).toHaveCount(4);
     const [navBox, logoBox, barBox] = await Promise.all([
       nav.boundingBox(),
       page.getByRole("link", { name: "개취뽀" }).boundingBox(),
