@@ -74,3 +74,107 @@ AgentEvent = Annotated[
     | ApprovalRequestEvent | DoneEvent | ErrorEvent,
     Field(discriminator="type"),
 ]
+
+
+# ---- 개취뽀: 스펙, 공고, 분석 ----
+# LLM 구조화 출력(strict)에도 쓰는 모델은 기본값을 두지 않는다.
+
+PostingType = Literal["club", "bootcamp", "intern_experience", "intern_conversion", "intern", "contest", "job"]
+
+
+class Project(BaseModel):
+    name: str
+    role: str | None
+    stack: list[str]
+    outcomes: list[str]
+
+
+class Spec(BaseModel):
+    name: str | None
+    school: str | None
+    major: str | None
+    grade: str | None  # "3학년", "졸업예정" 등
+    gpa: str | None  # "3.62/4.5"
+    desired_roles: list[str]
+    skills: list[str]
+    projects: list[Project]
+    experiences: list[str]
+    certificates: list[str]
+    awards: list[str]
+    languages: list[str]  # "TOEIC 850"
+    links: list[str]
+
+
+class Posting(BaseModel):
+    id: str
+    type: PostingType
+    org: str | None
+    title: str
+    deadline: str | None  # YYYY-MM-DD, 없으면 상시/채용 시 마감
+    tags: list[str]
+    url: str | None
+    apply_url: str | None
+    source: str
+    details: dict[str, str]  # 화면에 그대로 보여 줄 항목 ("지원 자격": "...")
+    custom: bool = False  # 사용자가 직접 등록한 공고
+
+
+class PostingSource(BaseModel):
+    name: str
+    count: int
+    live: bool  # False면 저장해 둔 목록(실시간 아님)
+
+
+class PostingList(BaseModel):
+    postings: list[Posting]
+    sources: list[PostingSource]
+
+
+class Requirement(BaseModel):
+    text: str
+    kind: Literal["required", "preferred", "certificate"]
+    met: bool
+    evidence: list[str]  # 충족 근거가 된 내 스펙 항목
+
+
+class Analysis(BaseModel):
+    summary: str
+    basis: Literal["original", "estimated"]  # estimated: 원문 요건이 없어 직무 일반 요건으로 추정
+    score: int | None
+    requirements: list[Requirement]
+    essay_questions: list[str]
+    schedule: list[str]
+    stale: bool = False  # 분석 뒤에 스펙이 바뀜
+
+
+class SavedPosting(BaseModel):
+    posting: Posting
+    saved_at: str
+    source_text: str | None = None  # 사용자가 붙여 넣은 공고 원문
+    analysis: Analysis | None = None
+
+
+class Me(BaseModel):
+    spec: Spec | None
+    saved: list[SavedPosting]
+    storage: Literal["supabase", "memory"]
+
+
+class SpecParseRequest(BaseModel):
+    text: str = Field(min_length=10, max_length=20000)
+
+
+class SaveRequest(BaseModel):
+    posting_id: str
+
+
+class PostingTextRequest(BaseModel):
+    text: str = Field(min_length=30, max_length=20000)
+
+
+class ImportRequest(PostingTextRequest):
+    url: str | None = Field(default=None, max_length=2000, pattern=r"^https?://")
+
+
+class AnalyzeRequest(BaseModel):
+    text: str | None = Field(default=None, min_length=30, max_length=20000)

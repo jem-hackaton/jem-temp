@@ -20,3 +20,75 @@ export type AgentEvent =
 
 export type Step = Extract<AgentEvent, { type: "step" }>;
 export type ApprovalRequest = Extract<AgentEvent, { type: "approval_request" }>;
+
+// ---- 개취뽀: 스펙, 공고, 분석 ----
+
+export type PostingType =
+  | "club"
+  | "bootcamp"
+  | "intern_experience"
+  | "intern_conversion"
+  | "intern"
+  | "contest"
+  | "job";
+
+export type Project = { name: string; role: string | null; stack: string[]; outcomes: string[] };
+
+export type Spec = {
+  name: string | null;
+  school: string | null;
+  major: string | null;
+  grade: string | null;
+  gpa: string | null;
+  desired_roles: string[];
+  skills: string[];
+  projects: Project[];
+  experiences: string[];
+  certificates: string[];
+  awards: string[];
+  languages: string[];
+  links: string[];
+};
+
+export type Posting = {
+  id: string;
+  type: PostingType;
+  org: string | null;
+  title: string;
+  deadline: string | null; // YYYY-MM-DD, 없으면 상시/채용 시 마감
+  tags: string[];
+  url: string | null;
+  apply_url: string | null;
+  source: string;
+  details: Record<string, string>;
+  custom: boolean;
+};
+
+export type PostingSource = { name: string; count: number; live: boolean };
+export type PostingList = { postings: Posting[]; sources: PostingSource[] };
+
+export type Requirement = {
+  text: string;
+  kind: "required" | "preferred" | "certificate";
+  met: boolean;
+  evidence: string[];
+};
+
+export type Analysis = {
+  summary: string;
+  basis: "original" | "estimated"; // estimated: 원문 요건이 없어 직무 일반 요건으로 추정
+  score: number | null;
+  requirements: Requirement[];
+  essay_questions: string[];
+  schedule: string[];
+  stale: boolean; // 분석 뒤에 스펙이 바뀜
+};
+
+export type SavedPosting = {
+  posting: Posting;
+  saved_at: string;
+  source_text: string | null;
+  analysis: Analysis | null;
+};
+
+export type Me = { spec: Spec | null; saved: SavedPosting[]; storage: "supabase" | "memory" };
