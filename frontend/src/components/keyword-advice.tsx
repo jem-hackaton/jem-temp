@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { request } from "@/lib/api";
 import { safeUrl } from "@/lib/postings";
 import type { CodingTopic, Keyword, KeywordAdvice as Advice, KeywordDetail, Posting } from "@/lib/types";
+import { Waiting } from "@/components/waiting";
 import { cn } from "@/lib/utils";
 
 const PATH = "/api/plan/keywords";
@@ -68,14 +69,12 @@ export function KeywordAdvice({ postings }: { postings: Map<string, Posting> }) 
           </ul>
         </>
       )}
+      {busy && <Waiting text="공부할 키워드를 고르고 있어요." note="담은 공고와 내 스펙, 지난 면접을 함께 살펴보고 있어요." className="py-6" />}
       {loaded && (
         <Button variant="outline" className="mt-4" disabled={busy} onClick={() => void suggest()}>
           {advice ? "키워드 다시 추천받기" : "키워드 추천받기"}
         </Button>
       )}
-      <p role="status" className="mt-3 text-sm empty:hidden">
-        {busy && "담은 공고를 살펴보고 있어요. 잠시만 기다려 주세요."}
-      </p>
       {error && (
         <p role="alert" className="mt-3 text-sm text-urgent">
           {error}
@@ -141,9 +140,7 @@ function InterviewKeyword({ keyword, postings, onOpen }: { keyword: Keyword; pos
       }
     >
       {keyword.detail && <Detail detail={keyword.detail} />}
-      <p role="status" className="text-sm empty:hidden">
-        {busy && "설명과 예상 질문을 만들고 있어요."}
-      </p>
+      {busy && <Waiting text="설명과 예상 질문을 만들고 있어요." className="py-4" />}
       {error && (
         <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-urgent">
           {error}

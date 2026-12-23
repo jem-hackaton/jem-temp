@@ -15,6 +15,7 @@ import { MannerTracker } from "@/lib/manner";
 import { useMicLevel } from "@/lib/sound";
 import { useSpeech } from "@/lib/speech";
 import type { AnswerSignals, Interview, InterviewRequest, InterviewTurn } from "@/lib/types";
+import { Waiting } from "@/components/waiting";
 import { cn } from "@/lib/utils";
 import { useVoice } from "@/lib/voice";
 
@@ -189,6 +190,7 @@ export function InterviewRoom({
   const [mode, setMode] = useState<Mode>("video");
   const [answering, setAnswering] = useState(false);
   const [elapsed, setElapsed] = useState(0);
+  const [opening, setOpening] = useState(false); // 새 면접을 시작해 첫 질문이 나올 때까지
   const [draft, setDraft] = useState<{ answer: string; signals: AnswerSignals } | null>(null); // 말은 끝냈고 아직 제출하지 않은 답변
   const videoRef = useRef<HTMLVideoElement>(null);
   const tracker = useRef<MannerTracker | null>(null);
@@ -270,7 +272,7 @@ export function InterviewRoom({
   const path = `/api/saved/${encodeURIComponent(postingId)}/interview`;
   const ask = (question: string) => void voice.speak(question, () => requestBlob("POST", `${path}/voice`));
 
-  const run = async (action: InterviewRequest["action"], body?: Partial<InterviewRequest>) => {
+  const run = async (action: InterviewRequest["action"], body?: Partial<InterviewRequest>): Promise<boolean> => {
     setBusy(action);
     setError(null);
     try {
@@ -289,20 +291,24 @@ export function InterviewRoom({
       onChange(next);
       const asked = next.turns.at(-1);
       if (!next.report && asked?.answer === null) ask(asked.question);
+      return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : "알 수 없는 오류가 났어요.");
+      return false;
     } finally {
       setBusy(null);
     }
   };
 
   const begin = async (next: Mode) => {
+    setOpening(true);
     if (!(await prepare(next))) return;
     clips.clear();
-    await run("start");
+    if (!(await run("start"))) stopDevices(); // 질문을 받지 못하면 면접장을 닫고 처음부터 다시 고르게 한다
   };
 
   const resume = async (next: Mode) => {
+    setOpening(false);
     if ((await prepare(next)) && waitingForMe && last) ask(last.question);
   };
 
@@ -353,22 +359,30 @@ export function InterviewRoom({
 
   const submitAnswer = () => {
     if (!draft) return;
+    setOpening(false);
     voice.stop(); // 다시 듣던 질문이 다음 질문과 겹치지 않게 한다
     void run("answer", draft);
   };
 
-  const live = devices !== "off" && !interview?.report;
+  const starting = busy === "prepare" || busy === "start";
+  const live = starting || (devices !== "off" && inProgress);
+  // 질문이 나올 자리에 지금 무엇을 기다리는지 보여 준다
+  const wait: { text: string; note?: string; step?: number } | null =
+    busy === "prepare"
+      ? { text: mode === "voice" ? "마이크를 켜고 있어요." : "카메라와 마이크를 켜고 있어요.", note: mode === "voice" ? undefined : "처음에는 몇 초 걸려요.", step: 0 }
+      : busy === "start"
+        ? { text: "질문을 준비하고 있어요.", note: "공고와 내 스펙, 자소서를 읽고 무엇을 물어볼지 고르는 중이에요.", step: 1 }
+        : busy === "answer"
+          ? interview?.remaining
+            ? { text: "답변을 듣고 다음 질문을 준비하고 있어요." }
+            : { text: "답변을 확인하고 있어요.", note: "마지막 답변이면 평가까지 10초쯤 걸려요." }
+          : busy === "finish"
+            ? { text: "면접을 평가하고 있어요.", note: "10초쯤 걸려요." }
+            : opening && voice.state === "loading"
+              ? { text: "면접관이 곧 질문해요.", note: "소리를 켜 주세요.", step: 2 }
+              : null;
   const status = (
     <>
-      <p role="status" className="text-sm text-muted-foreground empty:sr-only">
-        {busy === "prepare" && (mode === "voice" ? "마이크를 켜고 있어요." : "카메라와 마이크를 켜고 있어요. 처음에는 몇 초 걸려요.")}
-        {!busy && voice.state === "loading" && "면접관이 곧 질문해요. 소리를 켜 주세요."}
-        {!busy && voice.state === "speaking" && "면접관이 질문하고 있어요."}
-        {busy === "start" && "공고와 내 스펙, 자소서를 읽고 질문을 준비하고 있어요."}
-        {busy === "hearing" && "마지막 말까지 받아 적고 있어요."}
-        {busy === "answer" && (interview?.remaining ? "답변을 듣고 있어요." : "답변을 듣고 있어요. 마지막 답변이면 평가까지 10초쯤 걸려요.")}
-        {busy === "finish" && "면접을 평가하고 있어요. 10초쯤 걸려요."}
-      </p>
       {live && voice.failed && (
         <p className="text-sm break-keep text-muted-foreground">이 기기에서는 질문을 읽어 줄 수 없어요. 화면의 질문을 보고 답해 주세요.</p>
       )}
@@ -390,8 +404,17 @@ export function InterviewRoom({
   const bars = (size: string) => <VoiceBars analyser={mic.analyser} active={mic.analyser ? answering : speech.talking} className={cn("animate-in fade-in", size)} />;
   const room = (
     <section aria-label="면접장" hidden={!live} className="panel space-y-5 p-5 sm:p-8">
-      <div className="min-h-24 text-center">
-        {waitingForMe && last && (
+      <div className="min-h-36 text-center">
+        {wait && (
+          <Waiting
+            text={wait.text}
+            note={wait.note}
+            steps={opening && wait.step !== undefined ? [mode === "voice" ? "마이크 켜기" : "카메라 켜기", "질문 준비", "목소리 준비"] : undefined}
+            current={wait.step}
+            className="mx-auto max-w-2xl"
+          />
+        )}
+        {!wait && waitingForMe && last && (
           <>
             <p className="text-sm text-muted-foreground">
               질문 {number} · {last.kind}
@@ -402,13 +425,22 @@ export function InterviewRoom({
               <Button
                 variant={voice.state === "idle" ? "ghost" : "secondary"}
                 className={cn("mt-3", voice.state !== "idle" && "disabled:opacity-100", answering && "invisible")} // 답변 중에도 자리를 남겨 화면이 튀지 않는다
-                onClick={() => ask(last.question)}
+                onClick={() => {
+                  setOpening(false);
+                  ask(last.question);
+                }}
                 disabled={!!busy || voice.state !== "idle"}
               >
                 <Volume2 aria-hidden className={cn(voice.state !== "idle" && "animate-pulse")} />
                 {{ idle: "질문 다시 듣기", loading: "소리 준비 중", speaking: "질문 읽는 중" }[voice.state]}
               </Button>
             )}
+            {/* 안내가 나오고 사라져도 아래 화면이 움직이지 않게 자리를 남긴다 */}
+            <p role="status" className="mt-2 min-h-5 text-sm text-muted-foreground">
+              {busy === "hearing" && "마지막 말까지 받아 적고 있어요."}
+              {!busy && voice.state === "loading" && "면접관이 곧 질문해요. 소리를 켜 주세요."}
+              {!busy && voice.state === "speaking" && "면접관이 질문하고 있어요."}
+            </p>
           </>
         )}
       </div>
@@ -440,7 +472,7 @@ export function InterviewRoom({
             </div>
           )}
         </div>
-        {draft && (
+        {draft && busy !== "answer" && (
           <AnswerReview
             text={draft.answer}
             seconds={draft.signals.seconds}
@@ -450,7 +482,7 @@ export function InterviewRoom({
             onRetry={startAnswer}
           />
         )}
-        {devices === "on" && inProgress && !draft && (
+        {devices === "on" && inProgress && !draft && busy !== "finish" && (
           <div className="flex flex-wrap items-center justify-center gap-2">
             {waitingForMe &&
               (answering ? (
@@ -482,7 +514,7 @@ export function InterviewRoom({
 
   return (
     <div className="space-y-4">
-      {!interview && (
+      {!interview && !live && (
         <div className="panel space-y-6 p-5 sm:p-8">
           <h2 className="section-title">이 공고에 맞춘 모의 면접이에요</h2>
           <ol className="grid gap-3 md:grid-cols-3">
@@ -501,13 +533,13 @@ export function InterviewRoom({
           <ModeButtons verb="시작" onPick={(m) => void begin(m)} disabled={!!busy} />
         </div>
       )}
-      {inProgress && devices === "off" && (
+      {inProgress && !live && (
         <div className="panel space-y-4 p-5 sm:p-8">
           <p className="break-keep">진행 중인 면접이 있어요. 화상과 음성 가운데 골라 이어서 답해 주세요.</p>
           <ModeButtons verb="이어하기" onPick={(m) => void resume(m)} disabled={!!busy} />
         </div>
       )}
-      {interview?.report && (
+      {interview?.report && !live && (
         <InterviewResult interview={interview} clips={clips.clips}>
           <div className="space-y-3">
             <p className="font-medium">새 질문으로 다시 해 볼까요?</p>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, LoaderCircle } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -10,6 +10,7 @@ import { PostingPicker } from "@/components/posting-picker";
 import { RankClimb } from "@/components/rank-climb";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Waiting } from "@/components/waiting";
 import { useApp } from "@/hooks/use-app";
 import { request } from "@/lib/api";
 import { byValue, GRADES, JUDGE_NAMES, loadReview, storeReview } from "@/lib/committee";
@@ -31,32 +32,9 @@ const ORDER = Object.keys(STEPS) as Step[];
 
 /** 심사는 AI를 여러 번 불러 오래 걸리므로, 지금 단계와 지난 시간을 보여 준다 */
 function Loading({ step }: { step: Step }) {
-  const [seconds, setSeconds] = useState(0);
-  useEffect(() => {
-    const timer = setInterval(() => setSeconds((s) => s + 1), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  const current = ORDER.indexOf(step);
   return (
-    <section aria-label="심사 진행" className="panel p-5 text-center sm:p-8">
-      <LoaderCircle aria-hidden className="mx-auto size-12 animate-spin text-primary motion-reduce:animate-none" />
-      <p role="status" className="mt-4 text-lg font-semibold break-keep">
-        {STEPS[step]}
-      </p>
-      <p className="mt-1 text-sm break-keep text-muted-foreground tabular-nums">{seconds}초 지났어요. 이 화면을 닫지 말고 기다려 주세요.</p>
-      <ol className="mt-6 grid gap-2 text-left sm:grid-cols-4">
-        {ORDER.map((key, i) => (
-          <li key={key} aria-current={i === current ? "step" : undefined} className={cn("rounded-2xl bg-tint p-4", i === current && "ring-2 ring-primary")}>
-            <span className="flex items-center gap-2 text-sm font-semibold">
-              {i < current ? <Check aria-label="완료" className="size-4 text-primary" /> : <span className="tabular-nums">{i + 1}</span>}
-              {STEP_NAMES[key]}
-            </span>
-            <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-muted">
-              <span className={cn("block h-full rounded-full bg-primary", i < current ? "w-full" : i === current ? "w-2/3 animate-pulse motion-reduce:animate-none" : "w-0")} />
-            </span>
-          </li>
-        ))}
-      </ol>
+    <section aria-label="심사 진행" className="panel p-5 sm:p-8">
+      <Waiting text={STEPS[step]} note="이 화면을 닫지 말고 기다려 주세요." timed steps={ORDER.map((key) => STEP_NAMES[key])} current={ORDER.indexOf(step)} />
     </section>
   );
 }

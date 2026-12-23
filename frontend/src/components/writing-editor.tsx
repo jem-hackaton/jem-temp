@@ -6,13 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { request } from "@/lib/api";
 import type { Evaluation, Evidence, Writing, WritingRequest } from "@/lib/types";
+import { Waiting } from "@/components/waiting";
 import { cn } from "@/lib/utils";
 
-const BUSY_LABELS: Record<WritingRequest["action"], string> = {
-  draft: "내 스펙에서 쓸 내용을 골라 쓰고 있어요.",
-  evaluate: "공고와 비교해 채점하고 있어요.",
-  improve: "고친 뒤 다시 채점하고 있어요. 10초쯤 걸려요.",
-  restore: "되돌리는 중이에요.",
+const WAITS: Record<WritingRequest["action"], { text: string; note?: string }> = {
+  draft: { text: "자소서 초안을 쓰고 있어요.", note: "공고에 맞는 내 경험을 고르고, 적은 사실만으로 써요." },
+  evaluate: { text: "글을 평가하고 있어요.", note: "공고의 요건과 비교해 항목마다 점수를 매겨요." },
+  improve: { text: "글을 고치고 다시 평가하고 있어요.", note: "10초쯤 걸려요." },
+  restore: { text: "개선 전 글로 되돌리고 있어요." },
 };
 
 function Score({ evaluation, before }: { evaluation: Evaluation; before?: number }) {
@@ -122,7 +123,12 @@ export function WritingEditor({
             {writing.adapted_from}에 쓴 비슷한 답을 이 공고에 맞게 바꿨어요.
           </p>
         )}
-        <div>
+        <div className="relative">
+          {busy && (
+            <div className="absolute inset-0 z-10 grid place-items-center rounded-xl bg-card/90 p-5">
+              <Waiting {...WAITS[busy]} />
+            </div>
+          )}
           <Textarea
             aria-label={question}
             value={text}
@@ -216,9 +222,6 @@ export function WritingEditor({
             </>
           )}
         </div>
-        <p role="status" className="text-sm text-muted-foreground empty:sr-only">
-          {busy && BUSY_LABELS[busy]}
-        </p>
         {error && (
           <p role="alert" className="text-sm text-urgent">
             {error}

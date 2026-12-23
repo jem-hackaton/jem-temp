@@ -16,6 +16,7 @@ import { usePlan } from "@/hooks/use-plan";
 import { request } from "@/lib/api";
 import { daysLeft, ddayLabel, prepareHref } from "@/lib/postings";
 import type { CardStatus, CertSuggestion, PlanCard, PlanView, Posting, StudyToday } from "@/lib/types";
+import { Waiting } from "@/components/waiting";
 import { cn } from "@/lib/utils";
 import { Board } from "./board";
 import { Exam, HELPERS, KIND_LABELS, linkClass, STUDY_KINDS, studyHref } from "./card-parts";
@@ -197,24 +198,24 @@ function CertAdvice({
   onAdd: (examId: string, postingIds: string[]) => Promise<unknown>;
 }) {
   const [found, setFound] = useState<CertSuggestion[] | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"suggest" | "add" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const suggest = async () => {
-    setBusy(true);
+    setBusy("suggest");
     setError(null);
     try {
       setFound(await request<CertSuggestion[]>("POST", "/api/plan/certs"));
     } catch (e) {
       setError(e instanceof Error ? e.message : "알 수 없는 오류가 났어요.");
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
   const add = async (c: CertSuggestion) => {
-    setBusy(true);
+    setBusy("add");
     await onAdd(c.exam_id, c.posting_ids);
-    setBusy(false);
+    setBusy(null);
   };
 
   return (
@@ -247,7 +248,7 @@ function CertAdvice({
                     일정에 넣었어요. 공부하러 가기
                   </Link>
                 ) : (
-                  <Button size="sm" aria-label={`${c.name} 일정에 넣기`} disabled={busy} onClick={() => void add(c)}>
+                  <Button size="sm" aria-label={`${c.name} 일정에 넣기`} disabled={!!busy} onClick={() => void add(c)}>
                     일정에 넣기
                   </Button>
                 )}
@@ -256,11 +257,12 @@ function CertAdvice({
           })}
         </ol>
       )}
-      <Button variant="outline" className="mt-4" disabled={busy} onClick={() => void suggest()}>
+      {busy === "suggest" && <Waiting text="도움이 될 자격증을 고르고 있어요." note={`담은 공고의 요건과 내 스펙을 자격증 ${CERT_COUNT}개와 비교해요.`} className="py-6" />}
+      <Button variant="outline" className="mt-4" disabled={!!busy} onClick={() => void suggest()}>
         {found ? "다시 추천받기" : "자격증 추천받기"}
       </Button>
       <p role="status" className="mt-3 text-sm break-keep empty:hidden">
-        {busy ? "잠시만 기다려 주세요." : found?.length === 0 && "지금 새로 추천할 자격증이 없어요. 이미 땄거나 일정에 있는 자격증은 빼고 찾았어요."}
+        {busy === "add" ? "일정에 넣고 있어요." : !busy && found?.length === 0 && "지금 새로 추천할 자격증이 없어요. 이미 땄거나 일정에 있는 자격증은 빼고 찾았어요."}
       </p>
       {error && (
         <p role="alert" className="mt-3 text-sm text-urgent">

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { request } from "@/lib/api";
 import { daysLeft, ddayLabel } from "@/lib/postings";
 import type { StudyGuide, StudyTask, StudyView } from "@/lib/types";
+import { Waiting } from "@/components/waiting";
 import { cn } from "@/lib/utils";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "알 수 없는 오류가 났어요.");
@@ -132,7 +133,7 @@ function CardStudy({ id }: { id: string }) {
     }
   };
 
-  const create = () => run("공부법을 만들고 있어요. 20초쯤 걸려요.", path);
+  const create = () => run("공부법을 만들고 있어요.", path);
   const needsGuide = view !== null && !view.study && view.card.status !== "done";
 
   // 루틴이 없는 카드를 열면 바로 만든다. 두 번 만들지 않게 한 번만 부른다
@@ -194,7 +195,7 @@ function CardStudy({ id }: { id: string }) {
 
       {!study && (
         <div className="panel max-w-3xl space-y-4 p-5 sm:p-8">
-          {notice}
+          {busy ? <Waiting text={busy} note="남은 날에 맞춰 공부 순서와 날짜별 할 일을 정해요. 20초쯤 걸려요." timed className="py-10" /> : notice}
           {!busy && (
             <Button onClick={create}>{error ? "다시 만들기" : "공부법 만들기"}</Button>
           )}
