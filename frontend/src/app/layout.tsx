@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className="dark h-full antialiased">
+    <html lang="ko" className="h-full antialiased">
       <body className="relative isolate flex min-h-full flex-col">
         <div aria-hidden className="aurora absolute inset-x-0 top-0 -z-10 h-[56rem]" />
         <AppProvider>

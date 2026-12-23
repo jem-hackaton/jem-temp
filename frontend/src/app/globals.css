@@ -53,29 +53,29 @@
 }
 
 :root {
-  color-scheme: dark;
-  /* 앰버색 글자: CRT 화면의 형광색. 밝은 면으로 쓸 때 위에 올리는 글자는 phosphor-ink */
-  --phosphor: #ffb14a;
-  --phosphor-ink: #5c0019;
-  --urgent: #ff8595;
-  --background: #120407;
-  --foreground: #fff;
-  --card: #22090f;
-  --card-foreground: #fff;
-  --popover: #22090f;
-  --popover-foreground: #fff;
-  --primary: #ba083c;
+  color-scheme: light;
+  /* 레트로 화면의 글자색이자 강조 글자색. 이 색으로 채운 면 위의 글자는 phosphor-ink */
+  --phosphor: #035f93;
+  --phosphor-ink: #fff;
+  --urgent: #c81e4a;
+  --background: #fafdff;
+  --foreground: #0b2540;
+  --card: #fff;
+  --card-foreground: #0b2540;
+  --popover: #fff;
+  --popover-foreground: #0b2540;
+  --primary: #0273b3;
   --primary-foreground: #fff;
-  --secondary: rgb(255 255 255 / 14%);
-  --secondary-foreground: #fff;
-  --muted: rgb(255 255 255 / 9%);
-  --muted-foreground: #d3bfc3;
-  --accent: rgb(255 255 255 / 14%);
-  --accent-foreground: #fff;
-  --destructive: #ff8595;
-  --border: rgb(255 255 255 / 20%);
-  --input: rgb(255 255 255 / 32%);
-  --ring: #ffb14a;
+  --secondary: #d9effc;
+  --secondary-foreground: #0b2540;
+  --muted: #e6f4fd;
+  --muted-foreground: #47617a;
+  --accent: #d9effc;
+  --accent-foreground: #0b2540;
+  --destructive: #c81e4a;
+  --border: rgb(3 105 161 / 20%);
+  --input: rgb(3 105 161 / 45%);
+  --ring: #38bdf8;
   --radius: 0.5rem;
 }
 
@@ -99,37 +99,36 @@
   @apply text-4xl leading-tight font-bold tracking-tight break-keep sm:text-5xl;
 }
 
-/* 유리 패널: 배경 빛 위에서도 흰 글자가 읽히도록 어둡게 깐다 */
+/* 유리 패널: 배경 빛 위에서도 글자가 읽히도록 희게 깐다 */
 @utility glass {
   @apply rounded-lg border backdrop-blur-xl;
-  background-color: rgb(24 5 10 / 66%);
+  background-color: rgb(255 255 255 / 78%);
+  box-shadow: 0 12px 32px -20px rgb(3 105 161 / 35%);
 }
 
-/* CRT 화면: 데이터가 주인공인 곳(공고 메뉴, 절약 시간, 에이전트 작업 과정)에만 쓴다 */
+/* 레트로 화면(옅은 하늘색 LCD): 데이터가 주인공인 곳(공고 메뉴, 절약 시간, 에이전트 작업 과정)에만 쓴다 */
 @utility crt {
   @apply font-pixel text-phosphor;
   position: relative;
   overflow: hidden;
   border-radius: 1.75rem / 1.25rem;
-  border: 1px solid rgb(255 177 74 / 35%);
-  background: radial-gradient(ellipse at 50% 40%, #1c0a35 0%, #0b0412 55%, #040104 100%);
+  border: 1px solid rgb(3 105 161 / 35%);
+  background: radial-gradient(ellipse at 50% 35%, #f3fbff 0%, #d8f0fe 60%, #b9e3fb 100%);
   box-shadow:
-    0 0 70px -18px rgb(255 140 50 / 55%),
-    inset 0 0 70px rgb(0 0 0 / 80%);
-  text-shadow: 0 0 9px rgb(255 140 50 / 60%);
+    0 20px 50px -24px rgb(2 115 179 / 55%),
+    inset 0 0 40px rgb(56 189 248 / 30%);
   &::after {
     content: "";
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background: repeating-linear-gradient(rgb(0 0 0 / 16%) 0 1px, transparent 1px 3px);
+    background: repeating-linear-gradient(rgb(3 105 161 / 7%) 0 1px, transparent 1px 3px);
   }
 }
-/* CRT 안에서 선택된 줄: 형광색으로 채우고 글자를 반전 */
+/* CRT 안에서 선택된 줄: 파랗게 채우고 글자를 반전 */
 @utility crt-inverse {
   background-color: var(--phosphor);
   color: var(--phosphor-ink);
-  text-shadow: none;
 }
 @utility crt-on {
   @media (prefers-reduced-motion: no-preference) {
@@ -139,11 +138,11 @@
 @keyframes crt-on {
   from {
     transform: scale(0.9, 0.01);
-    filter: brightness(5);
+    filter: brightness(1.6);
   }
   55% {
     transform: scale(1, 0.02);
-    filter: brightness(4);
+    filter: brightness(1.4);
   }
 }
 
@@ -159,10 +158,10 @@
 /* 페이지 위쪽을 가로지르는 빛 */
 @utility aurora {
   background:
-    radial-gradient(38% 9% at 30% 47%, rgb(255 205 150 / 85%), transparent),
-    radial-gradient(55% 12% at 68% 52%, rgb(247 183 234 / 80%), transparent),
-    radial-gradient(70% 16% at 25% 58%, rgb(231 105 120 / 65%), transparent),
-    radial-gradient(75% 20% at 72% 68%, rgb(131 126 231 / 75%), transparent),
-    radial-gradient(60% 18% at 15% 76%, rgb(80 70 200 / 55%), transparent),
-    linear-gradient(#120407, #3a0a16 42%, #2a0a2c 70%, #120407);
+    radial-gradient(38% 9% at 30% 47%, rgb(255 255 255 / 95%), transparent),
+    radial-gradient(55% 12% at 68% 52%, rgb(125 211 252 / 75%), transparent),
+    radial-gradient(70% 16% at 25% 58%, rgb(186 230 253 / 90%), transparent),
+    radial-gradient(75% 20% at 72% 68%, rgb(56 189 248 / 45%), transparent),
+    radial-gradient(60% 18% at 15% 76%, rgb(147 197 253 / 50%), transparent),
+    linear-gradient(#e3f4fe, #cfecfd 45%, #dff3fe 72%, #fafdff);
 }

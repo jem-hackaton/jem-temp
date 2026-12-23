@@ -15,7 +15,7 @@ function Notice() {
     .filter((s): s is typeof s & { days: number } => s.days !== null && s.days >= 0)
     .sort((a, b) => a.days - b.days)[0];
   const box =
-    "flex min-h-11 items-center justify-center gap-3 rounded-lg bg-primary px-4 py-2 text-center text-sm font-semibold break-keep";
+    "flex min-h-11 items-center justify-center gap-3 rounded-lg bg-primary px-4 py-2 text-center text-primary-foreground text-sm font-semibold break-keep";
 
   if (me && !me.spec)
     return (
@@ -60,12 +60,12 @@ export function SiteHeader() {
                 href={href}
                 aria-current={pathname === href ? "page" : undefined}
                 className={cn(
-                  "flex h-10 items-center gap-1.5 rounded-full px-2.5 text-sm font-semibold whitespace-nowrap hover:bg-white/15 sm:px-5 sm:text-base",
-                  pathname === href && "bg-primary hover:bg-primary",
+                  "flex h-10 items-center gap-1.5 rounded-full px-2.5 text-sm font-semibold whitespace-nowrap hover:bg-secondary sm:px-5 sm:text-base",
+                  pathname === href && "bg-primary text-primary-foreground hover:bg-primary",
                 )}
               >
                 {label}
-                {!!count && <span className="font-pixel text-base font-normal text-phosphor">{count}</span>}
+                {!!count && <span className="font-pixel text-base font-normal">{count}</span>}
               </Link>
             ))}
           </nav>

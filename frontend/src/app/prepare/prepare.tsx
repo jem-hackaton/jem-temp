@@ -70,8 +70,8 @@ function PreparePosting({ id, tab, question }: { id: string; tab: string | null;
             replace
             aria-current={active === t.id ? "page" : undefined}
             className={cn(
-              "rounded-md px-5 py-2.5 font-semibold hover:bg-white/15",
-              active === t.id && "bg-foreground text-background hover:bg-foreground",
+              "rounded-md px-5 py-2.5 font-semibold hover:bg-secondary",
+              active === t.id && "bg-primary text-primary-foreground hover:bg-primary",
             )}
           >
             {t.label}
@@ -118,8 +118,8 @@ function PreparePosting({ id, tab, question }: { id: string; tab: string | null;
                   replace
                   aria-current={q === current ? "true" : undefined}
                   className={cn(
-                    "flex gap-3 rounded-md px-3 py-2.5 break-keep hover:bg-white/10",
-                    q === current && "bg-white/15 font-semibold",
+                    "flex gap-3 rounded-md px-3 py-2.5 break-keep hover:bg-muted",
+                    q === current && "bg-secondary font-semibold",
                   )}
                 >
                   <span className="font-pixel text-base font-normal text-phosphor">{i + 1}.</span>

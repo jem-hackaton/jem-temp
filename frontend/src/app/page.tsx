@@ -24,7 +24,7 @@ function Row({ posting, matched }: { posting: Posting; matched: string[] }) {
   }
 
   return (
-    <li className="flex gap-3 border-b px-4 py-5 last:border-b-0 hover:bg-white/5 sm:gap-6 sm:px-6">
+    <li className="flex gap-3 border-b px-4 py-5 last:border-b-0 hover:bg-muted sm:gap-6 sm:px-6">
       <Dday deadline={posting.deadline} />
       <details className="group min-w-0 flex-1">
         <summary className="cursor-pointer list-none rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
@@ -138,7 +138,7 @@ export default function BoardPage() {
                     setLimit(PAGE);
                   }}
                   className={cn(
-                    "flex w-full items-center gap-3 px-3 py-1.5 text-left outline-none hover:bg-phosphor/20 focus-visible:ring-2 focus-visible:ring-foreground",
+                    "flex w-full items-center gap-3 px-3 py-1.5 text-left outline-none hover:bg-phosphor/20 focus-visible:ring-2 focus-visible:ring-ring",
                     type === t && "crt-inverse hover:bg-phosphor",
                   )}
                 >
