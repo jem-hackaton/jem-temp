@@ -450,12 +450,29 @@ class Study(BaseModel):
     days: list[StudyDay]
 
 
+class TimeRecord(BaseModel):
+    """끝낸 카드에 실제로 걸린 시간. 카드가 사라져도 보정에 쓰도록 따로 둔다."""
+    kind: CardKind
+    estimate: int  # 처음 잡은 예상 시간
+    actual: int
+
+
+class Calibration(BaseModel):
+    """카드 종류별 보정 (ADR 0027)."""
+    kind: CardKind
+    count: int  # 기록 수
+    ratio: float  # 실제/예상의 평균
+    factor: float  # 남은 카드에 곱하는 값 (1.0 쪽으로 당긴 값)
+
+
 class Plan(BaseModel):
     """저장하는 것. 날짜와 우선순위는 볼 때마다 계산한다."""
     cards: list[Card] = []
     studies: dict[str, Study] = {}  # 카드 id -> 공부 루틴
     transfers: dict[str, str] = {}  # 불합격한 공고 id -> 환승한 공고 id
     daily_hours: int = 4  # 하루에 준비할 수 있는 시간
+    overrides: dict[str, int] = {}  # 카드 id -> 사용자가 고친 예상 시간
+    records: dict[str, TimeRecord] = {}  # 카드 id -> 실제 걸린 시간
 
     @field_validator("cards", mode="before")
     @classmethod
@@ -482,6 +499,12 @@ class CardView(Card):
     saved_hours: int  # 공고마다 따로 준비할 때보다 아낀 시간
     exam: ExamInfo | None
     transferred: bool = False  # 불합격한 공고에서 환승해 온 공고의 남은 준비
+    base_hours: int = 0  # 처음 잡은 예상 시간. hours는 지금 계산에 쓰는 값
+    low: int = 0
+    high: int = 0
+    edited: bool = False  # 사용자가 직접 고침
+    calibrated: bool = False  # 내 기록으로 보정함
+    actual_hours: int | None = None
 
 
 class Focus(BaseModel):
@@ -585,6 +608,7 @@ class PlanView(BaseModel):
     prices: list[Price]  # 불합격했거나 마감이 지난 공고는 빠진다
     budget: Budget
     optimization: Optimization | None = None
+    calibrations: list[Calibration] = []  # 남은 카드에 적용한 보정
 
 
 class PlanUpdate(BaseModel):
@@ -592,7 +616,9 @@ class PlanUpdate(BaseModel):
 
 
 class CardUpdate(BaseModel):
-    status: CardStatus
+    status: CardStatus | None = None
+    hours: int | None = Field(None, ge=1, le=100)  # 직접 고친 예상 시간. null을 보내면 처음 값으로
+    actual_hours: int | None = Field(None, ge=1, le=200)  # 끝낸 카드에 실제로 걸린 시간
 
 
 class ReuseDecision(BaseModel):

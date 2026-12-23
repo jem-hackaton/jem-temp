@@ -96,11 +96,16 @@ export function usePlan() {
       show(await request<PlanView>("PATCH", "/api/plan", { daily_hours }));
       setError(null);
     });
+  const updateCard = (id: string, change: { hours?: number | null; actual_hours?: number }) =>
+    enqueue(async () => {
+      showChange(await request<PlanView>("PATCH", `/api/plan/cards/${encodeURIComponent(id)}`, change));
+      setError(null);
+    });
   const closeDrops = () => setDrops([]);
   const decideReuse = (id: string, apply: boolean) => send(`/api/plan/cards/${encodeURIComponent(id)}/reuse`, { apply });
   const transfer = (from_id: string, to_id: string) => send("/api/plan/transfer", { from_id, to_id });
   const addCert = (examId: string, posting_ids: string[]) => send(`/api/plan/certs/${encodeURIComponent(examId)}`, { posting_ids });
 
   const cards = plan?.cards.map((c) => (moving.has(c.id) ? { ...c, status: moving.get(c.id)! } : c));
-  return { plan, cards, error, syncing, drops, finished, closeDrops, move, setDaily, decideReuse, transfer, addCert, reload: load };
+  return { plan, cards, error, syncing, drops, finished, closeDrops, move, updateCard, setDaily, decideReuse, transfer, addCert, reload: load };
 }
