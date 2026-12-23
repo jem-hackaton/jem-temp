@@ -559,6 +559,25 @@ const fakeSpeech = () => {
   Object.assign(window, { SpeechRecognition: FakeRecognition, webkitSpeechRecognition: FakeRecognition });
 };
 
+// 가짜 목소리: 읽은 질문을 window.__spoken에 모은다. voices가 비한국어뿐이면 읽지 못하는 기기다
+const fakeVoice = (lang: string) => {
+  const spoken: string[] = [];
+  const synth = {
+    getVoices: () => [{ lang, name: "가짜 목소리" }],
+    speak: (u: { text: string; onstart?: () => void; onend?: () => void }) => {
+      if (u.text.trim()) spoken.push(u.text);
+      setTimeout(() => (u.onstart?.(), u.onend?.()), 0);
+    },
+    cancel: () => {},
+  };
+  class FakeUtterance {
+    constructor(public text: string) {}
+  }
+  Object.defineProperty(window, "speechSynthesis", { value: synth, configurable: true });
+  Object.assign(window, { SpeechSynthesisUtterance: FakeUtterance, __spoken: spoken });
+};
+const spoken = (page: Page) => page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken);
+
 async function openInterview(page: Page) {
   await mockApi(page);
   await page.goto("/postings");
@@ -584,7 +603,7 @@ test.describe("AI 면접", () => {
     test.setTimeout(90_000); // CI는 MediaPipe 모델을 CPU로 불러와 느리다
     await page.addInitScript(fakeSpeech);
     await openInterview(page);
-    await page.getByRole("button", { name: "면접 시작" }).click();
+    await page.getByRole("button", { name: "화상 면접 시작" }).click();
 
     const room = page.getByRole("region", { name: "면접장" });
     await expect(room.getByRole("heading", { name: "왜 Redis를 썼나요?" })).toBeVisible({ timeout: 30_000 });
@@ -611,13 +630,53 @@ test.describe("AI 면접", () => {
     expect(first.signals.chars_per_min).toBeGreaterThan(0);
   });
 
+  test("음성 면접은 카메라 없이 질문을 듣고 말로 답한다", async ({ page }) => {
+    await page.addInitScript(fakeSpeech);
+    await page.addInitScript(fakeVoice, "ko-KR");
+    await page.addInitScript(() => {
+      // 카메라를 요청하면 바로 실패하게 해, 마이크만 쓰는지 확인한다
+      const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      navigator.mediaDevices.getUserMedia = (c) => (c?.video ? Promise.reject(new DOMException("", "NotAllowedError")) : original(c));
+    });
+    await openInterview(page);
+    await page.getByRole("button", { name: "음성 면접 시작" }).click();
+
+    const room = page.getByRole("region", { name: "면접장" });
+    await expect(room.getByRole("heading", { name: "왜 Redis를 썼나요?" })).toBeVisible();
+    await expect(room.getByLabel("내 모습")).toBeHidden();
+    expect(await spoken(page)).toEqual(["왜 Redis를 썼나요?"]);
+    await room.getByRole("button", { name: "질문 다시 듣기" }).click();
+    expect(await spoken(page)).toHaveLength(2);
+
+    await say(page, "조회가 느려서 캐시를 넣었습니다");
+    await expect(room.getByRole("heading", { name: "만료 시간은 어떻게 정했나요?" })).toBeVisible();
+    expect((await spoken(page)).at(-1)).toBe("만료 시간은 어떻게 정했나요?");
+    await say(page, "자정으로 정했습니다");
+    await expect(page.getByRole("region", { name: "면접 결과" })).toContainText("70점");
+
+    const [first] = sentAnswers;
+    expect(first.signals.face).toBeNull();
+    expect(first.signals.gaze).toBeNull();
+    expect(first.signals.chars_per_min).toBeGreaterThan(0);
+  });
+
+  test("한국어 목소리가 없으면 알려 주고 글로 된 질문에 답하게 한다", async ({ page }) => {
+    await page.addInitScript(fakeSpeech);
+    await page.addInitScript(fakeVoice, "en-US");
+    await openInterview(page);
+    await page.getByRole("button", { name: "음성 면접 시작" }).click();
+    await expect(page.getByText("화면의 질문을 보고 답해 주세요", { exact: false })).toBeVisible();
+    expect(await spoken(page)).toEqual([]);
+    await expect(page.getByRole("button", { name: "답변 시작하기" })).toBeEnabled();
+  });
+
   test("음성 인식을 못 쓰는 브라우저면 면접을 시작하지 않는다", async ({ page }) => {
     await page.addInitScript(() => {
       delete (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition;
       delete (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition;
     });
     await openInterview(page);
-    await page.getByRole("button", { name: "면접 시작" }).click();
+    await page.getByRole("button", { name: "화상 면접 시작" }).click();
     await expect(page.getByText("Chrome으로 열어 주세요", { exact: false })).toBeVisible();
     expect(sentAnswers).toEqual([]);
     await expect(page.getByRole("region", { name: "면접장" })).toBeHidden();
