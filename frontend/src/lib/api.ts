@@ -74,7 +74,7 @@ function getUserId(): string {
 }
 
 /** 사용자별 JSON API. 실패하면 서버가 보낸 안내 문구로 에러를 던진다 */
-export async function request<T>(method: "GET" | "POST" | "PUT" | "DELETE", path: string, body?: unknown): Promise<T> {
+export async function request<T>(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {

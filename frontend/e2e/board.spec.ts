@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import type { Me, Posting, SavedPosting, Spec } from "../src/lib/types";
+import type { Me, PlanCard, PlanView, Posting, SavedPosting, Spec } from "../src/lib/types";
 
 // 외부 공고 출처와 LLM에 의존하지 않도록 API 응답을 흉내 낸다. 실제 API는 backend/tests/test_jobs.py 에서 확인한다
 const API = "http://localhost:8000/api/**";
@@ -39,15 +39,33 @@ const SPEC: Spec = {
   links: [],
 };
 
+const planCard = (id: string, title: string, over: Partial<PlanCard>): PlanCard => ({
+  id,
+  title,
+  kind: "study",
+  hours: 8,
+  steps: [],
+  status: "todo",
+  sources: [],
+  exam_id: null,
+  posting_ids: [],
+  start: deadline(0),
+  due: deadline(1),
+  saved_hours: 0,
+  exam: null,
+  ...over,
+});
+
 async function mockApi(page: Page) {
   const me: Me = { spec: null, saved: [], storage: "supabase" };
+  const plan: PlanView = { cards: [], focus: [], warnings: [], saved_hours: 0, needs_sync: true };
   await page.route(API, async (route) => {
     const req = route.request();
     const path = new URL(req.url()).pathname;
     const headers = {
       "access-control-allow-origin": "*",
       "access-control-allow-headers": "content-type,x-user-id",
-      "access-control-allow-methods": "GET,POST,PUT,DELETE",
+      "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE",
     };
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
     const json = (body: unknown) =>
@@ -56,6 +74,26 @@ async function mockApi(page: Page) {
     if (path === "/api/postings")
       return json({ postings: POSTINGS, sources: [{ name: "동아리", count: 0, live: false }] });
     if (path === "/api/me") return json(me);
+    if (path === "/api/plan") return json(plan);
+    if (path === "/api/plan/sync") {
+      const ids = me.saved.map((s) => s.posting.id);
+      Object.assign(plan, {
+        needs_sync: false,
+        saved_hours: 8,
+        warnings: ["마감이 2개 몰려 있어요."],
+        cards: [
+          planCard("c1", "Docker 익히기", { posting_ids: ids, saved_hours: 8, steps: ["이미지 만들기"] }),
+          planCard("submit:p1", "지원서 제출하기", { kind: "submit", hours: 1, posting_ids: ["p1"], due: deadline(2) }),
+        ],
+        focus: [{ card_id: "c1", reason: "공고 2개에 함께 쓰여요" }],
+      });
+      return json(plan);
+    }
+    if (path.startsWith("/api/plan/cards/")) {
+      const id = decodeURIComponent(path.split("/").pop()!);
+      plan.cards.find((c) => c.id === id)!.status = req.postDataJSON().status;
+      return json(plan);
+    }
     if (path === "/api/spec/parse") return json(SPEC);
     if (path === "/api/spec") {
       me.spec = req.postDataJSON();
@@ -112,6 +150,28 @@ test("스펙 등록 → 겹치는 공고 먼저 보기 → 담기 → 갭 분석
 
   await page.getByRole("button", { name: "빼기" }).click();
   await expect(page.getByText("아직 담은 공고가 없어요.")).toBeVisible();
+});
+
+test("담은 공고 → 겹치는 준비를 합친 일정 → 버튼과 끌어서 옮기기", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "서버 인턴 담기" }).click();
+  await page.getByRole("button", { name: "프론트엔드 채용 담기" }).click();
+  await page.getByRole("link", { name: "일정" }).click();
+
+  const column = (name: string) => page.getByRole("region", { name, exact: true });
+  await expect(page.getByText("8시간을 아꼈어요", { exact: false })).toBeVisible();
+  await expect(page.getByRole("region", { name: "먼저 할 일" })).toContainText("Docker 익히기");
+  await expect(column("할 일").getByText("공고 2개 공통, 8시간 절약")).toBeVisible();
+
+  await page.getByRole("button", { name: "Docker 익히기 시작" }).click();
+  await expect(column("진행 중").getByRole("heading", { name: "Docker 익히기" })).toBeVisible();
+
+  await column("할 일").getByRole("listitem").filter({ hasText: "지원서 제출하기" }).dragTo(column("완료"));
+  await expect(column("완료").getByRole("heading", { name: "지원서 제출하기" })).toBeVisible();
+
+  await page.reload();
+  await expect(column("완료").getByRole("heading", { name: "지원서 제출하기" })).toBeVisible();
 });
 
 test("유형과 검색어로 공고를 거른다", async ({ page }) => {

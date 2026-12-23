@@ -12,6 +12,7 @@ export function SiteHeader() {
   const items = [
     { href: "/", label: "공고" },
     { href: "/saved", label: "담은 공고", count: me?.saved.length },
+    { href: "/plan", label: "일정" },
     { href: "/spec", label: "내 스펙" },
   ];
   return (

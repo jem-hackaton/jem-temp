@@ -1,0 +1,297 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { useApp } from "@/hooks/use-app";
+import { usePlan } from "@/hooks/use-plan";
+import { daysLeft, ddayLabel, safeUrl } from "@/lib/postings";
+import type { CardKind, CardStatus, ExamInfo, PlanCard, PlanView, Posting } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+const KIND_LABELS: Record<CardKind, string> = {
+  study: "공부",
+  cert: "자격증·어학",
+  essay: "자기소개서",
+  resume: "이력서",
+  work: "작품",
+  test: "시험",
+  interview: "면접",
+  submit: "제출",
+};
+
+const COLUMNS: { status: CardStatus; label: string; empty: string }[] = [
+  { status: "todo", label: "할 일", empty: "남은 할 일이 없어요." },
+  { status: "doing", label: "진행 중", empty: "시작한 일을 여기로 옮기세요." },
+  { status: "done", label: "완료", empty: "끝낸 일이 여기에 모여요." },
+];
+
+const MOVES: Record<CardStatus, { to: CardStatus; label: string }[]> = {
+  todo: [{ to: "doing", label: "시작" }],
+  doing: [
+    { to: "done", label: "완료" },
+    { to: "todo", label: "할 일로" },
+  ],
+  done: [{ to: "doing", label: "다시 하기" }],
+};
+
+const md = (day: string) => `${Number(day.slice(5, 7))}.${Number(day.slice(8))}`;
+const range = (a: string, b: string) => (a === b ? md(a) : `${md(a)}~${md(b)}`);
+
+function Exam({ exam }: { exam: ExamInfo }) {
+  return (
+    <div className="mt-2 text-xs">
+      <p>
+        {exam.name} {exam.round}
+      </p>
+      <p className="tabular-nums">
+        {exam.apply && `접수 ${range(...exam.apply)}, `}시험 {md(exam.exam_date)}
+      </p>
+      {exam.in_time === false && <p className="text-urgent">이번 지원 마감 전에는 결과가 나오지 않아요.</p>}
+      {!exam.verified && (
+        <p className="text-muted-foreground">
+          확정된 일정이 아니에요.{" "}
+          <a className="underline underline-offset-2" href={safeUrl(exam.url)} target="_blank" rel="noreferrer">
+            공식 사이트에서 확인
+          </a>
+        </p>
+      )}
+    </div>
+  );
+}
+
+function PlanCardItem({
+  card,
+  postings,
+  onMove,
+}: {
+  card: PlanCard;
+  postings: Map<string, Posting>;
+  onMove: (id: string, status: CardStatus) => void;
+}) {
+  const days = daysLeft(card.due);
+  const done = card.status === "done";
+  const names = card.posting_ids.flatMap((id) => {
+    const p = postings.get(id);
+    return p ? [{ id, short: p.org ?? p.title, full: [p.org, p.title].filter(Boolean).join(" ") }] : [];
+  });
+  return (
+    <li
+      draggable
+      onDragStart={(e) => {
+        e.dataTransfer.setData("text/plain", card.id);
+        e.dataTransfer.effectAllowed = "move";
+      }}
+      className="cursor-grab rounded-lg bg-card p-3 text-sm ring-1 ring-foreground/10 active:cursor-grabbing"
+    >
+      <div className="flex items-baseline justify-between gap-2 text-xs text-muted-foreground">
+        <span>
+          {KIND_LABELS[card.kind]}, {card.hours}시간
+        </span>
+        {!done && days !== null && (
+          <span className={cn("font-semibold tabular-nums", days <= 3 && "text-urgent")}>
+            {days < 0 ? "기한 지남" : ddayLabel(days)}
+          </span>
+        )}
+      </div>
+      <h3 className={cn("mt-1 font-semibold break-keep", done && "text-muted-foreground")}>{card.title}</h3>
+      {names.length > 1 ? (
+        <p className="mt-1 font-medium text-primary">
+          공고 {names.length}개 공통{card.saved_hours > 0 && `, ${card.saved_hours}시간 절약`}
+        </p>
+      ) : (
+        names[0] && <p className="mt-1 truncate text-muted-foreground">{names[0].short}</p>
+      )}
+      {!done && card.exam && <Exam exam={card.exam} />}
+      <div className="mt-2 flex items-start justify-between gap-2">
+        <details className="min-w-0 flex-1 pt-1 text-muted-foreground">
+          <summary className="cursor-pointer">자세히</summary>
+          <div className="mt-2 space-y-2 break-keep">
+            {card.start && card.due && <p className="tabular-nums">권장 기간 {range(card.start, card.due)}</p>}
+            {card.steps.length > 0 && (
+              <ol className="list-decimal space-y-1 pl-4 text-foreground">
+                {card.steps.map((s, i) => (
+                  <li key={i}>{s}</li>
+                ))}
+              </ol>
+            )}
+            <ul className="space-y-1">
+              {names.map((n) => {
+                const texts = card.sources.filter((s) => s.posting_id === n.id).map((s) => s.text);
+                return (
+                  <li key={n.id}>
+                    {n.full}
+                    {texts.length > 0 && `: ${texts.join(", ")}`}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </details>
+        <div className="flex shrink-0 gap-1">
+          {MOVES[card.status].map((m) => (
+            <Button
+              key={m.to}
+              size="sm"
+              variant={m.to === "todo" ? "ghost" : "outline"}
+              aria-label={`${card.title} ${m.label}`}
+              onClick={() => onMove(card.id, m.to)}
+            >
+              {m.label}
+            </Button>
+          ))}
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function Column({
+  label,
+  empty,
+  cards,
+  postings,
+  onDropCard,
+  onMove,
+}: {
+  label: string;
+  empty: string;
+  cards: PlanCard[];
+  postings: Map<string, Posting>;
+  onDropCard: (id: string) => void;
+  onMove: (id: string, status: CardStatus) => void;
+}) {
+  const [over, setOver] = useState(false);
+  return (
+    <section
+      aria-label={label}
+      onDragOver={(e) => {
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false);
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        setOver(false);
+        onDropCard(e.dataTransfer.getData("text/plain"));
+      }}
+      className={cn("rounded-xl bg-muted p-3", over && "ring-2 ring-primary")}
+    >
+      <h2 className="font-semibold">
+        {label} <span className="text-muted-foreground tabular-nums">{cards.length}</span>
+      </h2>
+      {cards.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">{empty}</p>}
+      <ul className="mt-3 space-y-2">
+        {cards.map((c) => (
+          <PlanCardItem key={c.id} card={c} postings={postings} onMove={onMove} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Summary({ plan }: { plan: PlanView }) {
+  const titles = new Map(plan.cards.map((c) => [c.id, c.title]));
+  return (
+    <div className="mt-4 space-y-5">
+      {plan.saved_hours > 0 && (
+        <p className="text-lg break-keep">
+          겹치는 준비를 한 번에 묶어 약 <strong className="text-primary tabular-nums">{plan.saved_hours}시간</strong>을
+          아꼈어요.
+        </p>
+      )}
+      {plan.warnings.length > 0 && (
+        <ul aria-label="일정 주의" className="space-y-1 rounded-lg bg-urgent/10 px-4 py-3 text-sm break-keep">
+          {plan.warnings.map((w) => (
+            <li key={w}>{w}</li>
+          ))}
+        </ul>
+      )}
+      {plan.focus.length > 0 && (
+        <section aria-label="먼저 할 일">
+          <h2 className="font-semibold">먼저 할 일</h2>
+          <ol className="mt-2 divide-y border-y">
+            {plan.focus.map((f, i) => (
+              <li key={f.card_id} className="flex gap-3 py-2.5">
+                <span className="font-bold text-primary tabular-nums">{i + 1}</span>
+                <div className="min-w-0 break-keep sm:flex sm:flex-1 sm:justify-between sm:gap-4">
+                  <p className="font-medium">{titles.get(f.card_id)}</p>
+                  <p className="text-sm text-muted-foreground">{f.reason}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+    </div>
+  );
+}
+
+export default function PlanPage() {
+  const { me, analyzing, loadError } = useApp();
+  const { plan, cards, error, syncing, move, reload } = usePlan();
+  const postings = new Map(me?.saved.map((s) => [s.posting.id, s.posting]));
+  const working = syncing || analyzing.size > 0;
+
+  return (
+    <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">
+      <h1 className="text-2xl font-bold">준비 일정</h1>
+      <p role="status" className="mt-1 min-h-5 text-sm text-muted-foreground">
+        {analyzing.size > 0
+          ? "담은 공고를 분석하고 있어요. 끝나면 일정에 넣을게요."
+          : syncing && "공고마다 필요한 준비를 비교해 겹치는 것을 묶고 있어요."}
+      </p>
+      {error && (
+        <div role="alert" className="mt-3 flex items-center justify-between gap-3 rounded-lg bg-urgent/10 px-4 py-2 text-sm">
+          <p>{error}</p>
+          <Button size="sm" variant="outline" onClick={() => void reload()}>
+            다시 시도
+          </Button>
+        </div>
+      )}
+      {!plan && !error && !loadError && !working && (
+        <p className="py-12 text-center text-muted-foreground">불러오는 중이에요.</p>
+      )}
+      {me?.saved.length === 0 ? (
+        <div className="py-16 text-center">
+          <p className="text-muted-foreground">공고를 담으면 마감일에 맞춰 할 일을 나눠 드려요.</p>
+          <Link href="/" className="mt-2 inline-block font-medium text-primary underline underline-offset-4">
+            공고 보러 가기
+          </Link>
+        </div>
+      ) : (
+        plan &&
+        cards && (
+          <>
+            {me && !me.spec && (
+              <p className="mt-3">
+                <Link href="/spec" className="font-medium text-primary underline underline-offset-4">
+                  내 스펙을 등록
+                </Link>
+                하면 공고마다 부족한 준비도 일정에 넣어 드려요.
+              </p>
+            )}
+            <Summary plan={plan} />
+            <div className="mt-6 grid items-start gap-4 md:grid-cols-3">
+              {COLUMNS.map((col) => (
+                <Column
+                  key={col.status}
+                  label={col.label}
+                  empty={col.empty}
+                  cards={cards.filter((c) => c.status === col.status)}
+                  postings={postings}
+                  onMove={move}
+                  onDropCard={(id) => {
+                    if (cards.some((c) => c.id === id && c.status !== col.status)) move(id, col.status);
+                  }}
+                />
+              ))}
+            </div>
+          </>
+        )
+      )}
+    </main>
+  );
+}
