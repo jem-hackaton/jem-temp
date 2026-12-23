@@ -116,7 +116,7 @@ export default function StatusPage() {
       }
       action={
         <Link href="/saved" className={buttonVariants({ variant: "light", size: "lg" })}>
-          공고 등록
+          담은 공고로 가기
         </Link>
       }
     >

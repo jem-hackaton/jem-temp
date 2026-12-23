@@ -252,15 +252,17 @@ for (const [text] of ESSAYS) {
   await sleep(2.5);
 }
 
-// ---------- 핵심 1: 채용시뮬레이터 ----------
-await caption("핵심 기능 ① 채용시뮬레이터: 지원하기 전에 먼저 떨어져 봅니다", 1.5);
+// ---------- 핵심 1: 취업 시뮬레이션 ----------
+await caption("핵심 기능 ① 취업 시뮬레이션: 지원하기 전에 먼저 떨어져 봅니다", 1.5);
 await menu("담은 공고");
-await click((await openPosting("누리페이")).getByRole("link", { name: "모의 심사" }));
-await button("모의 심사 시작").waitFor();
+await click((await openPosting("누리페이")).getByRole("link", { name: "취업 시뮬레이션" }));
+await button("서류 심사 시작").waitFor();
 await caption("AI가 이 공고에 지원할 법한 가상 지원자 30명을 만들고,\n성향이 다른 심사위원 3명이 이름과 학교를 가린 채 심사합니다", 8);
-await click(button("모의 심사 시작"));
+await click(button("서류 심사 시작"));
 await caption("영상에서는 저장해 둔 실제 AI 응답을 재생해 대기 시간을 줄였습니다", 3);
-await caption("서류를 심사하는 동안 나는 AI 면접을 봅니다. 화상과 음성 중에 고릅니다.\n녹화용이라 답변은 미리 준비한 글을 넣었습니다");
+await region("무엇을 준비하면 순위가 오를까요?").waitFor();
+await caption("서류 순위를 본 뒤, 원하면 AI 면접까지 봅니다. 화상과 음성 중에 고릅니다.\n녹화용이라 답변은 미리 준비한 글을 넣었습니다");
+await click(button("AI 면접 보기"));
 await click(button("음성 면접 시작"));
 const room = region("면접장");
 for (let n = 0; n < 8; n++) {
@@ -338,7 +340,7 @@ await caption(
 
 // ---------- 핵심 2: 일정 도우미 ----------
 await caption("핵심 기능 ② 일정 도우미: 정한 준비를 마감일에 맞춘 일정으로 바꿉니다", 1);
-await menu("일정");
+await menu("일정 관리");
 const focus = region("먼저 할 일");
 await focus.waitFor();
 await look(focus);
@@ -357,8 +359,8 @@ await row("다온커머스").getByText(/^\d+점$/).waitFor();
 await row("다온커머스").getByText(/시간 남음/).waitFor();
 await look(row("다온커머스"));
 await caption("점수, 남은 시간, 마감을 나란히 견줘 어디부터 지원할지 정합니다", 5);
-await menu("일정");
-const saved = page.getByText("겹치는 준비를 묶어");
+await menu("일정 관리");
+const saved = page.getByRole("group", { name: "요약" }).locator("div").filter({ hasText: "겹쳐서 아낀 시간" });
 await saved.waitFor();
 const hours = (await saved.innerText()).match(/(\d+)시간/)[1];
 await look(focus);
@@ -366,18 +368,21 @@ await caption(`두 공고에 겹치는 준비를 카드 하나로 묶어 약 ${h
 await look(todo.getByText("공고 2개 공통").first());
 await caption("Docker처럼 두 회사가 모두 요구하는 준비는 한 번만 하면 됩니다", 7);
 
-await click(page.getByText("남은 시간과 분석 보기"));
+await click(page.getByRole("tab", { name: "시간 배분" }));
 const budget = region("내 시간 잔액");
 await look(budget);
 await caption("남은 준비 시간과 마감까지 쓸 수 있는 시간을 비교합니다", 4);
-await click(budget.getByRole("button", { name: "2시간" }));
+const daily = page.getByRole("group", { name: "하루 준비 시간" });
+await click(daily.getByRole("button", { name: "2시간" }));
 await sleep(1);
 await caption("하루 2시간만 쓸 수 있다면? 시간 잔액과 시작일, 주의할 일정이 바로 다시 계산됩니다", 6.5);
-if (await page.getByRole("list", { name: "일정 주의" }).count()) {
+const warnings = page.getByText(/^주의할 일정 \d+건$/);
+if (await warnings.count()) {
+  await click(warnings);
   await look(page.getByRole("list", { name: "일정 주의" }));
   await caption("시간이 모자라는 마감은 미리 경고합니다", 5);
 }
-await click(budget.getByRole("button", { name: "4시간" }));
+await click(daily.getByRole("button", { name: "4시간" }));
 await sleep(1);
 const insights = region("내 기록에서 찾은 것");
 await look(insights);
@@ -385,6 +390,7 @@ await caption("공고 여러 개의 부족한 요건을 한꺼번에 채우는, 
 
 // 공부 도우미 (짧게)
 const docker = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: /Docker/ }) }).filter({ has: page.getByText("AI와 공부하기") });
+await click(page.getByRole("tab", { name: "할 일" }));
 await caption("카드에서 바로 AI와 공부를 시작합니다");
 await click(docker.getByRole("link", { name: "AI와 공부하기" }));
 await click(button("오늘부터 시작"));
@@ -407,11 +413,11 @@ await page.mouse.down();
 await point(done.getByRole("heading", { name: /완료/ }));
 await point(done.getByText("끝낸 일이 여기에 모여요."));
 await page.mouse.up();
-await page.getByText(/공고 \d개의 가격이 내려갔어요/).waitFor();
+await page.getByText("공고 2개의 예상 시간이 줄었어요", { exact: true }).waitFor();
 await caption("");
 await sleep(1);
 await caption("하나를 끝냈는데 두 공고에 드는 시간이 함께 줄어듭니다", 6, true);
-await click(button("닫기"), null);
+await click(page.getByRole("region", { name: "준비 시간 변경" }).getByRole("button", { name: "닫기" }), null);
 await caption("완성된 일정은 Google 캘린더에 등록하거나 파일로 받을 수 있습니다");
 await click(button("캘린더에 등록"), 0.25);
 await look(region("캘린더 등록"));

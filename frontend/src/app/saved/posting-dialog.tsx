@@ -238,7 +238,7 @@ export function PostingDialog({ item, price, counting, onClose }: { item: SavedP
               </Link>
               {me?.spec && analysis && (
                 <Link className={buttonVariants({ variant: "outline" })} href={`/committee?posting=${encodeURIComponent(posting.id)}`}>
-                  모의 심사
+                  취업 시뮬레이션
                 </Link>
               )}
               <Menu.Root>

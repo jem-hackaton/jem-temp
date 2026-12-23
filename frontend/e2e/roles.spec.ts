@@ -92,7 +92,7 @@ test("고른 직무는 다른 화면을 여러 곳 다녀와도 남는다", asyn
   );
   await page.goto("/postings");
   await role(page, /게임/).click();
-  for (const name of ["내 스펙", "담은 공고", "일정 관리", "모의 심사", "지원 현황"]) {
+  for (const name of ["내 스펙", "담은 공고", "일정 관리", "취업 시뮬레이션", "지원 현황"]) {
     await page.getByRole("navigation").getByRole("link", { name, exact: true }).click();
     await expect(page).not.toHaveURL(/postings/);
     await expect(page.getByRole("navigation").getByRole("link", { name, exact: true })).toHaveAttribute("aria-current", "page");
