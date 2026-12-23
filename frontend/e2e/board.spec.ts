@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import type { DocumentsView, Interview, Me, NextPosting, PlanCard, PlanView, Posting, SavedPosting, Spec, Writing } from "../src/lib/types";
+import type { DocumentsView, Interview, Me, NextPosting, PlanCard, PlanView, Posting, SavedPosting, Spec, StudyView, Writing } from "../src/lib/types";
 
 // 외부 공고 출처와 LLM에 의존하지 않도록 API 응답을 흉내 낸다. 실제 API는 backend/tests/test_jobs.py 에서 확인한다
 const API = "http://localhost:8000/api/**";
@@ -59,6 +59,7 @@ const planCard = (id: string, title: string, over: Partial<PlanCard>): PlanCard 
 async function mockApi(page: Page) {
   const me: Me = { spec: null, saved: [], storage: "supabase" };
   const plan: PlanView = { cards: [], focus: [], warnings: [], saved_hours: 0, needs_sync: true };
+  const study: StudyView = { card: planCard("c1", "Docker 익히기", {}), study: null };
   const docs: DocumentsView = {
     resume: null,
     essays: {},
@@ -149,6 +150,27 @@ async function mockApi(page: Page) {
         focus: [{ card_id: "c1", reason: "공고 2개에 함께 쓰여요" }],
       });
       return json(plan);
+    }
+    if (path.includes("/study")) {
+      const card = plan.cards.find((c) => c.id === "c1")!;
+      study.card = card;
+      const day = study.study?.days[0];
+      if (req.method() === "POST") {
+        if (path.endsWith("/study"))
+          study.study = { started_on: deadline(0), days: [{ title: "이미지와 컨테이너", tasks: ["실행하기"], lesson: null, answers: null, done: false }] };
+        else if (path.endsWith("/quiz")) {
+          day!.answers = req.postDataJSON().answers;
+          day!.done = day!.answers![0] === 1;
+          if (day!.done) card.status = "done";
+        } else
+          day!.lesson = {
+            summary: ["이미지는 틀이에요."],
+            problems: [{ question: "차이는?", answer: "실행 여부예요." }],
+            quiz: [{ question: "실행 중인 것은?", choices: ["이미지", "컨테이너", "볼륨", "태그"], answer: 1, explanation: "실행한 것이 컨테이너예요." }],
+            sites: [{ name: "Docker 공식 학습", url: "https://docs.docker.com/get-started/" }],
+          };
+      }
+      return json(study);
     }
     if (path.startsWith("/api/plan/cards/")) {
       const id = decodeURIComponent(path.split("/").pop()!);
@@ -300,6 +322,29 @@ test("불합격 → 남은 준비 → 조금만 더하면 되는 공고 담기",
 
   await page.getByRole("button", { name: "불합격 취소" }).click();
   await expect(panel).toBeHidden();
+});
+
+test("공부 루틴 → 학습지 → 퀴즈를 맞히면 카드 완료", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "서버 인턴 담기" }).click();
+  await page.getByRole("link", { name: "일정", exact: true }).click();
+  await page.getByRole("link", { name: "AI와 공부하기" }).click();
+  await page.getByRole("button", { name: "오늘부터 시작" }).click();
+  await page.getByRole("button", { name: "학습지 열기" }).click();
+  await expect(page.getByRole("region", { name: "핵심 요약" })).toContainText("이미지는 틀이에요.");
+
+  const quiz = page.getByRole("region", { name: "퀴즈" });
+  await quiz.getByLabel("이미지").check();
+  await quiz.getByRole("button", { name: "채점하기" }).click();
+  await expect(quiz).toContainText("1문제 중 0문제를 맞혔어요.");
+  await quiz.getByRole("button", { name: "다시 풀기" }).click();
+  await quiz.getByLabel("컨테이너").check();
+  await quiz.getByRole("button", { name: "채점하기" }).click();
+  await expect(page.getByText("일정의 카드를 완료로 옮겼어요.", { exact: false })).toBeVisible();
+
+  await page.getByRole("link", { name: "일정으로 돌아가기" }).click();
+  await expect(page.getByRole("region", { name: "완료", exact: true })).toContainText("Docker 익히기");
 });
 
 test("유형과 검색어로 공고를 거른다", async ({ page }) => {

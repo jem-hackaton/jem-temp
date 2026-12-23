@@ -14,12 +14,13 @@ from typing import Annotated, TypeVar
 
 from fastapi import APIRouter, Header, HTTPException
 
-from app.jobs import analysis, interview, plan, recycle, writing
+from app.jobs import analysis, interview, plan, recycle, study, writing
 from app.jobs.sources import KST, load_postings
 from app.jobs.store import get_store
-from app.schemas import (AnalyzeRequest, CardUpdate, DocumentsView, ImportRequest, InterviewRequest,
-                         InterviewView, Me, NextPosting, PlanView, Posting, PostingList, Recycle,
-                         SavedPosting, SavedUpdate, SaveRequest, Spec, SpecParseRequest, Version, Writing, WritingRequest)
+from app.schemas import (AnalyzeRequest, Card, CardUpdate, DocumentsView, ImportRequest, InterviewRequest,
+                         InterviewView, Me, NextPosting, Plan, PlanView, Posting, PostingList, QuizRequest,
+                         Recycle, SavedPosting, SavedUpdate, SaveRequest, Spec, SpecParseRequest, StudyView,
+                         Version, Writing, WritingRequest)
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api")
@@ -178,6 +179,88 @@ async def move_card(card_id: str, req: CardUpdate, user: UserId) -> PlanView:
         card.status = req.status
         await asyncio.to_thread(get_store().put_plan, user, current)
     return plan.build_view(current, saved)
+
+
+# ---------- 공부 루틴 ----------
+
+def _study_card(current: Plan, saved: list[SavedPosting], card_id: str) -> Card:
+    """공부할 수 있는 카드. 아직 저장되지 않은 코딩테스트 카드면 계획에 넣는다."""
+    card = next((c for c in current.cards if c.id == card_id), None)
+    if card is None:
+        card = next((c for c in plan.tidy(current, saved).cards if c.id == card_id), None)
+        if card:
+            current.cards.append(card)
+    if card is None or card.kind not in study.STUDY_KINDS:
+        raise HTTPException(404, "공부할 카드를 찾을 수 없어요.")
+    return card
+
+
+def _study_view(current: Plan, saved: list[SavedPosting], card_id: str) -> StudyView:
+    card = next((c for c in plan.build_view(current, saved).cards if c.id == card_id), None)
+    if card is None:
+        raise HTTPException(404, "공부할 카드를 찾을 수 없어요.")
+    return StudyView(card=card, study=current.studies.get(card_id))
+
+
+@router.get("/plan/cards/{card_id}/study")
+async def get_study(card_id: str, user: UserId) -> StudyView:
+    current, saved = await _load_plan(user)
+    _study_card(current, saved, card_id)
+    return _study_view(current, saved, card_id)
+
+
+@router.post("/plan/cards/{card_id}/study")
+async def start_study(card_id: str, user: UserId) -> StudyView:
+    """공부를 날짜별로 나눈다. 이미 있으면 그대로 돌려준다."""
+    current, saved = await _load_plan(user)
+    card = _study_card(current, saved, card_id)
+    if card_id not in current.studies:
+        spec = await asyncio.to_thread(get_store().get_spec, user)
+        created = await _ai(study.create(card, spec))
+        async with _write_locks[user]:
+            current, saved = await _load_plan(user)
+            card = _study_card(current, saved, card_id)
+            current.studies.setdefault(card_id, created)
+            if card.status == "todo":
+                card.status = "doing"
+            await asyncio.to_thread(get_store().put_plan, user, current)
+    return _study_view(current, saved, card_id)
+
+
+def _study_day(current: Plan, card_id: str, number: int):
+    found = current.studies.get(card_id)
+    if found is None or not 0 <= number < len(found.days):
+        raise HTTPException(404, "공부 일정을 찾을 수 없어요. 새로 고쳐 주세요.")
+    return found.days[number]
+
+
+@router.post("/plan/cards/{card_id}/study/{number}")
+async def open_lesson(card_id: str, number: int, user: UserId) -> StudyView:
+    """그날의 학습지를 만든다. 이미 있으면 그대로 돌려준다."""
+    current, saved = await _load_plan(user)
+    card = _study_card(current, saved, card_id)
+    if _study_day(current, card_id, number).lesson is None:
+        lesson = await _ai(study.write_lesson(card, current.studies[card_id], number))
+        async with _write_locks[user]:
+            current, saved = await _load_plan(user)
+            _study_card(current, saved, card_id)
+            day = _study_day(current, card_id, number)
+            day.lesson = day.lesson or lesson
+            await asyncio.to_thread(get_store().put_plan, user, current)
+    return _study_view(current, saved, card_id)
+
+
+@router.post("/plan/cards/{card_id}/study/{number}/quiz")
+async def submit_quiz(card_id: str, number: int, req: QuizRequest, user: UserId) -> StudyView:
+    async with _write_locks[user]:
+        current, saved = await _load_plan(user)
+        card = _study_card(current, saved, card_id)
+        day = _study_day(current, card_id, number)
+        if day.lesson is None or len(req.answers) != len(day.lesson.quiz):
+            raise HTTPException(422, "모든 문제에 답해 주세요.")
+        study.grade(current, card, number, req.answers)
+        await asyncio.to_thread(get_store().put_plan, user, current)
+    return _study_view(current, saved, card_id)
 
 
 # ---------- 이력서·자소서 ----------

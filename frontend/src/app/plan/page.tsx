@@ -27,6 +27,8 @@ const HELPERS: Partial<Record<CardKind, { tab: PrepareTab; label: string }>> = {
   interview: { tab: "interview", label: "AI 면접 보기" },
 };
 
+const STUDY_KINDS: CardKind[] = ["study", "cert", "test"];
+
 const COLUMNS: { status: CardStatus; label: string; empty: string }[] = [
   { status: "todo", label: "할 일", empty: "남은 할 일이 없어요." },
   { status: "doing", label: "진행 중", empty: "시작한 일을 여기로 옮기세요." },
@@ -111,6 +113,14 @@ function PlanCardItem({
         names[0] && <p className="mt-1 truncate text-muted-foreground">{names[0].short}</p>
       )}
       {!done && card.exam && <Exam exam={card.exam} />}
+      {STUDY_KINDS.includes(card.kind) && (
+        <Link
+          className="mt-2 inline-block font-medium text-phosphor underline underline-offset-4"
+          href={`/study?card=${encodeURIComponent(card.id)}`}
+        >
+          {done ? "공부한 내용 보기" : "AI와 공부하기"}
+        </Link>
+      )}
       {!done && helper && (
         <ul className="mt-2 space-y-1">
           {names.map((n) => (

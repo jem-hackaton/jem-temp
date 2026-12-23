@@ -163,7 +163,9 @@ def tidy(plan: Plan, saved: list[SavedPosting]) -> Plan:
             merged.append(c.model_copy(update={"sources": sources}))
     status = {c.id: c.status for c in plan.cards if not c.sources}
     fixed = [c.model_copy(update={"status": status.get(c.id, "todo")}) for s in saved for c in fixed_cards(s)]
-    return Plan(cards=merged + fixed)
+    cards = merged + fixed
+    ids = {c.id for c in cards}
+    return Plan(cards=cards, studies={k: v for k, v in plan.studies.items() if k in ids})
 
 
 # ---------- 날짜, 우선순위, 충돌 (코드) ----------
