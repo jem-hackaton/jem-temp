@@ -46,7 +46,7 @@ function MannerNumbers({ signals, className }: { signals: AnswerSignals; classNa
 const INTRO = [
   ["질문 4개에 답해요", "AI 면접관이 이 공고와 내 스펙, 여기서 쓴 자소서를 읽고 물어봐요."],
   ["꼬리 질문이 이어져요", "답이 모호하면 한 번 더 물어봐요."],
-  ["답변마다 평가받아요", "끝나면 점수와 모범 답안을 보여 드려요."],
+  ["답변마다 평가받아요", "끝나면 점수와 모범 답안을 보여 드려요. 웹캠을 켜면 시선과 자세, 말로 답하면 말 속도와 군말도 알려 드려요."],
 ];
 
 function Turn({ turn, number }: { turn: InterviewTurn; number: number }) {
@@ -127,7 +127,7 @@ function CameraPanel({
   onToggle: () => void;
 }) {
   return (
-    <div className="flex flex-wrap items-start gap-4 panel p-5 sm:p-8">
+    <div className="panel flex flex-wrap items-start gap-4 p-4 sm:p-5">
       {/* 거울처럼 보이게 좌우만 뒤집는다. 분석은 원본 영상으로 한다 */}
       <video
         ref={videoRef}
@@ -285,9 +285,6 @@ export function InterviewRoom({
             </li>
           ))}
         </ol>
-        <p className="text-sm break-keep text-muted-foreground">
-          웹캠을 켜면 시선과 자세, 말로 답하면 말 속도와 군말도 알려 드려요.
-        </p>
         <Button onClick={() => run("start")} disabled={!!busy}>
           면접 시작
         </Button>

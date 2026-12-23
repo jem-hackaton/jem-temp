@@ -49,6 +49,7 @@ const planCard = (id: string, title: string, over: Partial<PlanCard>): PlanCard 
   status: "todo",
   sources: [],
   exam_id: null,
+  recommended: false,
   posting_ids: [],
   start: deadline(0),
   due: deadline(1),
@@ -62,7 +63,7 @@ const sentSignals: unknown[] = []; // 면접 답변과 함께 보낸 태도 수�
 async function mockApi(page: Page) {
   sentSignals.length = 0;
   const me: Me = { spec: null, saved: [], storage: "supabase" };
-  const plan: PlanView = { cards: [], focus: [], warnings: [], saved_hours: 0, needs_sync: true };
+  const plan: PlanView = { cards: [], focus: [], today: [], warnings: [], saved_hours: 0, needs_sync: true };
   const study: StudyView = { card: planCard("c1", "Docker 익히기", {}), study: null };
   const docs: DocumentsView = {
     essays: {},
@@ -156,7 +157,18 @@ async function mockApi(page: Page) {
       docs.essays[question] = w;
       return json(w);
     }
-    if (path === "/api/plan") return json(plan);
+    if (path === "/api/plan") {
+      const d = study.study?.days[0];
+      const c = study.card;
+      plan.today = d && !d.done ? [{ card_id: c.id, card_title: c.title, number: 1, total: 1, title: d.title, tasks: d.tasks, late: 0 }] : [];
+      return json(plan);
+    }
+    if (path === "/api/plan/certs")
+      return json([{ exam_id: "sqld", name: "SQLD", reason: "데이터를 다루는 업무에 도움이 돼요.", note: null, hours: 20, posting_ids: ["p2"], exam: null }]);
+    if (path === "/api/plan/certs/sqld") {
+      plan.cards.push(planCard("sqld", "SQLD 준비하기", { kind: "cert", exam_id: "sqld", recommended: true, posting_ids: req.postDataJSON().posting_ids }));
+      return json(plan);
+    }
     if (path === "/api/plan/sync") {
       const ids = me.saved.map((s) => s.posting.id);
       Object.assign(plan, {
@@ -177,7 +189,7 @@ async function mockApi(page: Page) {
       const day = study.study?.days[0];
       if (req.method() === "POST") {
         if (path.endsWith("/study"))
-          study.study = { started_on: deadline(0), days: [{ title: "이미지와 컨테이너", tasks: ["실행하기"], lesson: null, answers: null, done: false }] };
+          study.study = { started_on: deadline(0), days: [{ title: "이미지와 컨테이너", tasks: ["실행하기"], sites: [{ name: "첫 Dockerfile 쓰기", url: "https://docs.docker.com/learn/content/write-your-first-dockerfile/" }], lesson: null, answers: null, done: false }] };
         else if (path.endsWith("/quiz")) {
           day!.answers = req.postDataJSON().answers;
           day!.done = day!.answers![0] === 1;
@@ -396,6 +408,12 @@ test("공부 루틴 → 학습지 → 퀴즈를 맞히면 카드 완료", async 
   await page.getByRole("link", { name: "일정", exact: true }).click();
   await page.getByRole("link", { name: "AI와 공부하기" }).click();
   await page.getByRole("button", { name: "오늘부터 시작" }).click();
+  await expect(page.getByRole("link", { name: "첫 Dockerfile 쓰기" })).toBeVisible(); // 학습지를 열기 전에도 보인다
+
+  await page.getByRole("link", { name: "일정으로 돌아가기" }).click();
+  const today = page.getByRole("region", { name: "오늘 할 공부" });
+  await expect(today).toContainText("이미지와 컨테이너");
+  await today.getByRole("link", { name: "Docker 익히기 이어서 공부하기" }).click();
   await page.getByRole("button", { name: "학습지 열기" }).click();
   await expect(page.getByRole("region", { name: "핵심 요약" })).toContainText("이미지는 틀이에요.");
 
@@ -412,6 +430,21 @@ test("공부 루틴 → 학습지 → 퀴즈를 맞히면 카드 완료", async 
   await expect(page.getByRole("region", { name: "완료", exact: true })).toContainText("Docker 익히기");
 });
 
+test("자격증 추천 → 고른 것만 일정에 추가", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/postings");
+  await page.getByRole("button", { name: "서버 인턴 담기" }).click();
+  await page.getByRole("link", { name: "일정", exact: true }).click();
+  await page.getByRole("button", { name: "자격증 추천받기" }).click();
+  const advice = page.getByRole("region", { name: "자격증 추천" });
+  await expect(advice).toContainText("데이터를 다루는 업무에 도움이 돼요.");
+  const todo = page.getByRole("region", { name: "할 일", exact: true });
+  await expect(todo).not.toContainText("SQLD 준비하기");
+  await advice.getByRole("button", { name: "SQLD 일정에 넣기" }).click();
+  await expect(todo).toContainText("SQLD 준비하기");
+  await expect(advice.getByRole("link", { name: /공부하러 가기/ })).toHaveAttribute("href", "/study?card=sqld");
+});
+
 test("유형과 검색어로 공고를 거른다", async ({ page }) => {
   await mockApi(page);
   await page.goto("/postings");
@@ -420,6 +453,21 @@ test("유형과 검색어로 공고를 거른다", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(["서버 인턴"]);
   await page.getByLabel("공고 검색").fill("없는 회사");
   await expect(page.getByText("조건에 맞는 공고가 없어요.", { exact: false })).toBeVisible();
+});
+
+test("마감일이 달력에 없는 날짜면 확인이 필요하다고 알린다", async ({ page }) => {
+  await mockApi(page);
+  await page.route("http://localhost:8000/api/postings", (route) =>
+    route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { postings: [posting("bad", "날짜가 잘못된 공고", { deadline: "2026-12-98" })], sources: [] },
+    }),
+  );
+  await page.goto("/postings");
+  const row = page.getByRole("listitem").filter({ hasText: "날짜가 잘못된 공고" });
+  await expect(row).toContainText("확인 필요");
+  await expect(row).not.toContainText("NaN");
+  await expect(row).not.toContainText("상시");
 });
 
 test("공고를 10개씩 나눠 보여주고 페이지를 넘긴다", async ({ page }) => {
@@ -440,21 +488,6 @@ test("공고를 10개씩 나눠 보여주고 페이지를 넘긴다", async ({ p
   await page.getByLabel("공고 검색").fill("공고");
   await expect(pager).toContainText("1 / 2");
   await expect(titles).toHaveCount(10);
-});
-
-test("마감일이 달력에 없는 날짜면 확인이 필요하다고 알린다", async ({ page }) => {
-  await mockApi(page);
-  await page.route("http://localhost:8000/api/postings", (route) =>
-    route.fulfill({
-      headers: { "access-control-allow-origin": "*" },
-      json: { postings: [posting("bad", "날짜가 잘못된 공고", { deadline: "2026-12-98" })], sources: [] },
-    }),
-  );
-  await page.goto("/postings");
-  const row = page.getByRole("listitem").filter({ hasText: "날짜가 잘못된 공고" });
-  await expect(row).toContainText("확인 필요");
-  await expect(row).not.toContainText("NaN");
-  await expect(row).not.toContainText("상시");
 });
 
 test("서버에 연결하지 못하면 안내하고 다시 불러올 수 있다", async ({ page }) => {

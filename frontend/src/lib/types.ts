@@ -119,6 +119,7 @@ export type PlanCard = {
   status: CardStatus;
   sources: { posting_id: string; text: string }[];
   exam_id: string | null;
+  recommended: boolean; // 추천을 보고 직접 넣은 자격증
   posting_ids: string[];
   start: string | null; // 이날에는 시작해야 함
   due: string | null; // 마감일이 없는 공고면 null
@@ -126,9 +127,30 @@ export type PlanCard = {
   exam: ExamInfo | null;
 };
 
+export type StudyToday = {
+  card_id: string;
+  card_title: string;
+  number: number; // 며칠째 분량인지 (1부터)
+  total: number;
+  title: string;
+  tasks: string[];
+  late: number; // 밀린 날 수
+};
+
+export type CertSuggestion = {
+  exam_id: string;
+  name: string;
+  reason: string;
+  note: string | null; // 응시 자격처럼 미리 확인할 것
+  hours: number;
+  posting_ids: string[];
+  exam: ExamInfo | null;
+};
+
 export type PlanView = {
   cards: PlanCard[];
   focus: { card_id: string; reason: string }[];
+  today: StudyToday[]; // 시작한 공부 루틴의 오늘 분량
   warnings: string[];
   saved_hours: number;
   needs_sync: boolean; // 아직 카드로 만들지 않은 요건이 있음
@@ -227,6 +249,7 @@ export type Lesson = {
 export type StudyDay = {
   title: string;
   tasks: string[];
+  sites: { name: string; url: string }[]; // 학습지를 열기 전에도 보여 줄 곳
   lesson: Lesson | null; // 그날 공부를 열 때 만든다
   answers: number[] | null; // 마지막으로 낸 퀴즈 답
   done: boolean;

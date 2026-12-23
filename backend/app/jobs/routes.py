@@ -15,11 +15,12 @@ from typing import TypeVar
 from fastapi import APIRouter, HTTPException
 
 from app.auth import UserId
-from app.jobs import analysis, interview, plan, recycle, study, writing
+from app.jobs import analysis, certs, interview, plan, recycle, study, writing
 from app.jobs.sources import KST, load_postings
 from app.jobs.store import get_store
-from app.schemas import (AnalyzeRequest, Card, CardUpdate, Documents, DocumentsView, EssayQuestion,
-                         EssayQuestionInput, ImportRequest, InterviewRequest, InterviewView, Me, NextPosting, Plan, PlanView, Posting, PostingList, QuizRequest,
+from app.schemas import (AnalyzeRequest, Card, CardUpdate, CertRequest, CertSuggestion, Documents, DocumentsView,
+                         EssayQuestion, EssayQuestionInput, ExamId, ImportRequest, InterviewRequest,
+                         InterviewView, Me, NextPosting, Plan, PlanView, Posting, PostingList, QuizRequest,
                          Recycle, SavedPosting, SavedUpdate, SaveRequest, Spec, SpecParseRequest, StudyView,
                          Version, Writing, WritingRequest)
 
@@ -177,6 +178,30 @@ async def move_card(card_id: str, req: CardUpdate, user: UserId) -> PlanView:
                 raise HTTPException(404, "카드를 찾을 수 없어요. 일정을 새로 고쳐 주세요.")
             current.cards.append(card)
         card.status = req.status
+        await asyncio.to_thread(get_store().put_plan, user, current)
+    return plan.build_view(current, saved)
+
+
+# ---------- 자격증 추천 ----------
+
+@router.post("/plan/certs")
+async def suggest_certs(user: UserId) -> list[CertSuggestion]:
+    """담은 공고의 직무에 도움이 될 자격증을 추천한다. 저장하지 않는다."""
+    current, saved = await _load_plan(user)
+    spec = await asyncio.to_thread(get_store().get_spec, user)
+    return await _ai(certs.suggest(plan.tidy(current, saved), saved, spec))
+
+
+@router.post("/plan/certs/{exam_id}")
+async def add_cert(exam_id: ExamId, req: CertRequest, user: UserId) -> PlanView:
+    async with _write_locks[user]:
+        current, saved = await _load_plan(user)
+        mine = {s.posting.id for s in certs.active(saved)}
+        ids = [i for i in dict.fromkeys(req.posting_ids) if i in mine]
+        if not ids:
+            raise HTTPException(404, "담은 공고를 찾을 수 없어요. 다시 추천받아 주세요.")
+        current = plan.tidy(current, saved)
+        certs.add(current, exam_id, ids)
         await asyncio.to_thread(get_store().put_plan, user, current)
     return plan.build_view(current, saved)
 

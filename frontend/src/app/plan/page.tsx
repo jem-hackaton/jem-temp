@@ -9,8 +9,9 @@ import { Page } from "@/components/page";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
 import { usePlan } from "@/hooks/use-plan";
+import { request } from "@/lib/api";
 import { daysLeft, ddayLabel, prepareHref, safeUrl, type PrepareTab } from "@/lib/postings";
-import type { CardKind, CardStatus, ExamInfo, PlanCard, PlanView, Posting } from "@/lib/types";
+import type { CardKind, CardStatus, CertSuggestion, ExamInfo, PlanCard, PlanView, Posting, StudyToday } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const KIND_LABELS: Record<CardKind, string> = {
@@ -45,6 +46,9 @@ const MOVES: Record<CardStatus, { to: CardStatus; label: string }[]> = {
   ],
   done: [{ to: "doing", label: "다시 하기" }],
 };
+
+const studyHref = (cardId: string) => `/study?card=${encodeURIComponent(cardId)}`;
+const linkClass = "font-medium text-brand underline underline-offset-4";
 
 const md = (day: string) => `${Number(day.slice(5, 7))}.${Number(day.slice(8))}`;
 const range = (a: string, b: string) => (a === b ? md(a) : `${md(a)}~${md(b)}`);
@@ -117,11 +121,12 @@ function PlanCardItem({
       ) : (
         names[0] && <p className="mt-1 truncate text-muted-foreground">{names[0].short}</p>
       )}
+      {card.recommended && <p className="mt-1 text-muted-foreground">추천받아 넣은 자격증</p>}
       {!done && card.exam && <Exam exam={card.exam} />}
       {STUDY_KINDS.includes(card.kind) && (
         <Link
           className="mt-2 inline-block font-medium text-brand underline underline-offset-4"
-          href={`/study?card=${encodeURIComponent(card.id)}`}
+          href={studyHref(card.id)}
         >
           {done ? "공부한 내용 보기" : "AI와 공부하기"}
         </Link>
@@ -339,9 +344,119 @@ function Summary({
   );
 }
 
+/** 시작한 공부 루틴들의 오늘 분량 */
+function TodayStudy({ items }: { items: StudyToday[] }) {
+  return (
+    <section aria-label="오늘 할 공부" className="panel mb-4 p-5 sm:p-8">
+      <h2 className="section-title">오늘 할 공부</h2>
+      <ul className="mt-4 grid gap-3 md:grid-cols-2">
+        {items.map((t) => (
+          <li key={t.card_id} className="rounded-2xl bg-tint p-5 break-keep">
+            <p className="text-sm text-muted-foreground">
+              {t.card_title}, {t.total}일 중 {t.number}일차
+              {t.late > 0 && <span className="font-medium text-urgent"> {t.late}일 밀렸어요</span>}
+            </p>
+            <h3 className="mt-1 text-lg font-semibold">{t.title}</h3>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+              {t.tasks.map((x, i) => (
+                <li key={i}>{x.replaceAll("`", "")}</li>
+              ))}
+            </ul>
+            <Link href={studyHref(t.card_id)} aria-label={`${t.card_title} 이어서 공부하기`} className={cn(linkClass, "mt-3 inline-block")}>
+              이어서 공부하기
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** 담은 공고의 직무에 도움이 될 자격증을 추천받아 고른 것만 일정에 넣는다 */
+function CertAdvice({
+  cards,
+  postings,
+  onAdd,
+}: {
+  cards: PlanCard[];
+  postings: Map<string, Posting>;
+  onAdd: (examId: string, postingIds: string[]) => Promise<unknown>;
+}) {
+  const [found, setFound] = useState<CertSuggestion[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const suggest = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      setFound(await request<CertSuggestion[]>("POST", "/api/plan/certs"));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "알 수 없는 오류가 났어요.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const add = async (c: CertSuggestion) => {
+    setBusy(true);
+    await onAdd(c.exam_id, c.posting_ids);
+    setBusy(false);
+  };
+
+  return (
+    <section aria-label="자격증 추천" className="panel mt-4 p-5 sm:p-8">
+      <h2 className="section-title">도움이 될 자격증</h2>
+      <p className="mt-2 text-sm break-keep text-muted-foreground">
+        담은 공고의 직무에 맞는 자격증을 정보처리기사, SQLD, ADsP, 토익 중에서 골라 드려요. 넣은 자격증은 공부 루틴으로 준비할 수 있어요.
+      </p>
+      {found && found.length > 0 && (
+        <ul className="mt-4 divide-y border-y">
+          {found.map((c) => {
+            const card = cards.find((x) => x.exam_id === c.exam_id);
+            const names = c.posting_ids.flatMap((id) => postings.get(id)?.org ?? postings.get(id)?.title ?? []);
+            return (
+              <li key={c.exam_id} className="flex flex-wrap items-start justify-between gap-4 py-5">
+                <div className="min-w-0 flex-1 basis-64 break-keep">
+                  <h3 className="text-lg font-semibold">{c.name}</h3>
+                  <p className="mt-1">{c.reason}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    약 {c.hours}시간{names.length > 0 && `, 도움이 되는 공고: ${names.join(", ")}`}
+                  </p>
+                  {c.note && <p className="mt-1 text-sm">{c.note}</p>}
+                  {c.exam && <Exam exam={c.exam} />}
+                </div>
+                {card ? (
+                  <Link href={studyHref(card.id)} className={linkClass}>
+                    일정에 넣었어요. 공부하러 가기
+                  </Link>
+                ) : (
+                  <Button size="sm" aria-label={`${c.name} 일정에 넣기`} disabled={busy} onClick={() => void add(c)}>
+                    일정에 넣기
+                  </Button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <Button variant="outline" className="mt-4" disabled={busy} onClick={() => void suggest()}>
+        {found ? "다시 추천받기" : "자격증 추천받기"}
+      </Button>
+      <p role="status" className="mt-3 text-sm break-keep empty:hidden">
+        {busy ? "잠시만 기다려 주세요." : found?.length === 0 && "지금 새로 추천할 자격증이 없어요. 이미 땄거나 일정에 있는 자격증은 빼고 찾았어요."}
+      </p>
+      {error && (
+        <p role="alert" className="mt-3 text-sm text-urgent">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
+
 export default function PlanPage() {
   const { me, analyzing, loadError } = useApp();
-  const { plan, cards, error, syncing, move, reload } = usePlan();
+  const { plan, cards, error, syncing, move, addCert, reload } = usePlan();
   const postings = new Map(me?.saved.map((s) => [s.posting.id, s.posting]));
   const working = syncing || analyzing.size > 0;
 
@@ -389,6 +504,7 @@ export default function PlanPage() {
                 하면 공고마다 부족한 준비도 일정에 넣어 드려요.
               </p>
             )}
+            {plan.today.length > 0 && <TodayStudy items={plan.today} />}
             <Summary plan={plan} cards={cards} postings={postings} onMove={move} />
             <CalendarExport cards={cards} postings={postings} />
             <div className="mt-6 grid items-stretch gap-4 md:grid-cols-3">
@@ -406,6 +522,7 @@ export default function PlanPage() {
                 />
               ))}
             </div>
+            <CertAdvice cards={cards} postings={postings} onAdd={addCert} />
           </>
         )
       )}
