@@ -20,8 +20,8 @@ export function SiteHeader() {
   return (
     <header
       className={cn(
-        "sticky top-0 z-10 pb-1",
-        pathname === "/" ? "pt-6" : "bg-background/85 pt-3 backdrop-blur-sm", // 소개 화면은 첫 패널이 메뉴 뒤까지 올라온다
+        "top-0 z-10 pt-3 pb-1",
+        pathname === "/" ? "fixed inset-x-0" : "sticky bg-background/85 backdrop-blur-sm", // 소개 화면은 첫 패널이 메뉴 뒤까지 화면을 채운다
       )}
     >
       <div className="wrap">

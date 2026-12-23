@@ -120,10 +120,10 @@ export default function LandingPage() {
 
   return (
     <main className="flex-1 overflow-x-clip pb-24">
-      {/* 메뉴 뒤까지 올라가도록 메뉴 높이만큼 당긴다 */}
-      <div className="relative isolate mx-2 -mt-[7.5rem] overflow-hidden rounded-[2rem] bg-[linear-gradient(160deg,#04213a,#0868b0)] pt-[7.5rem] text-white sm:mx-4 md:-mt-[4.75rem] md:pt-[4.75rem] lg:bg-[linear-gradient(115deg,#04213a_0%,#07477c_42%,#1583cf_72%,#7cc8f3_100%)]">
+      {/* 메뉴가 위에 떠 있어서 그 높이만큼 안쪽 위를 비운다 */}
+      <div className="relative isolate flex flex-col overflow-hidden bg-[linear-gradient(160deg,#04213a,#0868b0)] pt-[7.25rem] text-white md:pt-[4.5rem] lg:min-h-svh lg:bg-[linear-gradient(115deg,#04213a_0%,#07477c_42%,#1583cf_72%,#7cc8f3_100%)]">
         <OverlapArt />
-        <div className="wrap relative flex flex-col gap-10 pt-14 pb-6 lg:min-h-[44rem] lg:justify-between lg:pt-16 lg:pb-8">
+        <div className="wrap relative flex flex-1 flex-col gap-10 pt-14 pb-8 lg:justify-between lg:pt-16 lg:pb-12">
           <div className="flex flex-col justify-between gap-10 lg:flex-row lg:items-start">
             <div>
               <Tag className="border-white/30 text-white">취업 준비 일정 도우미</Tag>
