@@ -4,6 +4,8 @@ import json
 
 import pytest
 
+import app.jobs.crew as crew
+import app.jobs.crew_routes as crew_routes
 import app.jobs.plan as plan
 from app.jobs.store import get_store
 from app.schemas import Documents, Plan, Portfolio, Spec, University, Writing
@@ -19,6 +21,7 @@ def isolated(monkeypatch):
     monkeypatch.setenv("SUPABASE_SECRET_KEY", "")
     monkeypatch.setattr(plan, "today", lambda: "2027-01-01")
     get_store.cache_clear()
+    crew_routes._wrong.clear()
     yield
     get_store.cache_clear()
 
@@ -64,6 +67,33 @@ def test_create_invite_and_join(call):
     assert [(m["name"], m["me"]) for m in joined["members"]] == [("하린", False), ("도윤", True)]
     assert call("GET", "/invite/wrong", B).status_code == 404
     assert call("POST", "/join", USERS[2], code="wrong", member_name="서우").status_code == 404
+
+
+def test_code_is_short_and_ignores_case(call, pair):
+    assert len(pair) == 6 and set(pair) <= set(crew.CODE_LETTERS)
+    assert call("GET", f"/invite/{pair.lower()}", USERS[2]).status_code == 200
+    assert call("GET").json()["code"] == pair  # 다시 열어도 그대로다
+
+
+def test_old_long_code_becomes_short_when_opened(call, pair):
+    store = get_store()
+    old = store.find_crew(pair)
+    store.put_crew(old.model_copy(update={"code": "aB3x_9Qz-Lm1"}))
+    assert call("GET", "/invite/aB3x_9Qz-Lm1", USERS[2]).status_code == 200
+    code = call("GET").json()["code"]
+    assert len(code) == 6
+    assert call("GET", user=B).json()["code"] == code
+    assert call("GET", "/invite/aB3x_9Qz-Lm1", USERS[2]).status_code == 404
+
+
+def test_too_many_wrong_codes_are_blocked_per_person(call, pair, monkeypatch):
+    for _ in range(crew.WRONG_CODES):
+        assert call("GET", "/invite/ZZZZZZ", USERS[2]).status_code == 404
+    assert call("GET", f"/invite/{pair}", USERS[2]).status_code == 429
+    assert call("POST", "/join", USERS[2], code=pair, member_name="서우").status_code == 429
+    assert call("GET", f"/invite/{pair}", USERS[3]).status_code == 200
+    monkeypatch.setattr(crew, "WRONG_CODE_SECONDS", 0)
+    assert call("GET", f"/invite/{pair}", USERS[2]).status_code == 200
 
 
 def test_one_crew_per_person_five_people_and_unique_names(call):

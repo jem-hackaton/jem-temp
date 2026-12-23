@@ -1,10 +1,9 @@
 import { Suspense } from "react";
-import { Page } from "@/components/page";
 import { CrewRoom } from "./crew";
 
 export default function CrewPage() {
   return (
-    <Suspense fallback={<Page title="크루" lead="불러오는 중이에요." />}>
+    <Suspense fallback={<main className="wrap pt-40 text-center" role="status">크루를 불러오는 중이에요.</main>}>
       <CrewRoom />
     </Suspense>
   );

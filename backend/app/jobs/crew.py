@@ -8,6 +8,10 @@ from app.schemas import (CardView, Crew, CrewAnswer, CrewEssay, CrewMember, Crew
                          CrewProgress, CrewView, Documents, Membership, Plan, SavedPosting, Spec)
 
 MAX_MEMBERS = 5
+CODE_LENGTH = 6
+CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # 헷갈리는 0과 O, 1과 I와 L은 뺀다
+WRONG_CODES = 10  # 이만큼 틀리면 잠시 초대 코드를 받지 않는다
+WRONG_CODE_SECONDS = 600
 STATION_HOURS = 10  # 역과 역 사이의 거리. 우리가 정한 값이다
 MAX_NEWS = 10
 
