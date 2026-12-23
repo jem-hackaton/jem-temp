@@ -4,7 +4,7 @@ import { Check, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { InterviewResult, InterviewRoom } from "@/components/interview";
+import { InterviewResult } from "@/components/interview";
 import { Page } from "@/components/page";
 import { RankClimb } from "@/components/rank-climb";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -13,7 +13,7 @@ import { useApp } from "@/hooks/use-app";
 import { request } from "@/lib/api";
 import { byValue, JUDGE_NAMES, loadReview, storeReview } from "@/lib/committee";
 import type { Applicant, Effect, Final, JudgeId, Ranked, Review, Turn, Verdict } from "@/lib/committee";
-import { prepareHref } from "@/lib/postings";
+import { interviewHref, prepareHref, recordDate } from "@/lib/postings";
 import type { DocumentsView, Interview, SavedPosting } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -314,12 +314,60 @@ function EssayCheck({ postingId, docs }: { postingId: string; docs: DocumentsVie
   );
 }
 
+/** AI 면접 메뉴에서 본 같은 공고의 면접을 가져오거나, 새로 보러 간다 */
+function InterviewPick({ postingId, docs, used, onPick }: { postingId: string; docs: DocumentsView; used: Interview | null; onPick: (i: Interview) => void }) {
+  const [open, setOpen] = useState(false);
+  const records = docs.interviews;
+  return (
+    <section aria-labelledby="interview" className="panel p-5 sm:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0 flex-1 basis-72">
+          <h2 id="interview" className="section-title">
+            {used ? "다른 면접 기록으로 바꿔 볼 수 있어요" : "면접까지 더해 순위를 다시 매겨 볼까요?"}
+          </h2>
+          <p className="mt-2 break-keep text-muted-foreground">
+            {used
+              ? "가상 지원자의 면접 점수는 그대로 두고 내 점수만 바꿔서, 면접이 나아졌는지 알 수 있어요."
+              : records.length
+                ? "선택이에요. 이 공고로 본 AI 면접 기록을 가져오면 서류 40%, 면접 60%로 최종 순위를 매겨요."
+                : "선택이에요. 이 공고로 AI 면접을 보고 오면 서류 40%, 면접 60%로 최종 순위를 매겨요. 10분쯤 걸려요."}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {records.length > 0 && (
+            <Button variant="outline" aria-expanded={open} onClick={() => setOpen(!open)}>
+              기록 가져오기
+            </Button>
+          )}
+          <Link className={buttonVariants({ variant: "outline" })} href={interviewHref(postingId)}>
+            면접 보러 가기
+          </Link>
+        </div>
+      </div>
+      {open && (
+        <ul aria-label="면접 기록" className="mt-6 divide-y border-y">
+          {records.map((i) => (
+            <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
+              <p className="tabular-nums">
+                {recordDate(i.at)}, <span className="font-semibold">{i.report!.score}점</span>
+              </p>
+              {i.id === used?.id ? (
+                <span className="text-muted-foreground">지금 순위에 넣은 기록</span>
+              ) : (
+                <Button variant="outline" aria-label={`${recordDate(i.at)} ${i.report!.score}점 기록 가져오기`} onClick={() => onPick(i)}>
+                  가져오기
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function Room({ item, userId, docs }: { item: SavedPosting; userId: string; docs: DocumentsView }) {
-  const [review, setReview] = useState<Review | null>(() => {
-    const stored = loadReview(userId, item.posting.id);
-    // 새로 고치기 전에 하던 면접은 서버에 있는 것이 최신이다
-    return stored?.interviewing && stored.attempt && !stored.attempt.report ? { ...stored, attempt: docs.interview } : stored;
-  });
+  const [review, setReview] = useState<Review | null>(() => loadReview(userId, item.posting.id));
   const latest = useRef(review); // 기다리는 동안 바뀐 결과를 덮어쓰지 않게 한다
   const [step, setStep] = useState<Step | "final" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -368,27 +416,15 @@ function Room({ item, userId, docs }: { item: SavedPosting; userId: string; docs
     void judgePapers();
   }
 
-  /** 끝난 면접을 더해 최종 순위를 매긴다 */
-  const settle = () =>
+  /** 가져온 면접 기록을 더해 최종 순위를 매긴다 */
+  const settle = (interview: Interview) =>
     work(async () => {
       setStep("final");
       const now = latest.current!;
-      const final = await request<Final>("POST", `${path}/final`, { ranking: now.verdict!.ranking, effects: now.effects ?? [] });
-      keep({
-        ...now,
-        verdict: { ...now.verdict!, ranking: final.ranking },
-        effects: now.effects && final.effects,
-        interview: now.attempt!,
-        interviewing: false,
-        attempt: null,
-      });
+      const body = { ranking: now.verdict!.ranking, effects: now.effects ?? [], interview_id: interview.id };
+      const final = await request<Final>("POST", `${path}/final`, body);
+      keep({ ...now, verdict: { ...now.verdict!, ranking: final.ranking }, effects: now.effects && final.effects, interview });
     });
-
-  function onInterview(attempt: Interview) {
-    if (!latest.current?.interviewing) return; // 답을 보내는 사이에 면접을 그만뒀다
-    keep({ ...latest.current, attempt });
-    if (attempt.report) void settle();
-  }
 
   const add = (title: string, hours: number) =>
     work(async () => {
@@ -409,32 +445,6 @@ function Room({ item, userId, docs }: { item: SavedPosting; userId: string; docs
   const verdict = review?.verdict;
   const mine = verdict?.ranking.find((r) => r.me);
 
-  if (review?.interviewing && mine)
-    return (
-      <div className="space-y-4">
-        <div className="panel flex flex-wrap items-center justify-between gap-3 p-5 sm:px-8">
-          <p className="break-keep">지금은 서류 {mine.rank}위예요. 면접을 마치면 최종 순위를 매겨요.</p>
-          {!busy && (
-            <Button variant="outline" onClick={() => keep({ ...review, interviewing: false, attempt: null })}>
-              면접 그만두고 결과 보기
-            </Button>
-          )}
-        </div>
-        {alert}
-        {!review.attempt?.report ? (
-          <InterviewRoom postingId={item.posting.id} interview={review.attempt ?? null} onChange={onInterview} />
-        ) : busy ? (
-          <p role="status" className="panel p-5 text-lg sm:p-8">
-            최종 순위를 매기고 있어요.
-          </p>
-        ) : (
-          <Button size="lg" onClick={() => void settle()}>
-            최종 순위 보기
-          </Button>
-        )}
-      </div>
-    );
-
   const interviewed = !!mine && mine.final_rank !== null;
   const best = review?.effects ? [...review.effects].sort(byValue).find((e) => e.rank < e.rank_before) : undefined;
   const ready = docs.questions.length > 0 && docs.questions.every((q) => written(docs, q.text));
@@ -448,7 +458,7 @@ function Room({ item, userId, docs }: { item: SavedPosting; userId: string; docs
             <li>이 공고에 지원할 법한 가상 지원자 30명을 만들어요. 지원자마다 경험이 다르고, 나와 같은 자소서 문항에 답해요.</li>
             <li>실무 팀장, 인사 담당자, 반대 위원이 이름과 학교를 가린 스펙과 자소서를 심사하고 토론해 순위를 매겨요.</li>
             <li>남은 준비를 하나씩 끝냈다고 보고 다시 심사해, 시간에 비해 효과가 큰 준비를 찾아요.</li>
-            <li>원하면 AI 면접까지 보고 최종 순위를 매겨요. 건너뛰어도 돼요.</li>
+            <li>원하면 AI 면접 기록을 가져와 최종 순위를 매겨요. 건너뛰어도 돼요.</li>
           </ol>
           <p className="mt-4 text-sm break-keep text-muted-foreground">서류 순위까지 1분 30초쯤 걸려요. 결과는 실제 합격률이 아닌 가상 순위예요.</p>
         </section>
@@ -460,23 +470,13 @@ function Room({ item, userId, docs }: { item: SavedPosting; userId: string; docs
           서류 심사 다시 하기
         </Button>
       )}
+      {step === "final" && (
+        <p role="status" className="panel p-5 text-lg sm:p-8">
+          최종 순위를 매기고 있어요.
+        </p>
+      )}
       {mine && !busy && (
-        <section aria-labelledby="interview" className="panel flex flex-wrap items-center justify-between gap-4 p-5 sm:p-8">
-          <div className="min-w-0 flex-1 basis-72">
-            <h2 id="interview" className="section-title">
-              {interviewed ? "면접만 다시 볼 수 있어요" : "면접까지 보고 순위를 다시 매겨 볼까요?"}
-            </h2>
-            <p className="mt-2 break-keep text-muted-foreground">
-              {interviewed
-                ? "가상 지원자의 면접 점수는 그대로 두고 내 점수만 바꿔서, 면접이 나아졌는지 알 수 있어요."
-                : "선택이에요. 서류 40%, 면접 60%로 최종 순위를 매겨요. 10분쯤 걸리고, 카메라 없이 음성으로만 볼 수도 있어요."}{" "}
-              이 공고의 이전 AI 면접 기록은 새 면접으로 바뀌어요.
-            </p>
-          </div>
-          <Button variant="outline" onClick={() => keep({ ...review!, interviewing: true, attempt: null })}>
-            {interviewed ? "면접만 다시 보기" : "AI 면접 보기"}
-          </Button>
-        </section>
+        <InterviewPick postingId={item.posting.id} docs={docs} used={interviewed ? review!.interview : null} onPick={(i) => void settle(i)} />
       )}
       {mine && !review?.effects && !busy && (
         <Button size="lg" onClick={() => void work(test)}>

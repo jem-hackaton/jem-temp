@@ -5,7 +5,7 @@ import pytest
 import app.jobs.interview as interview
 from app.jobs.interview import DraftFollowUp, DraftQuestions, DraftReport
 from app.jobs.store import get_store
-from app.schemas import Posting, SavedPosting, Spec, Writing
+from app.schemas import Documents, Posting, SavedPosting, Spec, Writing
 
 A = {"X-User-Id": "00000000-0000-4000-8000-00000000000a"}
 USER = A["X-User-Id"]
@@ -56,7 +56,8 @@ def test_four_questions_then_report(client, llm):
         assert v["report"] is None and all(t["feedback"] is None for t in v["turns"])
     v = post(client, "answer", answer="답3").json()
     assert len(v["turns"]) == 4 and v["report"]["score"] == round((100 + 50 * 3) / 4) and len(v["report"]["strengths"]) == 3
-    assert client.get("/api/saved/a/documents", headers=A).json()["interview"] == v
+    docs = client.get("/api/saved/a/documents", headers=A).json()
+    assert v["id"] and v["at"] and (docs["interview"], docs["interviews"]) == (None, [v])
     assert post(client, "answer", answer="또").status_code == 409
 
 
@@ -74,6 +75,25 @@ def test_can_finish_early_but_not_without_answers(client, llm):
     post(client, "answer", answer="답")
     v = post(client, "finish").json()
     assert len(v["turns"]) == 1 and v["report"]["score"] == 100
+
+
+def test_new_interview_keeps_past_records(client, llm):
+    ids = []
+    for n in range(2):
+        post(client, "start")
+        post(client, "answer", answer=f"답{n}")
+        ids.append(post(client, "finish").json()["id"])
+    v = post(client, "start").json()
+    docs = client.get("/api/saved/a/documents", headers=A).json()
+    assert docs["interview"] == v and v["id"] is None
+    assert [i["id"] for i in docs["interviews"]] == ids[::-1]  # 최근 것부터
+
+
+def test_old_single_result_becomes_a_record():
+    old = {"interview": {"turns": [], "report": {"score": 70, "summary": "", "strengths": [], "improvements": []}}}
+    docs = Documents.model_validate(old)
+    assert docs.interview is None and [(i.id, i.at, i.report.score) for i in docs.interviews] == [("first", None, 70)]
+    assert Documents.model_validate(docs.model_dump()) == docs  # 다시 읽어도 늘지 않는다
 
 
 def test_failed_report_keeps_answers(client, llm):

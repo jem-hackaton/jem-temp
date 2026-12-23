@@ -27,7 +27,7 @@ def saved(analyzed=True) -> SavedPosting:
 
 def interviewed(score: int | None) -> Documents:
     report = InterviewReport(score=score, summary="", strengths=[], improvements=[]) if score is not None else None
-    return Documents(essays={"동기": Writing(text="세종대 김세종입니다", note="", evidence=[])}, interview=Interview(turns=[], report=report))
+    return Documents(essays={"동기": Writing(text="세종대 김세종입니다", note="", evidence=[])}, interview=Interview(id="i", turns=[], report=report))
 
 
 def application(skill: str) -> dict:
@@ -99,7 +99,7 @@ def run(client):
 
 
 def final(client, ranking, effects=()) -> dict:
-    r = client.post(f"{BASE}/final", json={"ranking": ranking, "effects": list(effects)}, headers=A)
+    r = client.post(f"{BASE}/final", json={"ranking": ranking, "effects": list(effects), "interview_id": "i"}, headers=A)
     assert r.status_code == 200, r.text
     return r.json()
 
@@ -143,8 +143,10 @@ def test_profiles_differ_by_posting_type():
 def test_final_ranking_adds_interview(client, llm):
     v = run(client)
     get_store().put_documents(USER, "a", interviewed(None))
-    assert client.post(f"{BASE}/final", json={"ranking": v["ranking"]}, headers=A).status_code == 409  # 면접이 끝나지 않았다
-    get_store().put_documents(USER, "a", interviewed(70))
+    assert client.post(f"{BASE}/final", json={"ranking": v["ranking"], "interview_id": "i"}, headers=A).status_code == 409  # 면접이 끝나지 않았다
+    docs = interviewed(70)
+    docs.interviews.append(docs.interviews[0].model_copy(update={"id": "later", "report": InterviewReport(score=90, summary="", strengths=[], improvements=[])}))
+    get_store().put_documents(USER, "a", docs)  # 가장 최근 것이 아니라 고른 기록의 점수를 쓴다
     ranking = final(client, v["ranking"])["ranking"]
     me = next(r for r in ranking if r["me"])
     assert (me["interview"], me["total"]) == (70, 58)  # 40*0.4 + 70*0.6
@@ -165,7 +167,7 @@ def test_retaking_the_interview_keeps_the_others(client, llm):
     ranks = [next(r["final_rank"] for r in ranking if r["me"]) for ranking in (first, second)]
     assert ranks[1] < ranks[0]
     second[0]["interview"] = None  # 일부만 면접 점수가 있으면 거절한다
-    assert client.post(f"{BASE}/final", json={"ranking": second}, headers=A).status_code == 422
+    assert client.post(f"{BASE}/final", json={"ranking": second, "interview_id": "i"}, headers=A).status_code == 422
 
 
 def test_what_if_counts_only_the_difference_and_sorts_by_hours(client, llm):

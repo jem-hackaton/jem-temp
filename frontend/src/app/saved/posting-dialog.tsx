@@ -13,7 +13,7 @@ import { ScoreRing } from "@/components/score-mark";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useApp } from "@/hooks/use-app";
-import { deadlineLabel, prepareHref, safeUrl, TYPE_LABELS } from "@/lib/postings";
+import { deadlineLabel, interviewHref, prepareHref, safeUrl, TYPE_LABELS } from "@/lib/postings";
 import type { Analysis, Price, Requirement, SavedPosting } from "@/lib/types";
 
 const KIND_LABELS: Record<Requirement["kind"], string> = {
@@ -231,7 +231,10 @@ export function PostingDialog({ item, price, counting, onClose }: { item: SavedP
                 </Button>
               )}
               <Link className={buttonVariants({ variant: needsAnalysis || rejected ? "outline" : "default" })} href={prepareHref(posting.id, "essay")}>
-                자소서·면접 준비
+                자소서 준비
+              </Link>
+              <Link className={buttonVariants({ variant: "outline" })} href={interviewHref(posting.id)}>
+                AI 면접
               </Link>
               {me?.spec && analysis && (
                 <Link className={buttonVariants({ variant: "outline" })} href={`/committee?posting=${encodeURIComponent(posting.id)}`}>
