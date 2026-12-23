@@ -100,7 +100,7 @@
 - `POST /api/agent/run` `{message, session_id?}` → SSE 이벤트 스트림. 직전 `session` 이벤트의 `session_id`를 보내면 같은 대화를 이어간다. 서버에 없는 세션이면 새 대화로 시작하고 `notice`를 보낸다.
 - `POST /api/agent/approve` `{session_id, approved, feedback?}` → SSE 이벤트 스트림
 - `POST /api/reset` `{session_id?}`: 그 세션만 지운다. `GET /health`
-- `POST /api/plan/cards/{id}/reuse` `{apply}`: 완료한 카드 재사용 제안을 적용하거나 거절. `POST /api/plan/transfer` `{from_id, to_id}`: 불합격한 공고에서 환승. 둘 다 `PlanView`를 돌려준다 (ADR 0012)
+- `POST /api/plan/cards/{id}/reuse` `{apply}`: 완료한 카드 재사용 제안을 적용하거나 거절. `POST /api/plan/transfer` `{from_id, to_id}`: 불합격한 공고에서 환승. 둘 다 `PlanView`를 돌려준다 (ADR 0013)
 - `/api/agent/*`, `/api/reset`과 아래 API는 `Authorization: Bearer <Supabase 로그인 토큰>` 헤더가 필요하다(없거나 틀리면 401). `GET /api/postings`만 로그인 없이 쓴다. 새 엔드포인트는 `app/auth.py`의 `UserId`를 받는다.
   - `GET /api/postings`: 모집 중인 공고와 출처별 실시간 여부. `GET /api/me`: 내 스펙, 담은 공고
   - `POST /api/spec/parse` `{text}` → 스펙 초안(저장 안 함). `PUT /api/spec`: 저장
