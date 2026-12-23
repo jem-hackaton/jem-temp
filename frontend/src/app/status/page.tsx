@@ -4,23 +4,28 @@ import Link from "next/link";
 import { useState } from "react";
 import { LineMap } from "@/components/line-map";
 import { Page } from "@/components/page";
+import { PriceDrops } from "@/components/price";
 import { ReusePanel } from "@/components/reuse-panel";
 import { Stages, stageStatus } from "@/components/stages";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
 import { usePlan } from "@/hooks/use-plan";
-import type { Line, SavedPosting, Stage } from "@/lib/types";
+import type { Line, Price, SavedPosting, Stage } from "@/lib/types";
 import { cn } from "@/lib/utils";
+
+const priceLine = (p: Price) =>
+  p.discount > 0 ? `이미 한 준비로 ${p.discount}시간 할인, 예상 ${p.current}시간이면 지원 가능` : `예상 ${p.current}시간이면 지원 가능`;
 
 interface RowProps {
   line: Line;
   saved: SavedPosting;
   names: Map<string, string>;
+  prices: Price[];
   onTransfer: (to: string) => void;
   busy: boolean;
 }
 
-function StatusRow({ line, saved, names, onTransfer, busy }: RowProps) {
+function StatusRow({ line, saved, names, prices, onTransfer, busy }: RowProps) {
   const { setResult } = useApp();
   const [saving, setSaving] = useState(false);
   const name = names.get(line.posting_id) ?? "";
@@ -31,6 +36,9 @@ function StatusRow({ line, saved, names, onTransfer, busy }: RowProps) {
     setSaving(false);
   }
   const target = line.transfers.find((t) => t.posting_id === line.transferred_to);
+  const targetPrice = prices.find((p) => p.posting_id === target?.posting_id);
+  // 불합격하면 남은 공고를 적게 드는 순서로 보여 준다
+  const others = prices.filter((p) => p.posting_id !== line.posting_id).sort((a, b) => a.current - b.current);
   return (
     <li className="py-5">
       <p className={cn("flex flex-wrap items-baseline gap-x-3 text-lg font-semibold break-keep", saved.rejected && "text-muted-foreground")}>
@@ -44,33 +52,36 @@ function StatusRow({ line, saved, names, onTransfer, busy }: RowProps) {
       {line.rejected && target && (
         <p role="status" className="mt-3 rounded-2xl bg-secondary p-4 break-keep">
           {names.get(target.posting_id)}로 환승했어요. 남은 {target.remaining}정거장이 마감일에 맞춰 일정에 있어요.{" "}
+          {targetPrice && <span className="my-2 block text-lg font-semibold">{priceLine(targetPrice)}</span>}
           <Link href="/plan" className="font-medium text-brand underline underline-offset-4">
             일정 보기
           </Link>
         </p>
       )}
-      {line.rejected && !target && line.transfers.length > 0 && (
-        <ul className="mt-3 space-y-3">
-          {line.transfers.slice(0, 3).map((t) => (
-            <li key={t.posting_id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-secondary p-4">
-              <div className="min-w-0 flex-1 basis-60 break-keep">
-                <p className="text-lg font-semibold">
-                  {names.get(t.posting_id)}로 환승하면 {t.remaining}정거장
-                </p>
-                <p className="mt-1 text-sm">
-                  {t.reused.length ? `이미 지난 역: ${t.reused.join(", ")}` : "공통 노선을 함께 써요. 아직 완료한 역은 없어요."}
-                </p>
-              </div>
-              <Button disabled={busy} aria-label={`${names.get(t.posting_id)}로 환승하기`} onClick={() => onTransfer(t.posting_id)}>
-                환승하기
-              </Button>
-            </li>
-          ))}
+      {line.rejected && !target && others.length > 0 && (
+        <ul aria-label="남은 공고" className="mt-3 space-y-3">
+          {others.map((p) => {
+            const t = line.transfers.find((x) => x.posting_id === p.posting_id);
+            return (
+              <li key={p.posting_id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-secondary p-4">
+                <div className="min-w-0 flex-1 basis-60 break-keep">
+                  <p className="font-semibold">{t ? `${names.get(p.posting_id)}로 환승하면 ${t.remaining}정거장` : names.get(p.posting_id)}</p>
+                  <p className="mt-1 text-2xl leading-snug font-bold text-brand">{priceLine(p)}</p>
+                  {t && t.reused.length > 0 && <p className="mt-1 text-sm">이미 지난 역: {t.reused.join(", ")}</p>}
+                </div>
+                {t && (
+                  <Button disabled={busy} aria-label={`${names.get(p.posting_id)}로 환승하기`} onClick={() => onTransfer(p.posting_id)}>
+                    환승하기
+                  </Button>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
-      {line.rejected && !line.transfers.length && (
+      {line.rejected && !others.length && (
         <p className="mt-2 text-sm break-keep text-muted-foreground">
-          준비를 함께 쓰는 다른 공고가 아직 없어요.{" "}
+          남은 공고가 아직 없어요.{" "}
           <Link href="/saved" className="font-medium text-brand underline underline-offset-4">
             이 준비로 갈 수 있는 공고 찾기
           </Link>
@@ -83,7 +94,7 @@ function StatusRow({ line, saved, names, onTransfer, busy }: RowProps) {
 /** 지원 현황: 공고별 합격과 불합격, 환승, 재사용 제안. 노선도는 한눈에 보는 보조 그림이다 */
 export default function StatusPage() {
   const { me, analyzing } = useApp();
-  const { plan, cards, error, syncing, decideReuse, transfer, reload } = usePlan();
+  const { plan, cards, error, syncing, drops, closeDrops, decideReuse, transfer, reload } = usePlan();
   const items = new Map(me?.saved.map((s) => [s.posting.id, s]));
   const postings = new Map(me?.saved.map((s) => [s.posting.id, s.posting]));
   const names = new Map([...postings].map(([id, p]) => [id, p.org ?? p.title]));
@@ -139,7 +150,7 @@ export default function StatusPage() {
           <section aria-label="지원 결과">
             <ul className="divide-y border-y">
               {lines.map((l) => (
-                <StatusRow key={l.posting_id} line={l} saved={items.get(l.posting_id)!} names={names} busy={busy} onTransfer={(to) => transfer(l.posting_id, to)} />
+                <StatusRow key={l.posting_id} line={l} saved={items.get(l.posting_id)!} names={names} prices={plan.prices} busy={busy} onTransfer={(to) => transfer(l.posting_id, to)} />
               ))}
             </ul>
           </section>
@@ -154,6 +165,7 @@ export default function StatusPage() {
           </section>
         </div>
       )}
+      <PriceDrops drops={drops} names={names} onClose={closeDrops} />
     </Page>
   );
 }
