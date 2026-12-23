@@ -14,6 +14,7 @@ import openai
 
 from app.agent.tools import TOOLS, tool_definitions
 from app.config import get_settings
+from app.llm import usage
 from app.llm.client import FALLBACK_BETA
 
 
@@ -68,6 +69,7 @@ class AnthropicProvider:
                 if event.type == "text":
                     yield event.text
             response = await stream.get_final_message()
+        usage.record(usage.AGENT, settings.claude_model, response)
 
         stop = {"refusal": "refusal", "pause_turn": "pause", "max_tokens": "max_tokens"}.get(
             response.stop_reason, "end")
@@ -119,6 +121,7 @@ class OpenAIProvider:
 
         if response is None:
             raise RuntimeError("OpenAI 응답이 끝나지 않고 끊겼습니다.")
+        usage.record(usage.AGENT, settings.openai_model, response)
         if response.status == "failed":
             raise RuntimeError(response.error.message if response.error else "응답 생성 실패")
         reason = response.incomplete_details.reason if response.incomplete_details else None
