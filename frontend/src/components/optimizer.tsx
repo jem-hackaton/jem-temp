@@ -56,7 +56,7 @@ export function Optimizer({
   const cardName = (id: string) => (example ? example.cards[id] : cards.get(id)) ?? id;
 
   return (
-    <section aria-label="준비 시간 최적화" className="panel mt-4 p-5 break-keep sm:p-8">
+    <section aria-label="준비 시간 최적화" className="panel p-5 break-keep sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="section-title">어디에 시간을 쓸까요?</h2>
         <Button size="sm" variant="outline" onClick={() => (example ? setExample(null) : void loadExample(2))}>
@@ -115,11 +115,14 @@ export function Optimizer({
           )}
         </>
       )}
-      <p className="mt-4 text-sm text-muted-foreground">
-        시간은 AI와 기본값으로 잡은 추정치예요. 면접 준비는 합격한 뒤의 일이라 빼고, 지원서를 낸 공고는 세지 않아요.
-        {!example && unanalyzed > 0 && ` 내 스펙과 비교하지 않은 공고 ${unanalyzed}곳은 부족한 준비가 빠져 시간이 적게 잡혀요.`}
-        {!shown.exact && " 공고가 많아 정해진 범위에서 찾은 가장 좋은 결과예요."}
-      </p>
+      {!example && unanalyzed > 0 && <p className="mt-3 text-sm text-urgent">비교 전인 공고 {unanalyzed}곳은 시간이 적게 잡혀요.</p>}
+      <details className="mt-4 text-sm text-muted-foreground">
+        <summary className="cursor-pointer">계산 기준</summary>
+        <p className="mt-2">
+          시간은 AI와 기본값으로 잡은 추정치예요. 면접 준비는 합격한 뒤의 일이라 빼고, 지원서를 낸 공고는 세지 않아요.
+          {!shown.exact && " 공고가 많아 정해진 범위에서 찾은 가장 좋은 결과예요."}
+        </p>
+      </details>
     </section>
   );
 }

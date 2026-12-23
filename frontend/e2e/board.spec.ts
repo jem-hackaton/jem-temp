@@ -324,12 +324,13 @@ test("담은 공고 → 겹치는 준비를 합친 일정 → 버튼과 끌어�
   await page.getByRole("link", { name: "일정", exact: true }).click();
 
   const column = (name: string) => page.getByRole("region", { name, exact: true });
-  await expect(page.getByText("8시간을 아꼈어요", { exact: false })).toBeVisible();
+  await expect(page.getByRole("group", { name: "요약" })).toContainText("8시간");
   await expect(page.getByRole("region", { name: "먼저 할 일" })).toContainText("Docker 익히기");
   await expect(column("할 일").getByText("공고 2개 공통, 8시간 절약")).toBeVisible();
 
   // 공통 문항은 펼치지 않아도 보이고, 등록한 공고가 모두 나온다
   const essay = column("할 일").getByRole("listitem").filter({ has: page.getByRole("heading", { name: "자소서 공통 문항 쓰기" }) });
+  await essay.getByText("자세히").click();
   await expect(essay.getByText("성장 과정과 가치관")).toBeVisible();
   await expect(essay.getByText("협업 경험을 써 주세요.").first()).toBeVisible();
   const filter = page.getByRole("region", { name: "공고별로 보기" });
@@ -486,7 +487,7 @@ test("일정에서 효과가 큰 준비, 안 쓴 경험, 반복된 부족을 알
   await page.goto("/postings");
   await page.getByRole("button", { name: "프론트엔드 채용 담기" }).click();
   await page.goto("/plan");
-  await page.getByText("남은 시간과 분석 보기").click();
+  await page.getByRole("tab", { name: "시간 배분" }).click();
   const found = page.getByRole("region", { name: "내 기록에서 찾은 것" });
   await expect(found.getByText("공고 2개의 부족한 요건이 채워져요.")).toBeVisible();
   await expect(found.getByText("33점 → 67점")).toBeVisible();
@@ -530,14 +531,15 @@ test("자격증 추천 → 고른 것만 일정에 추가", async ({ page }) => 
   await page.goto("/postings");
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("link", { name: "일정", exact: true }).click();
+  await page.getByRole("tab", { name: "자격증" }).click();
   await page.getByRole("button", { name: "자격증 추천받기" }).click();
   const advice = page.getByRole("region", { name: "자격증 추천" });
   await expect(advice).toContainText("데이터를 다루는 업무에 도움이 돼요.");
   const todo = page.getByRole("region", { name: "할 일", exact: true });
-  await expect(todo).not.toContainText("SQLD 준비하기");
   await advice.getByRole("button", { name: "SQLD 일정에 넣기" }).click();
-  await expect(todo).toContainText("SQLD 준비하기");
   await expect(advice.getByRole("link", { name: /공부하러 가기/ })).toHaveAttribute("href", "/study?card=sqld");
+  await page.getByRole("tab", { name: "할 일" }).click();
+  await expect(todo).toContainText("SQLD 준비하기");
 });
 
 test("유형과 검색어로 공고를 거른다", async ({ page }) => {
