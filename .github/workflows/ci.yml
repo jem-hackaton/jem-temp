@@ -1,15 +1,15 @@
 name: CI
 
-# 서로 독립된 작업 4개를 동시에 돌린다 (ADR 0005). 전체 시간 = 가장 느린 작업 시간.
+# 서로 독립된 작업 4개를 동시에 돌리고, 가장 느린 e2e는 3대로 나눈다 (ADR 0005, 0035). 전체 시간 = 가장 느린 작업 시간.
 on:
   push:
     paths-ignore: ["docs/**", "**/*.md"]
   pull_request:
     paths-ignore: ["docs/**", "**/*.md"]
 
-# 같은 브랜치에 새로 push하면 이전 실행은 취소
+# 같은 브랜치에 새로 push하면 이전 실행은 취소. main은 여러 명이 push하므로 실행마다 따로 묶어 취소하지 않는다
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -69,9 +69,14 @@ jobs:
       - run: npm run build
 
   e2e:
-    name: e2e · playwright
+    name: e2e · playwright (${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # 테스트 파일 단위로 나뉜다. 오래 걸리는 테스트는 파일을 나눠야 고르게 돈다
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -97,11 +102,11 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Run Playwright
         working-directory: frontend
-        run: npm run test:e2e
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/3
       - uses: actions/upload-artifact@v5
         if: ${{ failure() }}
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             frontend/playwright-report/
             frontend/test-results/

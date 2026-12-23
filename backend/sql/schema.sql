@@ -30,7 +30,7 @@ create table if not exists public.postings (
   data jsonb not null
 );
 
--- 크루와 크루원. user_id가 기본 키라 한 사람은 크루 하나에만 속한다 (ADR 0033)
+-- 크루와 크루원. user_id가 기본 키라 한 사람은 크루 하나에만 속한다 (ADR 0036)
 create table if not exists public.crews (
   id uuid primary key,
   code text not null unique,

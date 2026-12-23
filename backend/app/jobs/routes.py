@@ -309,7 +309,7 @@ async def transfer(req: TransferRequest, user: UserId) -> PlanView:
         current, saved = await _load_plan(user)
         line = next((x for x in plan.build_view(current, saved).lines if x.posting_id == req.from_id), None)
         if line is None or req.to_id not in {o.posting_id for o in line.transfers}:
-            raise HTTPException(409, "지금은 이 공고로 환승할 수 없어요. 노선도를 새로 고쳐 주세요.")
+            raise HTTPException(409, "지금은 이 공고로 환승할 수 없어요. 화면을 새로 고쳐 주세요.")
         current.transfers[req.from_id] = req.to_id
         await asyncio.to_thread(get_store().put_plan, user, current)
     return plan.build_view(current, saved)

@@ -15,8 +15,6 @@ import idcard from "@/art/idcard.webp";
 import idcardLight from "@/art/idcard-light.webp";
 import book from "@/art/book.webp";
 import bookLight from "@/art/book-light.webp";
-import stairs from "@/art/stairs.webp";
-import stairsLight from "@/art/stairs-light.webp";
 import chairs from "@/art/chairs.webp";
 import chairsLight from "@/art/chairs-light.webp";
 
@@ -29,7 +27,6 @@ export const ART = {
   magnifier: { dark: magnifier, light: magnifierLight },
   idcard: { dark: idcard, light: idcardLight },
   book: { dark: book, light: bookLight },
-  stairs: { dark: stairs, light: stairsLight },
   chairs: { dark: chairs, light: chairsLight },
 } satisfies Record<string, { dark: StaticImageData; light: StaticImageData }>;
 

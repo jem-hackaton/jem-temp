@@ -8,10 +8,10 @@ import { EASE } from "@/components/motion";
 
 const STEPS = [
   { title: "공고 찾기", line: "내 스펙과 맞는 공고부터", icon: Search, slot: 2, y: 30, rotate: -12 },
-  { title: "일정 짜기", line: "마감일부터 거꾸로", icon: CalendarDays, slot: -1, y: -20, rotate: 9 },
-  { title: "공부와 자격증", line: "매일 할 만큼 나눠서", icon: BookOpen, slot: 3, y: 36, rotate: -8 },
-  { title: "자소서 쓰기", line: "초안부터 평가까지", icon: FilePenLine, slot: -2, y: -24, rotate: 12 },
-  { title: "모의 심사", line: "지원 전에 내 순위 확인", icon: ChartNoAxesColumnIncreasing, slot: -1, y: 24, rotate: -10 },
+  { title: "일정 관리", line: "마감일부터 거꾸로", icon: CalendarDays, slot: -1, y: -20, rotate: 9 },
+  { title: "공부와 자격증", line: "일정 관리에서 나눠서", icon: BookOpen, slot: 3, y: 36, rotate: -8 },
+  { title: "자소서 쓰기", line: "담은 공고에서 평가까지", icon: FilePenLine, slot: -2, y: -24, rotate: 12 },
+  { title: "취업 시뮬레이션", line: "지원 전에 내 순위 확인", icon: ChartNoAxesColumnIncreasing, slot: -1, y: 24, rotate: -10 },
   { title: "AI 면접", line: "말로 답하고 피드백까지", icon: Mic, slot: -1, y: -12, rotate: 7 },
 ];
 

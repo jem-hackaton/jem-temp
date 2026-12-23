@@ -38,10 +38,14 @@
 | `magnifier` | 공고, 소개의 공고 고르기 카드 (두 테마 모두 `object-position: 75% 50%`로 렌즈를 보여 줌) |
 | `papers` | 담은 공고, 서류 준비 |
 | `idcard` | 내 스펙 |
-| `cubes` | 준비 일정, 소개의 겹치는 준비 |
+| `cubes` | 일정 관리, 소개의 겹치는 준비 |
 | `book` | 공부 |
-| `stairs` | 지원 현황 |
+<<<<<<< HEAD
 | `chairs` | 모의 심사 |
+=======
+| `stairs` | 지원 현황 |
+| `chairs` | 취업 시뮬레이션 |
+>>>>>>> origin/main
 | `mic` | AI 면접, 면접 준비, 소개의 서류와 면접 카드 |
 | `rings` | 크루, 준비 다시 쓰기 |
 
@@ -80,7 +84,7 @@
 
 ## 움직임
 
-- 뚜렷한 움직임은 여섯 장면에만 쓴다 (ADR 0026, 0030, 0033): 소개 첫 장의 한 줄로 잇기 `PrepLine`, 옆으로 지나가는 소개 `FeatureJourney`, 카드 합치기 `MergeStory`, 순위 상승 `RankClimb`, 준비 완료 `PriceDrops`, 크루 열차 `Train`.
+- 뚜렷한 움직임은 여섯 장면에만 쓴다 (ADR 0026, 0030, 0036): 소개 첫 장의 한 줄로 잇기 `PrepLine`, 옆으로 지나가는 소개 `FeatureJourney`, 카드 합치기 `MergeStory`, 순위 상승 `RankClimb`, 준비 완료 `PriceDrops`, 크루 열차 `Train`.
 - 나머지는 짧고 옅은 CSS로 둔다. 화면 등장(`rise`, `Page`에 들어 있음), 버튼 눌림(`button-press`), 점수 원(`score-fill`)을 다시 쓴다.
 - 장면을 만들 때는 `components/motion.tsx`의 `EASE`, `SPRING`과 `motion/react-m`의 `m`을 쓴다. `motion.div`는 오류가 난다.
 - 숫자는 실제 값이나 예시라고 밝힌 값만 움직인다.

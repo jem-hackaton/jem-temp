@@ -98,7 +98,7 @@ const saved = (id: string): SavedPosting => ({
   saved_at: "2026-12-23",
   source_text: null,
   analysis: null,
-  stages: [],
+  stages: [{ name: "서류", result: null }, { name: "면접", result: null }],
   rejected: false,
   passed: false,
   record: null,
@@ -119,7 +119,7 @@ for (const width of [375, 640, 768, 1024, 1440]) {
     await expect(page.getByLabel("크루 이름")).toBeVisible();
 
     const nav = page.getByRole("navigation", { name: "주 메뉴" });
-    await expect(nav.getByRole("link")).toHaveCount(8);
+    await expect(nav.getByRole("link")).toHaveCount(7);
     await nav.getByRole("link", { name: "크루" }).click({ trial: true }); // 밀어서 마지막 메뉴까지 누를 수 있다
     const [navBox, logoBox, barBox] = await Promise.all([
       nav.boundingBox(),

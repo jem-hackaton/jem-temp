@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
@@ -14,12 +13,11 @@ export function SiteHeader() {
   const { user, login, logout, me, error, clearError, loadError, reload } = useApp();
   const items = [
     { href: "/spec", label: "내 스펙" },
-    { href: "/postings", label: "공고" },
+    { href: "/postings", label: "공고 찾기" },
     { href: "/saved", label: "담은 공고", count: me?.saved.length },
     { href: "/plan", label: "일정 관리" },
-    { href: "/committee", label: "모의 심사" },
+    { href: "/committee", label: "취업 시뮬레이션" },
     { href: "/interview", label: "AI 면접" },
-    { href: "/status", label: "지원 현황" },
     { href: "/crew", label: "크루" },
   ];
   const intro = pathname === "/"; // 소개에서는 시작하기에 집중하도록 메뉴를 숨긴다
@@ -35,9 +33,9 @@ export function SiteHeader() {
     <header className="pointer-events-none fixed inset-x-0 top-0 z-20 bg-linear-to-b from-background/85 to-transparent dark:from-background/80 pt-3 pb-5 *:pointer-events-auto">
       <div className="wrap">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 md:flex-nowrap lg:grid lg:grid-cols-[1fr_auto_1fr]">
-        <Link href="/" className="flex h-11 w-fit shrink-0 items-center gap-2 rounded-full bg-(--glass) pr-4 pl-2 text-xl font-extrabold tracking-tight dark:bg-transparent dark:px-0">
-          <Image src="/icon.svg" alt="" width={30} height={30} className="rounded-lg" />
+        <Link href="/" className="flex h-11 w-fit shrink-0 items-baseline gap-1 pt-2 text-[1.4rem] font-bold tracking-[-0.055em]">
           취뽀챌린저
+          <span aria-hidden className="size-1.5 rounded-full bg-primary" />
         </Link>
         {!intro && <nav ref={nav} aria-label="주 메뉴" className="glass relative order-last flex w-full min-w-0 gap-0.5 overflow-x-auto rounded-full p-1 [scrollbar-width:none] md:order-none md:w-auto">
         {items.map(({ href, label, count }) => (

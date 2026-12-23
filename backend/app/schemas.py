@@ -887,7 +887,7 @@ class WritingRequest(BaseModel):
     note: str = Field(default="", max_length=3000)
 
 
-# ---- 개취뽀: 크루 (ADR 0033) ----
+# ---- 개취뽀: 크루 (ADR 0036) ----
 
 CrewName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)]
 MemberName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=10)]
