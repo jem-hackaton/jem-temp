@@ -417,6 +417,11 @@ class Problem(BaseModel):
     answer: str
 
 
+class Site(BaseModel):
+    name: str
+    url: str
+
+
 class StudyTask(BaseModel):
     text: str
     kind: str = ""  # 읽기, 따라 하기, 직접 만들기, 문제 풀기
