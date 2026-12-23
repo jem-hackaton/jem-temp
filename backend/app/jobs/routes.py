@@ -13,13 +13,13 @@ from typing import TypeVar
 from fastapi import APIRouter, HTTPException, Query, Response, UploadFile
 
 from app.auth import UserId
-from app.jobs import analysis, certs, insights, interview, optimize, plan, portfolio, recycle, reuse, study, writing
+from app.jobs import analysis, certs, insights, interview, keywords, optimize, plan, portfolio, recycle, reuse, study, writing
 from app.jobs.collected import merge
 from app.jobs.sources import collected, load_postings, now as _now, valid_day
 from app.jobs.store import get_store
 from app.schemas import (AnalyzeRequest, ApplyRecord, Card, CardUpdate, CertRequest, CertSuggestion, Documents, DocumentsView,
                          EssayQuestion, EssayQuestionInput, ExamId, ImportRequest, Insights, InterviewRequest,
-                         InterviewView, Me, NextPosting, OptimizationExample, Plan, PlanUpdate, PlanView, Portfolio, Posting, PostingList,
+                         InterviewView, Keyword, KeywordAdvice, Me, NextPosting, OptimizationExample, Plan, PlanUpdate, PlanView, Portfolio, Posting, PostingList,
                          Recycle, ReuseDecision, TaskCheck, TimeRecord, SavedPosting, SavedUpdate, SaveRequest, Spec, SpecParseRequest, StudyView,
                          TransferRequest, Version, Writing, WritingRequest)
 
@@ -346,6 +346,55 @@ async def add_cert(exam_id: ExamId, req: CertRequest, user: UserId) -> PlanView:
         certs.add(current, exam_id, ids)
         await asyncio.to_thread(get_store().put_plan, user, current)
     return plan.build_view(current, saved)
+
+
+# ---------- 면접·코딩테스트 키워드 ----------
+
+@router.get("/plan/keywords")
+async def get_keywords(user: UserId) -> KeywordAdvice | None:
+    """마지막으로 추천받은 키워드. 아직 없으면 null이다."""
+    current, _ = await _load_plan(user)
+    return current.keywords
+
+
+@router.post("/plan/keywords")
+async def suggest_keywords(user: UserId) -> KeywordAdvice:
+    """담은 공고 전체를 보고 새로 추천해 저장한다."""
+    store = get_store()
+    current, saved = await _load_plan(user)
+    if not certs.active(saved):
+        raise HTTPException(409, "모집 중인 공고를 담으면 추천해 드려요.")
+    spec, docs = await asyncio.gather(asyncio.to_thread(store.get_spec, user), asyncio.to_thread(store.list_documents, user))
+    advice = await _ai(keywords.suggest(saved, spec, docs, current.keywords))
+    async with _write_locks[user]:
+        current, _ = await _load_plan(user)
+        current.keywords = advice
+        await asyncio.to_thread(store.put_plan, user, current)
+    return advice
+
+
+@router.post("/plan/keywords/{keyword_id}")
+async def open_keyword(keyword_id: str, user: UserId) -> Keyword:
+    """설명과 예상 질문을 처음 열 때 만들어 저장한다. 이미 있으면 그대로 돌려준다."""
+    store = get_store()
+
+    def find(current: Plan) -> Keyword:
+        found = next((k for k in current.keywords.interview if k.id == keyword_id), None) if current.keywords else None
+        if found is None:
+            raise HTTPException(404, "키워드를 찾을 수 없어요. 새로 고쳐 주세요.")
+        return found
+
+    current, saved = await _load_plan(user)
+    keyword = find(current)
+    if keyword.detail is None:
+        detail = await _ai(keywords.explain(keyword, saved, await asyncio.to_thread(store.get_spec, user)))
+        async with _write_locks[user]:
+            current, _ = await _load_plan(user)
+            keyword = find(current)
+            if keyword.detail is None:
+                keyword.detail = detail
+                await asyncio.to_thread(store.put_plan, user, current)
+    return keyword
 
 
 # ---------- 공부 루틴 ----------

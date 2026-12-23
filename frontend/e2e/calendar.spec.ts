@@ -76,7 +76,7 @@ async function mock(page: Page, { deny = false, noScript = false, failAt = Infin
   await page.route(API, (route) => {
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     const path = new URL(route.request().url()).pathname;
-    const body = path === "/api/me" ? me : path === "/api/plan" ? plan : path === "/api/insights" ? { levers: [], experiences: [], failures: [], patterns: [] } : { postings: POSTINGS, sources: [] };
+    const body = path === "/api/me" ? me : path === "/api/plan" ? plan : path === "/api/plan/keywords" ? null : path === "/api/insights" ? { levers: [], experiences: [], failures: [], patterns: [] } : { postings: POSTINGS, sources: [] };
     return route.fulfill({ headers: cors, json: body });
   });
   await page.route("https://accounts.google.com/gsi/client", (route) =>
