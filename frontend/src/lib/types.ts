@@ -96,7 +96,7 @@ export type Me = { spec: Spec | null; saved: SavedPosting[]; storage: "supabase"
 
 // ---- 개취뽀: 준비 일정 (칸반) ----
 
-export type CardKind = "study" | "cert" | "essay" | "resume" | "work" | "test" | "interview" | "submit";
+export type CardKind = "study" | "cert" | "essay" | "work" | "test" | "interview" | "submit";
 export type CardStatus = "todo" | "doing" | "done";
 
 export type ExamInfo = {
@@ -119,6 +119,7 @@ export type PlanCard = {
   status: CardStatus;
   sources: { posting_id: string; text: string }[];
   exam_id: string | null;
+  recommended: boolean; // 추천을 보고 직접 넣은 자격증
   posting_ids: string[];
   start: string | null; // 이날에는 시작해야 함
   due: string | null; // 마감일이 없는 공고면 null
@@ -126,15 +127,36 @@ export type PlanCard = {
   exam: ExamInfo | null;
 };
 
+export type StudyToday = {
+  card_id: string;
+  card_title: string;
+  number: number; // 며칠째 분량인지 (1부터)
+  total: number;
+  title: string;
+  tasks: string[];
+  late: number; // 밀린 날 수
+};
+
+export type CertSuggestion = {
+  exam_id: string;
+  name: string;
+  reason: string;
+  note: string | null; // 응시 자격처럼 미리 확인할 것
+  hours: number;
+  posting_ids: string[];
+  exam: ExamInfo | null;
+};
+
 export type PlanView = {
   cards: PlanCard[];
   focus: { card_id: string; reason: string }[];
+  today: StudyToday[]; // 시작한 공부 루틴의 오늘 분량
   warnings: string[];
   saved_hours: number;
   needs_sync: boolean; // 아직 카드로 만들지 않은 요건이 있음
 };
 
-// ---- 개취뽀: 이력서·자소서 도우미 ----
+// ---- 개취뽀: 자소서 도우미 ----
 
 export type Criterion = { name: string; score: number; reason: string; suggestion: string };
 export type Evaluation = {
@@ -149,16 +171,15 @@ export type Writing = Version & {
   adapted_from: string | null; // 비슷한 문항의 답을 바꿔 썼으면 그 공고 이름
   previous: Version | null; // 개선을 반영하기 전 글
 };
-export type EssayQuestion = { text: string; limit: number | null };
+export type EssayQuestionInput = { text: string; limit: number | null }; // limit: 최대 글자 수 (공백 포함)
+export type EssayQuestion = EssayQuestionInput & { id: string };
 export type DocumentsView = {
-  resume: Writing | null;
   essays: Record<string, Writing>;
   interview: Interview | null;
   questions: EssayQuestion[];
-  questions_basis: "original" | "common"; // common: 공고에 문항이 없어 흔한 문항을 씀
 };
 export type WritingRequest = {
-  question: string | null; // null이면 이력서
+  question: string;
   action: "draft" | "evaluate" | "improve" | "restore";
   text?: string;
   note?: string;
@@ -166,18 +187,41 @@ export type WritingRequest = {
 
 // ---- 개취뽀: AI 면접 ----
 
+// 답하는 동안 브라우저가 웹캠과 음성 인식으로 잰 수치. 영상과 소리는 서버로 보내지 않는다.
+// 웹캠을 끄면 얼굴·자세 값이, 글로 답하면 말 값이 null이다.
+export type AnswerSignals = {
+  seconds: number; // 답한 시간
+  face: number | null; // 얼굴이 화면에 보인 비율 0~1
+  gaze: number | null; // 얼굴이 보일 때 정면을 본 비율 0~1
+  head_tilt: number | null; // 고개 좌우 기울기 평균(도)
+  head_motion: number | null; // 고개 방향이 흔들린 정도(도)
+  smile: number | null; // 미소 비율 0~1
+  stiff: number | null; // 굳은 표정 비율 0~1
+  shoulder_tilt: number | null; // 어깨 기울기 평균(도)
+  slouch: number | null; // 처음 자세보다 구부정한 비율 0~1
+  chars_per_min: number | null; // 말한 글자 수(공백 제외) / 분
+  fillers: number | null; // 군말 횟수
+};
 export type InterviewTurn = {
   kind: "기술" | "인성" | "자소서 확인" | "꼬리 질문";
   question: string;
   answer: string | null;
-  feedback: { score: number; good: string; improve: string; example: string } | null;
+  feedback: { score: number; good: string; improve: string; example: string; manner: string | null } | null;
+  signals: AnswerSignals | null;
 };
 export type Interview = {
   turns: InterviewTurn[]; // 물어본 질문. 마지막 하나만 답이 없을 수 있다
   remaining: number; // 지금 질문 뒤에 남은 질문 수 (꼬리 질문 제외)
-  report: { score: number; summary: string; strengths: string[]; improvements: string[] } | null;
+  report: {
+    score: number; // 답변 내용 점수. 태도는 넣지 않는다
+    summary: string;
+    strengths: string[];
+    improvements: string[];
+    manner: string | null; // 태도 총평
+    signals: AnswerSignals | null; // 답한 시간으로 가중 평균 (군말은 합계)
+  } | null;
 };
-export type InterviewRequest = { action: "start" | "answer" | "finish"; answer?: string };
+export type InterviewRequest = { action: "start" | "answer" | "finish"; answer?: string; signals?: AnswerSignals | null };
 
 // ---- 개취뽀: 불합격한 준비 되살리기 ----
 
@@ -205,6 +249,7 @@ export type Lesson = {
 export type StudyDay = {
   title: string;
   tasks: string[];
+  sites: { name: string; url: string }[]; // 학습지를 열기 전에도 보여 줄 곳
   lesson: Lesson | null; // 그날 공부를 열 때 만든다
   answers: number[] | null; // 마지막으로 낸 퀴즈 답
   done: boolean;

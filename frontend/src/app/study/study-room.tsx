@@ -120,20 +120,6 @@ function LessonView({ lesson, day, busy, onSubmit }: {
             <li key={i}><Rich text={s} /></li>
           ))}
         </ul>
-        {lesson.sites.length > 0 && (
-          <div className="mt-6 border-t pt-5">
-            <h3 className="font-semibold">더 배울 곳</h3>
-            <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5">
-              {lesson.sites.map((s) => (
-                <li key={s.url}>
-                  <a className="text-brand underline underline-offset-4" href={s.url} target="_blank" rel="noreferrer">
-                    {s.name}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
       </section>
       {lesson.problems.length > 0 && (
         <section aria-label="추천 문제" className="border-t pt-8 first:border-t-0 first:pt-0">
@@ -222,6 +208,8 @@ function CardStudy({ id }: { id: string }) {
   const firstOpen = study?.days.findIndex((d) => !d.done) ?? 0;
   const current = chosen ?? Math.max(firstOpen, 0);
   const day = study?.days[current];
+  // 루틴을 나눌 때 고른 곳과 학습지를 만들 때 고른 곳을 합친다
+  const sites = [...new Map([...(day?.sites ?? []), ...(day?.lesson?.sites ?? [])].map((s) => [s.url, s])).values()];
   const lastDate = study && addDays(study.started_on, study.days.length - 1);
 
   return (
@@ -299,6 +287,20 @@ function CardStudy({ id }: { id: string }) {
                   <li key={i}><Rich text={t} /></li>
                 ))}
               </ul>
+              {sites.length > 0 && (
+                <div className="mt-6">
+                  <h3 className="font-semibold">공부에 도움이 되는 곳</h3>
+                  <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5">
+                    {sites.map((s) => (
+                      <li key={s.url}>
+                        <a className="text-brand underline underline-offset-4" href={s.url} target="_blank" rel="noreferrer">
+                          {s.name}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               {!day.lesson && (
                 <Button
                   className="mt-5"

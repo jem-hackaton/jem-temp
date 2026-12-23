@@ -106,9 +106,11 @@
   - `GET /api/postings`: 모집 중인 공고와 출처별 실시간 여부. `GET /api/me`: 내 스펙, 담은 공고
   - `POST /api/spec/parse` `{text}` → 스펙 초안(저장 안 함). `PUT /api/spec`: 저장
   - `POST /api/saved` `{posting_id}`, `POST /api/saved/import` `{text, url?}`, `POST /api/saved/{id}/analyze` `{text?}`, `DELETE /api/saved/{id}`
-  - `GET /api/plan`: 준비 일정(카드, 먼저 할 일, 주의). `POST /api/plan/sync`: 새 요건을 기존 카드와 합침(LLM). `PATCH /api/plan/cards/{id}` `{status}`: 카드 옮기기
-  - `GET /api/saved/{id}/documents`: 이력서, 문항별 자소서. `POST` 같은 주소 `{question, action, text, note}` → 글 하나(`question`이 null이면 이력서, `action`은 `draft`/`evaluate`/`improve`/`restore`)
-  - `POST /api/saved/{id}/interview` `{action, answer}` (`start`/`answer`/`finish`) → 면접 진행 상태. 평가는 끝난 뒤에만 나온다
+  - `GET /api/plan`: 준비 일정(카드, 먼저 할 일, 오늘 할 공부, 주의). `POST /api/plan/sync`: 새 요건을 기존 카드와 합침(LLM). `PATCH /api/plan/cards/{id}` `{status}`: 카드 옮기기
+  - `POST /api/plan/certs`: 담은 공고에 도움이 될 자격증 추천(LLM, 저장 안 함). `POST /api/plan/certs/{exam_id}` `{posting_ids}`: 고른 자격증을 일정에 넣기
+  - `POST /api/saved/{id}/questions` `{text, limit}`: 자소서 문항 직접 추가(`limit`은 최대 글자 수, 없으면 null). `PUT`, `DELETE .../questions/{question_id}`: 수정(답 유지), 삭제(답도 삭제). 모두 `GET .../documents`와 같은 응답
+  - `GET /api/saved/{id}/documents`: 문항별 자소서. `POST` 같은 주소 `{question, action, text, note}` → 글 하나(`action`은 `draft`/`evaluate`/`improve`/`restore`)
+  - `POST /api/saved/{id}/interview` `{action, answer, signals?}` (`start`/`answer`/`finish`) → 면접 진행 상태. 평가는 끝난 뒤에만 나온다. `signals`는 답하는 동안 브라우저가 웹캠(MediaPipe)과 음성 인식으로 잰 태도 수치(`AnswerSignals`)이고, 영상과 소리는 보내지 않는다 (ADR 0015)
   - `PATCH /api/saved/{id}` `{rejected}`: 불합격 표시. `GET /api/saved/{id}/recycle`: 남은 준비 시간. `POST` 같은 주소 → 그 준비로 갈 수 있는 공고와 추가 시간
   - `/api/plan/cards/{id}/study`: `GET` 공부 루틴, `POST` 날짜별로 나누기, `POST .../{n}` 그날 학습지 만들기, `POST .../{n}/quiz` `{answers}` 채점. 학습 사이트는 `fixtures/study_sites.json`에서만 고른다
 - `GET /.well-known/poppy.json`: 개인 AI 에이전트용 공개 문서(Poppy 1.0). 공고 조회만 공개하고 사용자별 API는 넣지 않는다
@@ -180,6 +182,9 @@
 
 ### 프론트
 
+- **`npm run lint`가 `public/mediapipe/wasm/*.js`에서 에러 수백 개** → `npm install` 때 `scripts/copy-mediapipe-wasm.mjs`가 복사한 MediaPipe 실행 파일까지 검사함 → `eslint.config.mjs`의 `globalIgnores`에 넣었다 (이미 처리됨). 이 폴더는 커밋하지 않는다.
+- **면접 웹캠이 `웹캠 준비 중…`에서 안 넘어가거나 MediaPipe가 404** → `public/mediapipe/wasm/`이 없음 (`npm install`을 안 했거나 `--ignore-scripts`로 설치) → `cd frontend && npm install` 또는 `node scripts/copy-mediapipe-wasm.mjs`.
+- **Playwright에서 `Cannot use({ launchOptions }) in a describe group`** → 브라우저 실행 옵션은 워커를 새로 띄워야 해서 describe 안에서 못 바꿈 → 가짜 카메라 옵션(`--use-fake-device-for-media-stream`)은 `playwright.config.ts`에 두고, 카메라 권한(`permissions`)만 테스트에서 준다.
 - **다른 worktree가 3000/8000 포트를 쓰면 E2E가 `already used`로 실패** → 포트가 고정돼 있음 → 남의 서버를 끄지 말고, 설정과 `e2e/`를 임시로 복사해 포트를 바꿔 돌린다.
 - **E2E에서 `getByText`가 이전 페이지 요소까지 잡음** → Cache Components가 켜져 있어 지나온 페이지가 숨겨진 채 DOM에 남음 → `getByRole`이나 `exact: true`로 좁힌다.
 - **SSE를 `EventSource`로 받으면 POST를 못 보냄** → `EventSource`는 GET 전용 → `src/lib/api.ts`의 `streamEvents()`(fetch + 스트림 파싱)를 쓴다.

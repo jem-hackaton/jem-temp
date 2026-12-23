@@ -16,7 +16,7 @@ create table if not exists public.plans (
   data jsonb not null
 );
 
--- 공고별 이력서, 자소서, 면접 기록
+-- 공고별 자소서, 면접 기록
 create table if not exists public.documents (
   user_id uuid not null,
   posting_id text not null,
