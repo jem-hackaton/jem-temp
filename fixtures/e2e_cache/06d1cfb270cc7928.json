@@ -1,0 +1,35 @@
+{
+ "matches": [
+  {
+   "new_id": "N0",
+   "done_id": "D0",
+   "match": "same",
+   "reason": "Docker 컨테이너를 실행해 본 경험이 새 항목의 컨테이너 실행 역량을 충족해요.",
+   "missing_title": "",
+   "missing_hours": 0,
+   "missing_steps": []
+  },
+  {
+   "new_id": "N1",
+   "done_id": "D1",
+   "match": "partial",
+   "reason": "AWS 서버 배포 경험은 겹치지만 무중단 배포를 구현한 내용은 없어요.",
+   "missing_title": "AWS 무중단 배포 구성하기",
+   "missing_hours": 6,
+   "missing_steps": [
+    "무중단 배포 방식과 필요한 AWS 구성을 정리해요.",
+    "배포 환경에 무중단 배포 방식을 적용해요.",
+    "배포 중 서비스가 중단되지 않는지 확인해요."
+   ]
+  },
+  {
+   "new_id": "N3",
+   "done_id": "D2",
+   "match": "same",
+   "reason": "팀에서 의견 차이를 조율하며 협업한 경험이 동료와 갈등을 해결한 경험을 충족해요.",
+   "missing_title": "",
+   "missing_hours": 0,
+   "missing_steps": []
+  }
+ ]
+}

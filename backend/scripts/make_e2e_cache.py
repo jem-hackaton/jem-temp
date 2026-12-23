@@ -5,6 +5,7 @@ E2E 시나리오 문구를 바꾸면 이 스크립트도 같이 고쳐서 다시
 """
 
 import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -43,4 +44,6 @@ sse(client, "/api/agent/approve", {"session_id": sid, "approved": True})
 sse(client, "/api/agent/run", {"message": FOLLOW_UP, "session_id": sid})
 assert not fake.turns, "모든 턴이 소비돼야 함"
 assert "제출이 완료" in str(fake.calls[-1]["messages"]), "후속 질문에 앞 대화가 포함돼야 함"
+for f in (ROOT.parent / "fixtures" / "demo_cache").glob("*.json"):  # 환승 흐름은 실제 녹화본을 쓴다 (record_transfer_demo.py)
+    shutil.copy(f, CACHE)
 print("written:", sorted(p.name for p in CACHE.glob("*.json")))

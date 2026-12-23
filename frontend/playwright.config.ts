@@ -24,6 +24,8 @@ export default defineConfig({
         DEMO_MODE: "replay",
         DEMO_CACHE_DIR: "../fixtures/e2e_cache",
         CORS_ORIGINS: "http://localhost:3000",
+        SUPABASE_URL: "", // backend/.env에 값이 있어도 실제 DB에 쓰지 않고 메모리에 저장한다
+        SUPABASE_SECRET_KEY: "",
       },
       reuseExistingServer: false, // 실수로 다른 모드의 서버를 재사용하지 않게
       timeout: 60_000,

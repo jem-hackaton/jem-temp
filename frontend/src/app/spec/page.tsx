@@ -8,14 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useApp } from "@/hooks/use-app";
 import { request } from "@/lib/api";
+import demo from "@/lib/demo.json";
 import type { Spec } from "@/lib/types";
-
-const EXAMPLE = `김세종, 세종대 컴퓨터공학과 3학년 재학, 학점 3.62/4.5. 백엔드 개발자 희망
-기술: Java, Spring Boot, MySQL, Git
-프로젝트 1) 학식 알리미 (백엔드 담당, 4인 팀): Spring Boot, MySQL, Redis. 메뉴 조회 API 응답시간을 800ms에서 120ms로 개선, 사용자 300명
-프로젝트 2) 강의평 분석기: Python, FastAPI. 리뷰 5천 건 감성 분류
-교내 알고리즘 동아리 1년, 백준 골드3
-토익 815, 교내 해커톤 장려상(2025)`;
 
 export default function SpecPage() {
   const { me, loadError, saveSpec } = useApp();
@@ -60,7 +54,7 @@ export default function SpecPage() {
           <Button type="submit" disabled={busy}>
             {busy ? "정리하는 중" : "항목별로 정리"}
           </Button>
-          <Button variant="ghost" onClick={() => setText(EXAMPLE)} disabled={busy}>
+          <Button variant="ghost" onClick={() => setText(demo.spec)} disabled={busy}>
             예시로 채우기
           </Button>
         </div>

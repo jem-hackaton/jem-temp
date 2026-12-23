@@ -1,6 +1,7 @@
 """LLM 작업: 스펙 구조화, 공고 구조화, 요건과 스펙 비교(갭 분석)."""
 
 import json
+import re
 from typing import Literal
 
 from pydantic import BaseModel
@@ -31,8 +32,10 @@ class ExtractedPosting(BaseModel):
 
 
 async def extract_posting(text: str) -> ExtractedPosting:
+    # 마감일에 연도가 있으면 오늘 날짜가 필요 없다. 넣으면 날마다 녹화 키가 달라져 다음 날 재생하지 못한다
+    now = "" if re.search(r"마감[^\n]{0,10}20\d\d-\d\d-\d\d", text) else f"오늘: {today()}\n"
     return await generate_structured(
-        f"오늘: {today()}\n<자료>\n{text}\n</자료>", ExtractedPosting,
+        f"{now}<자료>\n{text}\n</자료>", ExtractedPosting,
         system="공고문에서 기본 정보를 뽑는다. type은 club(동아리·대외활동), bootcamp, intern_experience(체험형 인턴), "
                "intern_conversion(채용 전환·연계형 인턴), intern(구분 없는 인턴), contest(공모전·해커톤), job(채용) 중 하나다. "
                "deadline은 지원 마감일을 YYYY-MM-DD로 쓰고, 적혀 있지 않으면 null로 둔다. "

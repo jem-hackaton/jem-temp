@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useApp } from "@/hooks/use-app";
+import demo from "@/lib/demo.json";
 import { prepareHref, safeUrl, TYPE_LABELS } from "@/lib/postings";
 import type { Analysis, Requirement, SavedPosting } from "@/lib/types";
 
@@ -230,10 +231,15 @@ function ImportForm({ onDone }: { onDone: () => void }) {
           placeholder="https://"
         />
       </label>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={busy}>
           {busy ? "정리하는 중" : "공고 등록"}
         </Button>
+        {demo.postings.map((p) => (
+          <Button key={p.label} variant="outline" onClick={() => setText(p.text)} disabled={busy}>
+            {p.label}
+          </Button>
+        ))}
         <Button variant="ghost" onClick={onDone} disabled={busy}>
           취소
         </Button>

@@ -1,0 +1,54 @@
+{
+ "summary": "Java와 Spring Boot 경험은 스펙에 잘 드러나지만, REST API 개발 경험은 자료에 명시되지 않아 구체적으로 정리해 두는 게 좋아요. Docker와 AWS EC2 배포 경험도 보완이 필요해요.",
+ "requirements": [
+  {
+   "text": "Java 활용 능력",
+   "kind": "required",
+   "status": "met",
+   "evidence_ids": [
+    "S4"
+   ]
+  },
+  {
+   "text": "Spring Boot 활용 능력",
+   "kind": "required",
+   "status": "met",
+   "evidence_ids": [
+    "S5",
+    "S11"
+   ]
+  },
+  {
+   "text": "REST API 개발 경험",
+   "kind": "required",
+   "status": "gap",
+   "evidence_ids": []
+  },
+  {
+   "text": "Docker 이미지 생성 및 컨테이너 실행 경험",
+   "kind": "required",
+   "status": "gap",
+   "evidence_ids": []
+  },
+  {
+   "text": "AWS EC2 서버 배포 경험",
+   "kind": "required",
+   "status": "gap",
+   "evidence_ids": []
+  },
+  {
+   "text": "JUnit 단위 테스트 작성 경험",
+   "kind": "preferred",
+   "status": "gap",
+   "evidence_ids": []
+  }
+ ],
+ "essay_questions": [
+  "누리페이에 지원한 동기를 써 주세요. (500자)",
+  "팀에서 의견이 달랐을 때 협업한 경험을 써 주세요. (700자)"
+ ],
+ "schedule": [
+  "지원 마감: 2027-01-15",
+  "면접: 2027-01-25"
+ ]
+}

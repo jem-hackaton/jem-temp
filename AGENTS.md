@@ -100,6 +100,7 @@
 - `POST /api/agent/run` `{message, session_id?}` → SSE 이벤트 스트림. 직전 `session` 이벤트의 `session_id`를 보내면 같은 대화를 이어간다. 서버에 없는 세션이면 새 대화로 시작하고 `notice`를 보낸다.
 - `POST /api/agent/approve` `{session_id, approved, feedback?}` → SSE 이벤트 스트림
 - `POST /api/reset` `{session_id?}`: 그 세션만 지운다. `GET /health`
+- `POST /api/plan/cards/{id}/reuse` `{apply}`: 완료한 카드 재사용 제안을 적용하거나 거절. `POST /api/plan/transfer` `{from_id, to_id}`: 불합격한 공고에서 환승. 둘 다 `PlanView`를 돌려준다 (ADR 0012)
 - `/api/agent/*`, `/api/reset`과 아래 API는 `Authorization: Bearer <Supabase 로그인 토큰>` 헤더가 필요하다(없거나 틀리면 401). `GET /api/postings`만 로그인 없이 쓴다. 새 엔드포인트는 `app/auth.py`의 `UserId`를 받는다.
   - `GET /api/postings`: 모집 중인 공고와 출처별 실시간 여부. `GET /api/me`: 내 스펙, 담은 공고
   - `POST /api/spec/parse` `{text}` → 스펙 초안(저장 안 함). `PUT /api/spec`: 저장
@@ -161,6 +162,7 @@
 - (Claude 사용 당시) **API 키가 없을 때 `AuthenticationError`가 아니라 `TypeError: Could not resolve authentication method`** → SDK가 요청을 만들 때 자격 증명을 못 찾음 → `loop.py`가 마지막 `except Exception`에서 에러 이벤트로 바꿔 보낸다. 로컬은 `backend/.env`의 `ANTHROPIC_API_KEY`를 확인.
 - (Claude 사용 당시) **`claude-opus-5-5`에서 400 에러** → `thinking: {type: "disabled"}`, `budget_tokens`, `tool_choice` `any`/`tool`은 이 모델에서 거부됨 → 생각 깊이는 `output_config.effort`로만 조절하고, 도구 호출은 프롬프트로 유도한다. effort 기본값은 `medium`.
 - **`DEMO_MODE=replay`에서 `녹화본 없음`** → 녹화 키가 입력 문구(승인/거절 순서 포함)의 해시라서 한 글자만 달라도 못 찾음 → 시연은 예시 질문 버튼으로 하고, 문구를 바꿨으면 `record`로 다시 녹화한다.
+- **환승 데모가 `replay`에서 `AI 분석에 실패했어요`** → 녹화 키에 완료한 카드 목록까지 들어감 → 예시 스펙, `예시 A사`, `예시 B사` 버튼을 그대로 쓰고, A사에서 Docker·AWS·협업 카드 3개를 끝낸 뒤 B사를 등록한다. 문구나 프롬프트를 바꾸면 `scripts/record_transfer_demo.py`(과금됨) → `scripts/make_e2e_cache.py` 순서로 다시 녹화한다.
 - **E2E가 `녹화본 없음`으로 실패** → `e2e/agent.spec.ts`의 시나리오 문구와 `fixtures/e2e_cache` 녹화본이 안 맞음 → `backend/scripts/make_e2e_cache.py`를 같은 문구로 고치고 다시 실행.
 - **`DEMO_MODE=replay`에서 두 번째 질문만 `녹화본 없음`** → 녹화 키는 대화 전체 순서(첫 질문 → 승인 → 후속 질문)의 해시라서, 녹화 때와 다른 순서로 묻거나 `session_id` 없이 보내면 못 찾음 → 리허설과 똑같은 순서로 시연한다.
 - **OpenAI 두 번째 요청에서 `400 Unknown parameter: 'input[2].parsed_arguments'`** → `responses.stream()` 도우미가 응답 항목에 SDK 전용 필드를 붙여서, 그대로 기록에 넣어 다시 보내면 거부됨 → `responses.create(stream=True)` 원시 스트림을 쓴다 (`providers.py`에서 처리됨).
