@@ -22,22 +22,38 @@ const toDraft = (p: Project, id: number): ProjectDraft => ({
 });
 
 const TEXT_FIELDS = [
-  ["name", "이름"],
-  ["school", "학교"],
-  ["major", "전공"],
-  ["grade", "학년"],
-  ["gpa", "학점"],
+  ["name", "이름", "김세종"],
+  ["school", "학교", "세종대"],
+  ["major", "전공", "컴퓨터공학과"],
+  ["grade", "학년", "3학년"],
+  ["gpa", "학점", "3.62/4.5"],
 ] as const;
 const COMMA_FIELDS = [
-  ["desired_roles", "희망 직무 (쉼표로 구분)"],
-  ["skills", "기술 (쉼표로 구분)"],
+  ["desired_roles", "희망 직무 (쉼표로 구분)", "백엔드 개발자, 데이터 엔지니어"],
+  ["skills", "기술 (쉼표로 구분)", "Java, Spring Boot, MySQL, Git"],
 ] as const;
+const EMPTY_SPEC: Spec = {
+  name: null,
+  school: null,
+  major: null,
+  grade: null,
+  gpa: null,
+  desired_roles: [],
+  skills: [],
+  projects: [],
+  experiences: [],
+  certificates: [],
+  awards: [],
+  languages: [],
+  links: [],
+};
+const EMPTY_PROJECT: Project = { name: "", role: null, stack: [], outcomes: [] };
 const LINE_FIELDS = [
-  ["experiences", "경력과 활동"],
-  ["certificates", "자격증"],
-  ["awards", "수상"],
-  ["languages", "어학"],
-  ["links", "링크"],
+  ["experiences", "경력과 활동", "교내 알고리즘 동아리 1년"],
+  ["certificates", "자격증", "SQLD"],
+  ["awards", "수상", "교내 해커톤 장려상 (2025)"],
+  ["languages", "어학", "TOEIC 815"],
+  ["links", "링크", "https://github.com/내아이디"],
 ] as const;
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -49,9 +65,13 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-export function SpecForm({ initial, onSave }: { initial: Spec; onSave: (spec: Spec) => Promise<void> }) {
-  const [projects, setProjects] = useState(() => initial.projects.map(toDraft));
-  const [nextId, setNextId] = useState(initial.projects.length);
+export function SpecForm({ saved, onSave }: { saved: Spec | null; onSave: (spec: Spec) => Promise<void> }) {
+  const initial = saved ?? EMPTY_SPEC;
+  // 프로젝트가 없으면 빈 칸 하나를 보여 준다. 이름이 비어 있으면 저장할 때 빠진다
+  const [projects, setProjects] = useState(() =>
+    (initial.projects.length ? initial.projects : [EMPTY_PROJECT]).map(toDraft),
+  );
+  const [nextId, setNextId] = useState(projects.length);
   const [busy, setBusy] = useState(false);
 
   const edit = (id: number, patch: Partial<ProjectDraft>) =>
@@ -79,17 +99,17 @@ export function SpecForm({ initial, onSave }: { initial: Spec; onSave: (spec: Sp
   }
 
   return (
-    <form onSubmit={submit} className="mt-6 space-y-6">
+    <form onSubmit={submit} className="space-y-6">
       <div className="grid gap-4 *:sm:col-span-2 *:nth-[n+4]:sm:col-span-3 sm:grid-cols-6">
-        {TEXT_FIELDS.map(([k, label]) => (
+        {TEXT_FIELDS.map(([k, label, example]) => (
           <Field key={k} label={label}>
-            <Input name={k} defaultValue={initial[k] ?? ""} />
+            <Input name={k} defaultValue={initial[k] ?? ""} placeholder={`예: ${example}`} />
           </Field>
         ))}
       </div>
-      {COMMA_FIELDS.map(([k, label]) => (
+      {COMMA_FIELDS.map(([k, label, example]) => (
         <Field key={k} label={label}>
-          <Input name={k} defaultValue={initial[k].join(", ")} />
+          <Input name={k} defaultValue={initial[k].join(", ")} placeholder={`예: ${example}`} />
         </Field>
       ))}
 
@@ -99,17 +119,30 @@ export function SpecForm({ initial, onSave }: { initial: Spec; onSave: (spec: Sp
           <div key={p.id} className="space-y-3 rounded-2xl bg-tint p-5 sm:p-6">
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="프로젝트 이름">
-                <Input value={p.name} onChange={(e) => edit(p.id, { name: e.target.value })} />
+                <Input
+                  required={!!(p.role + p.stack + p.outcomes).trim()}
+                  value={p.name}
+                  onChange={(e) => edit(p.id, { name: e.target.value })}
+                  placeholder="예: 학식 알리미"
+                />
               </Field>
               <Field label="맡은 역할">
-                <Input value={p.role} onChange={(e) => edit(p.id, { role: e.target.value })} />
+                <Input value={p.role} onChange={(e) => edit(p.id, { role: e.target.value })} placeholder="예: 백엔드" />
               </Field>
             </div>
             <Field label="사용 기술 (쉼표로 구분)">
-              <Input value={p.stack} onChange={(e) => edit(p.id, { stack: e.target.value })} />
+              <Input
+                value={p.stack}
+                onChange={(e) => edit(p.id, { stack: e.target.value })}
+                placeholder="예: Spring Boot, MySQL, Redis"
+              />
             </Field>
             <Field label="성과 (한 줄에 하나)">
-              <Textarea value={p.outcomes} onChange={(e) => edit(p.id, { outcomes: e.target.value })} />
+              <Textarea
+                value={p.outcomes}
+                onChange={(e) => edit(p.id, { outcomes: e.target.value })}
+                placeholder="예: 메뉴 조회 응답 시간을 800ms에서 120ms로 개선"
+              />
             </Field>
             <Button variant="ghost" size="sm" onClick={() => setProjects((ps) => ps.filter((x) => x.id !== p.id))}>
               이 프로젝트 삭제
@@ -129,9 +162,9 @@ export function SpecForm({ initial, onSave }: { initial: Spec; onSave: (spec: Sp
       </fieldset>
 
       <div className="grid gap-4 *:last:sm:col-span-2 sm:grid-cols-2">
-        {LINE_FIELDS.map(([k, label]) => (
+        {LINE_FIELDS.map(([k, label, example]) => (
           <Field key={k} label={`${label} (한 줄에 하나)`}>
-            <Textarea name={k} defaultValue={initial[k].join("\n")} />
+            <Textarea name={k} defaultValue={initial[k].join("\n")} placeholder={`예: ${example}`} />
           </Field>
         ))}
       </div>
