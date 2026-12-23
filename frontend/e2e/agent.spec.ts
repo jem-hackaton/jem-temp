@@ -1,8 +1,11 @@
 import { expect, test } from "@playwright/test";
+import { signIn } from "./login";
 
 // backend/scripts/make_e2e_cache.py 의 MESSAGE / FOLLOW_UP 과 같아야 한다
 const SCENARIO = "휴학 신청서 작성해서 제출해줘";
 const FOLLOW_UP = "언제부터 휴학이 적용돼?";
+
+test.beforeEach(({ page }) => signIn(page));
 
 test("예시 질문 → 도구 실행 → 승인 → 완료", async ({ page }) => {
   await page.goto("/agent");

@@ -24,8 +24,10 @@ from pydantic import BaseModel  # noqa: E402
 
 from app.config import get_settings  # noqa: E402
 from app.llm.client import generate_structured, get_client, get_openai_client  # noqa: E402
+from app.auth import current_user  # noqa: E402
 from app.main import app  # noqa: E402
 
+app.dependency_overrides[current_user] = lambda: "00000000-0000-4000-8000-00000000000a"  # 로그인 확인은 건너뛴다
 client = TestClient(app)
 client.__enter__()  # 요청마다 이벤트 루프가 새로 생기지 않게 (캐시된 API 클라이언트가 이전 루프에 묶임)
 failures: list[str] = []
