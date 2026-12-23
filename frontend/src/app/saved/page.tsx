@@ -125,7 +125,7 @@ function SavedItem({ item }: { item: SavedPosting }) {
       )}
       {!analysis && !rejected && (
         <p className="mb-6 text-lg break-keep text-white/75">
-          {me?.spec ? "내 스펙과 비교하면 무엇을 준비할지 알려 드려요." : "이력서와 자소서, 면접을 이 공고에 맞춰 준비할 수 있어요."}
+          {me?.spec ? "내 스펙과 비교하면 무엇을 준비할지 알려 드려요." : "자소서와 면접을 이 공고에 맞춰 준비할 수 있어요."}
         </p>
       )}
       {rejected && <RecyclePanel postingId={posting.id} />}
@@ -176,8 +176,8 @@ function SavedItem({ item }: { item: SavedPosting }) {
 
       <div className="mt-auto pt-6">
       <div className="flex flex-wrap items-center gap-2 border-t pt-6">
-        <Link className={cn(buttonVariants({ variant: needsAnalysis || rejected ? "outline" : "default" }))} href={prepareHref(posting.id, "resume")}>
-          이력서·자소서·면접 준비
+        <Link className={cn(buttonVariants({ variant: needsAnalysis || rejected ? "outline" : "default" }))} href={prepareHref(posting.id, "essay")}>
+          자소서·면접 준비
         </Link>
         {me?.spec && !rejected && (
           <Button variant={needsAnalysis ? "default" : "outline"} disabled={busy} onClick={() => analyze(posting.id)}>

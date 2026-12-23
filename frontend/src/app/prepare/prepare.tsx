@@ -17,7 +17,6 @@ import type { DocumentsView, EssayQuestionInput } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const TABS: { id: PrepareTab; label: string }[] = [
-  { id: "resume", label: "이력서" },
   { id: "essay", label: "자기소개서" },
   { id: "interview", label: "AI 면접" },
 ];
@@ -78,7 +77,7 @@ function PreparePosting({
       </Page>
     );
 
-  const active = TABS.find((t) => t.id === tab)?.id ?? "resume";
+  const active = TABS.find((t) => t.id === tab)?.id ?? "essay";
   const current =
     docs?.questions.find((q) => q.id === questionId) ??
     (question ? docs?.questions.find((q) => q.text === question) : docs?.questions[0]);
@@ -158,17 +157,6 @@ function PreparePosting({
         </p>
       )}
       {!docs && !error && <p className="py-12 text-center text-muted-foreground">불러오는 중이에요.</p>}
-      {docs && active === "resume" && (
-        <div className="mt-4">
-          <WritingEditor
-            postingId={id}
-            question={null}
-            limit={null}
-            writing={docs.resume}
-            onSaved={(resume) => setDocs((d) => d && { ...d, resume })}
-          />
-        </div>
-      )}
       {docs && active === "interview" && (
         <div className="mt-4">
           <InterviewRoom
