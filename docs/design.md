@@ -40,12 +40,7 @@
 | `idcard` | 내 스펙 |
 | `cubes` | 일정 관리 |
 | `book` | 공부 |
-<<<<<<< HEAD
-| `chairs` | 모의 심사 |
-=======
-| `stairs` | 지원 현황 |
 | `chairs` | 취업 시뮬레이션 |
->>>>>>> origin/main
 | `mic` | AI 면접, 면접 준비 |
 | `rings` | 크루, 준비 다시 쓰기 |
 
