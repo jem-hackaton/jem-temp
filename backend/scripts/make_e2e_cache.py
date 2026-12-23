@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT.parent / "fixtures" / "e2e_cache"
 os.environ["DEMO_MODE"] = "record"
 os.environ["DEMO_CACHE_DIR"] = str(CACHE)
+os.environ["LLM_PROVIDER"] = "anthropic"  # 가짜 Claude로 녹화 (재생은 제공사와 무관)
 sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 
 from fastapi.testclient import TestClient  # noqa: E402

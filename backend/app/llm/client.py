@@ -1,4 +1,4 @@
-"""Claude 클라이언트 + 데모 모드(녹화/재생).
+"""LLM 클라이언트(Claude / OpenAI) + 데모 모드(녹화/재생).
 
 DEMO_MODE=record 로 리허설하면 fixtures/demo_cache/ 에 응답이 저장되고,
 DEMO_MODE=replay 로 바꾸면 네트워크/API 없이 같은 응답이 재생된다.
@@ -12,6 +12,7 @@ from functools import lru_cache
 from typing import Any, TypeVar
 
 import anthropic
+import openai
 from pydantic import BaseModel
 
 from app.config import get_settings
@@ -26,6 +27,13 @@ def get_client() -> anthropic.AsyncAnthropic:
     key = get_settings().anthropic_api_key
     # 키가 없으면 ANTHROPIC_API_KEY 환경변수나 `ant auth login` 프로필을 SDK가 알아서 찾는다
     return anthropic.AsyncAnthropic(api_key=key) if key else anthropic.AsyncAnthropic()
+
+
+@lru_cache
+def get_openai_client() -> openai.AsyncOpenAI:
+    key = get_settings().openai_api_key
+    # 키가 없으면 OPENAI_API_KEY 환경변수를 SDK가 찾는다 (없으면 생성 시 OpenAIError)
+    return openai.AsyncOpenAI(api_key=key) if key else openai.AsyncOpenAI()
 
 
 def cache_key(*parts: Any) -> str:
@@ -74,21 +82,30 @@ async def generate_structured(prompt: str, schema: type[T], system: str | None =
     if settings.demo_mode == "replay":
         return schema.model_validate_json(path.read_text(encoding="utf-8"))
 
-    kwargs: dict[str, Any] = {}
-    if system:
-        kwargs["system"] = system
-    response = await get_client().messages.parse(
-        model=settings.claude_model,
-        max_tokens=16000,
-        output_config={"effort": settings.claude_effort},
-        messages=[{"role": "user", "content": prompt}],
-        output_format=schema,
-        **kwargs,
-    )
-    if response.stop_reason == "refusal" or response.parsed_output is None:
-        raise RuntimeError(f"구조화 응답 실패 (stop_reason={response.stop_reason})")
+    if settings.llm_provider == "openai":
+        response = await get_openai_client().responses.parse(
+            model=settings.openai_model,
+            input=prompt,
+            text_format=schema,
+            store=False,
+            **({"instructions": system} if system else {}),
+        )
+        if response.output_parsed is None:
+            raise RuntimeError(f"구조화 응답 실패 (status={response.status})")
+        result = response.output_parsed
+    else:
+        response = await get_client().messages.parse(
+            model=settings.claude_model,
+            max_tokens=16000,
+            output_config={"effort": settings.claude_effort},
+            messages=[{"role": "user", "content": prompt}],
+            output_format=schema,
+            **({"system": system} if system else {}),
+        )
+        if response.stop_reason == "refusal" or response.parsed_output is None:
+            raise RuntimeError(f"구조화 응답 실패 (stop_reason={response.stop_reason})")
+        result = response.parsed_output
 
-    result = response.parsed_output
     if settings.demo_mode == "record":
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(result.model_dump_json(indent=1), encoding="utf-8")

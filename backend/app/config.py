@@ -11,6 +11,11 @@ FIXTURES_DIR = ROOT_DIR / "fixtures"
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
+    llm_provider: Literal["openai", "anthropic"] = "openai"
+
+    openai_api_key: str | None = None
+    openai_model: str = "gpt-6-luna"
+
     anthropic_api_key: str | None = None
     claude_model: str = "claude-opus-5-5"
     claude_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"

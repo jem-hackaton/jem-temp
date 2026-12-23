@@ -1,10 +1,10 @@
-"""실제 Claude API로 에이전트 흐름을 한 번 돌려 보는 스모크 테스트 (과금됨, 몇 센트 수준).
+"""실제 LLM API(LLM_PROVIDER로 고른 제공사)로 에이전트 흐름을 한 번 돌려 보는 스모크 테스트 (과금됨, 몇 센트 수준).
 
 실행: backend/ 에서  .venv/Scripts/python scripts/smoke_live.py   (macOS: .venv/bin/python)
-필요: backend/.env 의 ANTHROPIC_API_KEY.  CI와 pytest에서는 돌지 않는다.
+필요: backend/.env 의 LLM_PROVIDER 와 그 제공사 키 (OPENAI_API_KEY 또는 ANTHROPIC_API_KEY).  CI와 pytest에서는 돌지 않는다.
 
 확인하는 것
-1. 도구 호출 → 승인 요청 → 승인 → 완료 (fallbacks / effort / 응답 재전송 포함 실제 요청이 400 없이 가는지)
+1. 도구 호출 → 승인 요청 → 승인 → 완료 (도구 정의 / 응답 재전송 포함 실제 요청이 400 없이 가는지)
 2. 같은 session_id 로 후속 질문을 하면 앞 대화를 기억하는지
 3. generate_structured() 가 Pydantic 모델로 돌아오는지
 """
@@ -22,10 +22,12 @@ sys.path.insert(0, str(ROOT))
 from fastapi.testclient import TestClient  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
-from app.llm.client import generate_structured  # noqa: E402
+from app.config import get_settings  # noqa: E402
+from app.llm.client import generate_structured, get_client, get_openai_client  # noqa: E402
 from app.main import app  # noqa: E402
 
 client = TestClient(app)
+client.__enter__()  # 요청마다 이벤트 루프가 새로 생기지 않게 (캐시된 API 클라이언트가 이전 루프에 묶임)
 failures: list[str] = []
 
 
@@ -53,8 +55,10 @@ def check(cond: bool, what: str) -> None:
         failures.append(what)
 
 
+_s = get_settings()
+print("제공사:", _s.llm_provider, _s.openai_model if _s.llm_provider == "openai" else _s.claude_model)
 print("1) 도구 + 승인 흐름")
-ev = stream("/api/agent/run", {"message": "내 정보 확인해서 휴학 신청서 작성하고 제출해줘. 내용은 간단히."})
+ev = stream("/api/agent/run", {"message": "내 정보 확인해서 휴학 신청서 작성하고 바로 제출해줘. 일반휴학 1학기, 사유는 개인 사정, 보호자 동의 완료. 더 묻지 말고 제출 도구를 호출해."})
 types = [e["type"] for e in ev]
 check("error" not in types, "에러 없이 진행")
 check(any(e["type"] == "step" and e["step_id"] != "" and not e["step_id"].startswith("think") for e in ev), "도구를 1개 이상 호출")
@@ -78,6 +82,9 @@ class Summary(BaseModel):
 
 
 print("3) generate_structured")
+client.__exit__(None, None, None)
+get_client.cache_clear()
+get_openai_client.cache_clear()  # asyncio.run 은 새 루프라 클라이언트도 새로 만든다
 try:
     out = asyncio.run(generate_structured("다음을 분류하고 한 줄 요약해: 식당 대기줄이 길어서 점심을 못 먹었다.", Summary))
     print(f"  > {out}")

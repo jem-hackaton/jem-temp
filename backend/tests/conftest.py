@@ -1,4 +1,4 @@
-"""공용 픽스처: 가짜 Claude 클라이언트, 데모 캐시 격리, SSE 파서."""
+"""공용 픽스처: 가짜 Claude / OpenAI 클라이언트, 데모 캐시 격리, SSE 파서."""
 
 import json
 from types import SimpleNamespace as NS
@@ -12,7 +12,8 @@ from app.config import get_settings
 
 @pytest.fixture(autouse=True)
 def isolated_settings(monkeypatch, tmp_path):
-    """테스트마다 데모 캐시를 임시 폴더로 격리하고 세션을 비운다."""
+    """테스트마다 데모 캐시를 임시 폴더로 격리하고 세션을 비운다. 기본 제공사는 anthropic (fake_openai가 바꿈)."""
+    monkeypatch.setenv("LLM_PROVIDER", "anthropic")
     monkeypatch.setenv("DEMO_MODE", "off")
     monkeypatch.setenv("DEMO_CACHE_DIR", str(tmp_path / "cache"))
     get_settings.cache_clear()
@@ -85,6 +86,63 @@ def fake_claude(monkeypatch):
     def install(*turns):
         fake = FakeClaude(turns)
         monkeypatch.setattr(loop, "get_client", lambda: fake)
+        return fake
+    return install
+
+
+# ---------- OpenAI (Responses API) ----------
+
+def o_text(t: str):
+    return NS(type="message", content=[NS(type="output_text", text=t)],
+              to_dict=lambda **_: {"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": t}]})
+
+
+def o_refusal():
+    return NS(type="message", content=[NS(type="refusal", refusal="거절")], to_dict=lambda **_: {"type": "message"})
+
+
+def o_call(call_id: str, name: str, arguments: dict | str):
+    args = arguments if isinstance(arguments, str) else json.dumps(arguments, ensure_ascii=False)
+    return NS(type="function_call", call_id=call_id, name=name, arguments=args,
+              to_dict=lambda **_: {"type": "function_call", "call_id": call_id, "name": name, "arguments": args})
+
+
+def o_response(*output, status: str = "completed", reason: str | None = None):
+    return NS(status=status, error=None, output=list(output),
+              incomplete_details=NS(reason=reason) if reason else None)
+
+
+class FakeOpenAI:
+    """client.responses.create(stream=True) 만 흉내 내는 가짜 클라이언트."""
+
+    def __init__(self, responses):
+        self.responses_queue = list(responses)
+        self.calls: list[dict] = []
+        self.responses = NS(create=self._create)
+
+    async def _create(self, **kwargs):
+        self.calls.append({**kwargs, "input": list(kwargs["input"])})
+        response = self.responses_queue.pop(0)
+
+        async def events():
+            for o in response.output:
+                if o.type == "message":
+                    for c in o.content:
+                        if c.type == "output_text":
+                            yield NS(type="response.output_text.delta", delta=c.text)
+            done = {"completed": "response.completed", "incomplete": "response.incomplete"}
+            yield NS(type=done.get(response.status, "response.failed"), response=response)
+        return events()
+
+
+@pytest.fixture
+def fake_openai(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "openai")
+    get_settings.cache_clear()
+
+    def install(*responses):
+        fake = FakeOpenAI(responses)
+        monkeypatch.setattr(loop, "get_openai_client", lambda: fake)
         return fake
     return install
 

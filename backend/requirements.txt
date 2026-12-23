@@ -1,5 +1,6 @@
 fastapi[standard]>=0.168
 anthropic>=2.25
+openai>=3.76
 pydantic>=2.14
 pydantic-settings>=2.16
 supabase>=2.34
