@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import papers from "@/art/papers.webp";
 import { Page } from "@/components/page";
 import { SpecForm } from "@/components/spec-form";
 import { useApp } from "@/hooks/use-app";
@@ -11,15 +12,17 @@ export default function SpecPage() {
   const [saved, setSaved] = useState(false);
 
   return (
-    <Page title="내 스펙" lead="한 번만 등록해 두면 모든 공고와 비교할 때 써요.">
+    <Page art={papers} title="내 스펙" lead="한 번만 등록해 두면 모든 공고와 비교할 때 써요.">
       {me && (
-        <SpecForm
-          saved={me.spec}
-          onSave={async (next) => {
-            setSaved(false);
-            if (await saveSpec(next)) setSaved(true);
-          }}
-        />
+        <div className="panel p-5 sm:p-8">
+          <SpecForm
+            saved={me.spec}
+            onSave={async (next) => {
+              setSaved(false);
+              if (await saveSpec(next)) setSaved(true);
+            }}
+          />
+        </div>
       )}
       {saved && (
         <p role="status" className="mt-4 text-sm">
