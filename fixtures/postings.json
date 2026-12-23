@@ -1,0 +1,4932 @@
+{
+ "collected_at": "2026-12-23",
+ "note": "실제 공개 공고를 모은 것. 마감과 조건은 지원 전에 원문에서 확인해야 한다. required/preferred/자소서 문항 등 상세는 원문에서 AI로 추출할 예정.",
+ "count": 210,
+ "postings": [
+  {
+   "id": "bootcamp-404654e3",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "아이펠 (운영: 모두의연구소)",
+   "title": "AI 데이터 인텔리전스 3기",
+   "deadline": "2026-12-23",
+   "deadline_type": "date",
+   "tags": [
+    "데이터 분석"
+   ],
+   "url": "https://boottent.com/camps/aiffel-aidata_20261030025254211",
+   "apply_url": "https://boottent.com/camps/aiffel-aidata_20261030025254211",
+   "details": {
+    "course_period": "2026-12-29~2027-06-23",
+    "cost": "무료 (KDT AI 캠퍼스)",
+    "format": "온·오프라인 혼합, 서울"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-2567fd62",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "KANT (운영: 팀스파르타)",
+   "title": "AI 에이전트 엔지니어 취업 완성 부트캠프 5기",
+   "deadline": "2026-12-23",
+   "deadline_type": "date",
+   "tags": [
+    "AI 에이전트 개발"
+   ],
+   "url": "https://boottent.com/camps/spartaclubkant-aiagent_20261119025137217",
+   "apply_url": "https://boottent.com/camps/spartaclubkant-aiagent_20261119025137217",
+   "details": {
+    "course_period": "2026-12-17~2027-09-29",
+    "cost": "무료 (KDT AI 캠퍼스)",
+    "format": "오프라인 서울"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-5ad25e78",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "알파코",
+   "title": "Algorithm Problem Solving : Part 2",
+   "deadline": "2026-12-23",
+   "deadline_type": "date",
+   "tags": [
+    "알고리즘·코딩테스트"
+   ],
+   "url": "https://boottent.com/camps/alpaco-algorithm2_20250502145657",
+   "apply_url": "https://boottent.com/camps/alpaco-algorithm2_20250502145657",
+   "details": {
+    "course_period": "2026-12-24~2027-01-23",
+    "cost": "49,000원 (KDC)",
+    "format": "온라인"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-ccb462b1",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "KANT (운영: 팀스파르타)",
+   "title": "LLM 엔지니어 2회차",
+   "deadline": "2026-12-23",
+   "deadline_type": "date",
+   "tags": [
+    "자연어처리·LLM"
+   ],
+   "url": "https://boottent.com/camps/spartaclubkant-llmeng_20261022091424284",
+   "apply_url": "https://boottent.com/camps/spartaclubkant-llmeng_20261022091424284",
+   "details": {
+    "course_period": "2026-12-17~2027-09-27",
+    "cost": "무료 (KDT AI 캠퍼스)",
+    "format": "오프라인 서울"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-e7767277",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "고용노동부 x 동국대학교 AI 캠퍼스 (운영: 커넥트밸류)",
+   "title": "LLM·비전 AI 모델 엔지니어 양성과정 DAIVE 3기",
+   "deadline": "2026-12-23",
+   "deadline_type": "date",
+   "tags": [
+    "AI 모델 개발"
+   ],
+   "url": "https://boottent.com/camps/donggukai-ml_20261124083109601",
+   "apply_url": "https://boottent.com/camps/donggukai-ml_20261124083109601",
+   "details": {
+    "course_period": "2026-12-28~2027-05-10",
+    "cost": "무료 (KDT AI 캠퍼스)",
+    "format": "오프라인 서울"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-190f0fa5",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "대한상공회의소 경기인력개발원",
+   "title": "[Microsoft]Cybersecurity School 9기",
+   "deadline": "2026-12-23",
+   "deadline_type": "date",
+   "tags": [
+    "보안 엔지니어링"
+   ],
+   "url": "https://boottent.com/camps/korchamhrd-cybersecurity_20260911061753521",
+   "apply_url": "https://boottent.com/camps/korchamhrd-cybersecurity_20260911061753521",
+   "details": {
+    "course_period": "2026-12-15~2027-07-01",
+    "cost": "50만원 (KDT)",
+    "format": "오프라인 경기"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "job-63d5175d835c",
+   "type": "intern_experience",
+   "type_label": "체험형 인턴",
+   "org": "아우모비오 일렉트로닉스",
+   "title": "[아우모비오 일렉트로닉스] AUMOVIO star Internship_Software Engineer_User Experience",
+   "deadline": "2026-12-23",
+   "deadline_type": "date",
+   "tags": [
+    "IT/개발"
+   ],
+   "url": "https://linkareer.com/activity/371897",
+   "apply_url": "https://jobs.aumovio.com/en/detail-page/job-detail/REF82432A-p-56a1b04dd7c861129174b362eaa9e6c8/aumovio-star-internship-software-engineer-user-experience",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "bootcamp-47165f23",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "KH정보교육원AX 강남",
+   "title": "데이터 분석 모델링 DBA의 첫걸음 SQL 마스터하기",
+   "deadline": "2026-12-23",
+   "deadline_type": "date",
+   "tags": [
+    "백엔드"
+   ],
+   "url": "https://boottent.com/camps/iei-sql_20250723165930",
+   "apply_url": "https://boottent.com/camps/iei-sql_20250723165930",
+   "details": {
+    "course_period": "2026-12-24~2027-01-20",
+    "cost": "20,000원 (KDC)",
+    "format": "온라인"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-1dc5c105",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "알파코",
+   "title": "비전공자를 위한 AI 운동장: AI 기초체력 UP하기!",
+   "deadline": "2026-12-23",
+   "deadline_type": "date",
+   "tags": [
+    "AI 모델 개발"
+   ],
+   "url": "https://boottent.com/camps/alpacokdc-preaiup_20260424162911585",
+   "apply_url": "https://boottent.com/camps/alpacokdc-preaiup_20260424162911585",
+   "details": {
+    "course_period": "2026-12-24~2027-02-23",
+    "cost": "48,400원 (KDC)",
+    "format": "온라인"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-05eb3a2f",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "엠비씨(MBC)아카데미 컴퓨터교육센터 수원점",
+   "title": "심화_AI Roboflow를 활용한 부유물탐지 시스템 구축과정",
+   "deadline": "2026-12-23",
+   "deadline_type": "date",
+   "tags": [
+    "컴퓨터비전"
+   ],
+   "url": "https://boottent.com/camps/mbcsw-advancedroboflow_20261031025257594",
+   "apply_url": "https://boottent.com/camps/mbcsw-advancedroboflow_20261031025257594",
+   "details": {
+    "course_period": "2026-12-30~2027-03-04",
+    "cost": "30만원 (KDT 심화)",
+    "format": "오프라인 경기 (수원)"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-5b0ea1c6",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "라인원격평생교육원",
+   "title": "트랜스포머와 자연어처리를 활용한 챗봇 시스템 구축",
+   "deadline": "2026-12-23",
+   "deadline_type": "date",
+   "tags": [
+    "자연어처리·LLM"
+   ],
+   "url": "https://boottent.com/camps/linekd-nlp_20260424162815586",
+   "apply_url": "https://boottent.com/camps/linekd-nlp_20260424162815586",
+   "details": {
+    "course_period": "2026-12-24~2027-01-22",
+    "cost": "46,000원 (KDC)",
+    "format": "온라인"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-0767326c",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "라인원격평생교육원",
+   "title": "파이썬과 머신러닝을 활용한 반도체 제조 공정 데이터 분석",
+   "deadline": "2026-12-23",
+   "deadline_type": "date",
+   "tags": [
+    "데이터 분석",
+    "공정·수율·패키징"
+   ],
+   "url": "https://boottent.com/camps/linekd-semiconductor_20260914185534369",
+   "apply_url": "https://boottent.com/camps/linekd-semiconductor_20260914185534369",
+   "details": {
+    "course_period": "2026-12-24~2027-01-22",
+    "cost": "34,500원 (KDC)",
+    "format": "온라인"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-aaa51f73",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "라인원격평생교육원",
+   "title": "패킷 트레이서를 활용한 네트워크 관리와 보안 끝장내기",
+   "deadline": "2026-12-23",
+   "deadline_type": "date",
+   "tags": [
+    "시스템·네트워크·DBA"
+   ],
+   "url": "https://boottent.com/camps/linekd-security_20260915175818109",
+   "apply_url": "https://boottent.com/camps/linekd-security_20260915175818109",
+   "details": {
+    "course_period": "2026-12-24~2027-01-22",
+    "cost": "46,000원 (KDC)",
+    "format": "온라인"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-b0bdcfa7",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "고용노동부 x 동국대학교 AI 캠퍼스 (운영: 커넥트밸류)",
+   "title": "피지컬 AI 세미휴머노이드 엔지니어 양성과정 DAPIER 3기",
+   "deadline": "2026-12-23",
+   "deadline_type": "date",
+   "tags": [
+    "온디바이스·엣지 AI",
+    "로보틱스·로봇 SW"
+   ],
+   "url": "https://boottent.com/camps/paaicampus-physicalai_20261120145348281",
+   "apply_url": "https://boottent.com/camps/paaicampus-physicalai_20261120145348281",
+   "details": {
+    "course_period": "2026-12-28~2027-05-10",
+    "cost": "무료 (KDT AI 캠퍼스)",
+    "format": "오프라인 서울"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-eabc955d",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "멀티캠퍼스",
+   "title": "AI 데이터 분석 트랙 3기",
+   "deadline": "2026-12-24",
+   "deadline_type": "date",
+   "tags": [
+    "데이터 분석"
+   ],
+   "url": "https://boottent.com/camps/aim-aida_20261111163817907",
+   "apply_url": "https://boottent.com/camps/aim-aida_20261111163817907",
+   "details": {
+    "course_period": "2026-12-28~2027-06-25",
+    "cost": "무료 (KDT AI 캠퍼스)",
+    "format": "온·오프라인 혼합, 서울"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-42a7e216",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "멀티캠퍼스",
+   "title": "AI 에이전트 엔지니어 트랙 3기",
+   "deadline": "2026-12-24",
+   "deadline_type": "date",
+   "tags": [
+    "AI 에이전트 개발",
+    "핀테크"
+   ],
+   "url": "https://boottent.com/camps/aim-agentengineer_20261111164351435",
+   "apply_url": "https://boottent.com/camps/aim-agentengineer_20261111164351435",
+   "details": {
+    "course_period": "2026-12-28~2027-06-25",
+    "cost": "무료 (KDT AI 캠퍼스)",
+    "format": "온·오프라인 혼합, 서울"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-177e4648",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "코드잇 스프린트 (운영: 코드잇)",
+   "title": "AI 활용 데이터 분석가 부트캠프 21기",
+   "deadline": "2026-12-24",
+   "deadline_type": "date",
+   "tags": [
+    "데이터 분석"
+   ],
+   "url": "https://boottent.com/camps/codeitsprint-da_20261102153146479",
+   "apply_url": "https://boottent.com/camps/codeitsprint-da_20261102153146479",
+   "details": {
+    "course_period": "2026-12-29~2027-07-27",
+    "cost": "60만원 (KDT)",
+    "format": "온라인"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-d75cae19",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "코드잇 스프린트 (운영: 코드잇)",
+   "title": "Spring 백엔드 엔지니어 과정 18기",
+   "deadline": "2026-12-24",
+   "deadline_type": "date",
+   "tags": [
+    "백엔드"
+   ],
+   "url": "https://boottent.com/camps/codeitsprint-java_20261106162947544",
+   "apply_url": "https://boottent.com/camps/codeitsprint-java_20261106162947544",
+   "details": {
+    "course_period": "2026-12-29~2027-07-27",
+    "cost": "60만원 (KDT)",
+    "format": "온라인"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-6506b726",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "메가스터디IT아카데미",
+   "title": "[디지털디자인]피그마를 활용한 반응형 웹디자이너&웹퍼블리셔 양성 3회차",
+   "deadline": "2026-12-24",
+   "deadline_type": "date",
+   "tags": [
+    "웹 퍼블리싱"
+   ],
+   "url": "https://boottent.com/camps/megaitacademy-webdesign_20261208180324586",
+   "apply_url": "https://boottent.com/camps/megaitacademy-webdesign_20261208180324586",
+   "details": {
+    "course_period": "2026-12-11~2027-04-30",
+    "cost": "30만원 (국기)",
+    "format": "오프라인 서울"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "job-03f6995d68f8",
+   "type": "intern_experience",
+   "type_label": "체험형 인턴",
+   "org": "우체국금융개발원",
+   "title": "[우체국금융개발원] 2027년 1차 공개채용",
+   "deadline": "2026-12-24",
+   "deadline_type": "date",
+   "tags": [
+    "DevOps/클라우드/보안"
+   ],
+   "url": "https://linkareer.com/activity/370573",
+   "apply_url": "https://recruit.posid.or.kr/RLISTV.inbus?seq=R27001&idx=1&type=0",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "bootcamp-a4d4dbba",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "코멘토",
+   "title": "구글 AI로 시작하는 실전 프로토타이핑 14기",
+   "deadline": "2026-12-24",
+   "deadline_type": "date",
+   "tags": [
+    "생성형 AI 서비스 개발"
+   ],
+   "url": "https://boottent.com/camps/comento-prototyping_20260824153922592",
+   "apply_url": "https://boottent.com/camps/comento-prototyping_20260824153922592",
+   "details": {
+    "course_period": "2026-12-25~2027-02-01",
+    "cost": "32,670원 (KDC)",
+    "format": "온라인"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-299670ab",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "코드잇 스프린트 (운영: 코드잇)",
+   "title": "딥러닝 모델 기반 AI 엔지니어 과정 18기",
+   "deadline": "2026-12-24",
+   "deadline_type": "date",
+   "tags": [
+    "AI 모델 개발"
+   ],
+   "url": "https://boottent.com/camps/codeitsprint-aiengineer_20261103153826679",
+   "apply_url": "https://boottent.com/camps/codeitsprint-aiengineer_20261103153826679",
+   "details": {
+    "course_period": "2026-12-29~2027-07-26",
+    "cost": "60만원 (KDT)",
+    "format": "온라인"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-d9f6eff2",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "KG에듀원 아이티뱅크",
+   "title": "보안 위협 대응을 위한 클라우드 기반 보안 엔지니어 양성 과정 6기",
+   "deadline": "2026-12-24",
+   "deadline_type": "date",
+   "tags": [
+    "보안 엔지니어링"
+   ],
+   "url": "https://boottent.com/camps/kgitbank-security_20260831165825924",
+   "apply_url": "https://boottent.com/camps/kgitbank-security_20260831165825924",
+   "details": {
+    "course_period": "2026-12-28~2027-06-22",
+    "cost": "40만원 (KDT)",
+    "format": "오프라인 서울"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-1a142e7e",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "코드잇 스프린트 (운영: 코드잇)",
+   "title": "생성형 AI 활용 IT 창업가 8기",
+   "deadline": "2026-12-24",
+   "deadline_type": "date",
+   "tags": [
+    "풀스택"
+   ],
+   "url": "https://boottent.com/camps/codeit-startup_20261102154605761",
+   "apply_url": "https://boottent.com/camps/codeit-startup_20261102154605761",
+   "details": {
+    "course_period": "2026-12-29~2027-07-14",
+    "cost": "60만원 (KDT)",
+    "format": "온라인"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "contest-20c27cc8",
+   "type": "contest",
+   "type_label": "공모전",
+   "org": "한국스마트그리드협회",
+   "title": "제 3회 스마트그리드 아이디어 공모전",
+   "deadline": "2026-12-24",
+   "deadline_type": "date",
+   "tags": [
+    "아이디어/기획"
+   ],
+   "url": "https://linkareer.com/activity/365700",
+   "apply_url": "https://linkareer.com/activity/365700",
+   "details": {
+    "summary": "스마트그리드와 관련된 신기술/신공법, 논문, 연구 결과, 정책 개선 의견 등 자유 주제",
+    "apply_period": "2026-11-16 ~ 2026-12-24",
+    "prize": "200만원; 우수상 4팀 - 상금(50만원) 및 유관기관 명의 상장",
+    "eligibility": "스마트그리드 분야에 관심 있는 학생(접수일 기준 재학중인 학.석.박사)",
+    "team": "최대 3인 (개인 또는 팀)",
+    "deliverables": "전시용 포스터(ppt 형식), 상세 설명서(hwp 형식), 개인정보 수집 및 이용 동의서(hwp 또는 pdf 형식) 이메일 제출",
+    "other_schedule": "내부 1차 심의 2027년 1월 (원문: 27.1), 입선작 전시 및 현장투표 2027년 2월 (원문: 27.2), 시상 및 상장 수여 2027년 2월 예정 (원문: 27.2 예정)"
+   },
+   "source": {
+    "name": "링커리어·위비티 (ysl-bots/Contest-Subscribe-IT, AI 요약)",
+    "url": "https://github.com/ysl-bots/Contest-Subscribe-IT"
+   }
+  },
+  {
+   "id": "bootcamp-340a9204",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "패스트캠퍼스",
+   "title": "직장인을 위한 AI 활용 실무 데이터 분석 코스",
+   "deadline": "2026-12-24",
+   "deadline_type": "date",
+   "tags": [
+    "데이터 분석"
+   ],
+   "url": "https://boottent.com/camps/fastcampus-innercircleda_20261130032841864",
+   "apply_url": "https://boottent.com/camps/fastcampus-innercircleda_20261130032841864",
+   "details": {
+    "course_period": "2026-12-30~2027-04-22",
+    "cost": "30만원 (KDT 심화)",
+    "format": "온라인"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-90f590d3",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "코드잇 스프린트 (운영: 코드잇)",
+   "title": "클라우드 기반 웹개발 엔지니어 과정 19기",
+   "deadline": "2026-12-24",
+   "deadline_type": "date",
+   "tags": [
+    "풀스택"
+   ],
+   "url": "https://boottent.com/camps/codeitsprint-fullstack_20261106163205057",
+   "apply_url": "https://boottent.com/camps/codeitsprint-fullstack_20261106163205057",
+   "details": {
+    "course_period": "2026-12-29~2027-07-28",
+    "cost": "60만원 (KDT)",
+    "format": "온라인"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-f3d82c7e",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "아이티에듀넷",
+   "title": "(디지털컨버전스) 클라우드 융합 풀스택 웹 개발자 과정",
+   "deadline": "2026-12-25",
+   "deadline_type": "date",
+   "tags": [
+    "풀스택"
+   ],
+   "url": "https://boottent.com/camps/itedunet-fullstack_20261030025232326",
+   "apply_url": "https://boottent.com/camps/itedunet-fullstack_20261030025232326",
+   "details": {
+    "course_period": "2026-12-28~2027-06-14",
+    "cost": "40만원 (국기)",
+    "format": "오프라인 경남"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-ce5323f8",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "커널 아카데미 (운영: 패스트캠퍼스)",
+   "title": "AI 마케팅 에이전트",
+   "deadline": "2026-12-25",
+   "deadline_type": "date",
+   "tags": [
+    "AI 에이전트 개발"
+   ],
+   "url": "https://boottent.com/camps/fastcampus-aiagent_20261029093840674",
+   "apply_url": "https://boottent.com/camps/fastcampus-aiagent_20261029093840674",
+   "details": {
+    "course_period": "2026-12-28~2027-05-08",
+    "cost": "30만원 (KDC)",
+    "format": "온·오프라인 혼합, 서울"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-8e5dcdcb",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "하이미디어아카데미 안양점",
+   "title": "AI 바이브코딩 활용 자바(JAVA) 풀스택 개발(React.js & Springboot)",
+   "deadline": "2026-12-25",
+   "deadline_type": "date",
+   "tags": [
+    "풀스택",
+    "프론트엔드",
+    "백엔드"
+   ],
+   "url": "https://boottent.com/camps/ithimediaanyang-javafullstack_20261212063723429",
+   "apply_url": "https://boottent.com/camps/ithimediaanyang-javafullstack_20261212063723429",
+   "details": {
+    "course_period": "2026-12-28~2027-05-31",
+    "cost": "40만원 (국기)",
+    "format": "오프라인 경기 (안양)"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-93b57105",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "동성인재개발교육원",
+   "title": "AI 바이브코딩·웹·영상 콘텐츠 제작",
+   "deadline": "2026-12-25",
+   "deadline_type": "date",
+   "tags": [
+    "프론트엔드",
+    "의료·헬스케어"
+   ],
+   "url": "https://boottent.com/camps/dshrd-ai_20261121205623506",
+   "apply_url": "https://boottent.com/camps/dshrd-ai_20261121205623506",
+   "details": {
+    "course_period": "2026-12-28~2027-04-15",
+    "cost": "40만원 (국기)",
+    "format": "오프라인 부산"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-f4b14c5f",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "메가스터디 AI 캠퍼스",
+   "title": "AI 서비스 개발자 과정-LLM 응용 엔지니어링(기초) 2026 1회차",
+   "deadline": "2026-12-25",
+   "deadline_type": "date",
+   "tags": [
+    "생성형 AI 서비스 개발"
+   ],
+   "url": "https://boottent.com/camps/tjoeunkn-aishiftaiservice_20260721173224385",
+   "apply_url": "https://boottent.com/camps/tjoeunkn-aishiftaiservice_20260721173224385",
+   "details": {
+    "course_period": "2026-12-28~2027-02-04",
+    "cost": "119,630원 (산대특)",
+    "format": "오프라인 서울"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-f00c758d",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "메가스터디IT아카데미 인천",
+   "title": "AI활용 풀스택(프론트엔드,백엔드)부트캠프(자바,파이썬,플러터)",
+   "deadline": "2026-12-25",
+   "deadline_type": "date",
+   "tags": [
+    "풀스택",
+    "프론트엔드",
+    "백엔드"
+   ],
+   "url": "https://boottent.com/camps/bumegaitlab-aifullstack_20261223025244190",
+   "apply_url": "https://boottent.com/camps/bumegaitlab-aifullstack_20261223025244190",
+   "details": {
+    "course_period": "2026-12-28~2027-07-09",
+    "cost": "40만원 (KDT)",
+    "format": "오프라인 인천"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-0e711c51",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "솔데스크",
+   "title": "AWS 부트캠프 57기",
+   "deadline": "2026-12-25",
+   "deadline_type": "date",
+   "tags": [
+    "클라우드"
+   ],
+   "url": "https://boottent.com/camps/soldesk-cloud_20260722102536",
+   "apply_url": "https://boottent.com/camps/soldesk-cloud_20260722102536",
+   "details": {
+    "course_period": "2026-12-28~2027-06",
+    "cost": "40만원 (KDT)",
+    "format": "오프라인 서울"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-fb4798a4",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "경북산업직업전문학교",
+   "title": "Vision을 활용한 공정 자율주행 첨단로봇 개발 전문인력 양성 2기",
+   "deadline": "2026-12-25",
+   "deadline_type": "date",
+   "tags": [
+    "로보틱스·로봇 SW",
+    "온디바이스·엣지 AI"
+   ],
+   "url": "https://boottent.com/camps/kb-visionrobot_20261127021349601",
+   "apply_url": "https://boottent.com/camps/kb-visionrobot_20261127021349601",
+   "details": {
+    "course_period": "2026-12-28~2027-07-15",
+    "cost": "무료 (KDT AI 캠퍼스)",
+    "format": "오프라인 대구"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-a984da0b",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "코리아AI아카데미",
+   "title": "[정보시스템구축(개발·운영)] 정보시스템 보안운영 및 보안사고 분석 C",
+   "deadline": "2026-12-25",
+   "deadline_type": "date",
+   "tags": [
+    "보안 엔지니어링"
+   ],
+   "url": "https://boottent.com/camps/koreaisit-security_20261215140514370",
+   "apply_url": "https://boottent.com/camps/koreaisit-security_20261215140514370",
+   "details": {
+    "course_period": "2026-12-28~2027-06-14",
+    "cost": "40만원 (국기)",
+    "format": "오프라인 서울"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-c8ef0050",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "애드인에듀 IT 아카데미",
+   "title": "대기업 엔지니어와 함께하는 생성형AI 활용 서비스 개발 프로젝트 44일 과정 11기",
+   "deadline": "2026-12-25",
+   "deadline_type": "date",
+   "tags": [
+    "생성형 AI 서비스 개발"
+   ],
+   "url": "https://boottent.com/camps/addinedu-deeplearning_20261221180311662",
+   "apply_url": "https://boottent.com/camps/addinedu-deeplearning_20261221180311662",
+   "details": {
+    "course_period": "2026-12-23~2027-02-25",
+    "cost": "30만원 (KDT 심화)",
+    "format": "오프라인 충남"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-ca06d911",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "하이미디어아카데미 강남점",
+   "title": "생성형 AI를 활용한 자바(JAVA) 풀스택 개발자 (SpringBoot & React.js) 6기",
+   "deadline": "2026-12-25",
+   "deadline_type": "date",
+   "tags": [
+    "풀스택"
+   ],
+   "url": "https://boottent.com/camps/ithimediakangnam-aimodeljava_20260703183509055",
+   "apply_url": "https://boottent.com/camps/ithimediakangnam-aimodeljava_20260703183509055",
+   "details": {
+    "course_period": "2026-12-28~2027-08-19",
+    "cost": "40만원 (KDT)",
+    "format": "오프라인 서울"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-999cffa3",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "글로벌아카데미 (운영: 글로벌직업전문학교)",
+   "title": "심화_AI학습모델(Ollama,Gemma)과 생성형AI을 활용한 문서인식,분류자동화시스템개발",
+   "deadline": "2026-12-25",
+   "deadline_type": "date",
+   "tags": [
+    "생성형 AI 서비스 개발"
+   ],
+   "url": "https://boottent.com/camps/gvti-ollamagemma_20261112025201542",
+   "apply_url": "https://boottent.com/camps/gvti-ollamagemma_20261112025201542",
+   "details": {
+    "course_period": "2026-12-28~2027-02-26",
+    "cost": "30만원 (KDT)",
+    "format": "오프라인 경기"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-1d09d26c",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "휴먼교육센터",
+   "title": "자바(JAVA),스프링(Spring)기반(풀스택)디지털컨버전스 개발자 양성",
+   "deadline": "2026-12-25",
+   "deadline_type": "date",
+   "tags": [
+    "풀스택"
+   ],
+   "url": "https://boottent.com/camps/human-fullstack_20261223025322398",
+   "apply_url": "https://boottent.com/camps/human-fullstack_20261223025322398",
+   "details": {
+    "course_period": "2026-12-28~2027-06-11",
+    "cost": "40만원 (국기)",
+    "format": "오프라인 충남"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "job-bcb14a7933ea",
+   "type": "intern",
+   "type_label": "인턴",
+   "org": "크래프톤",
+   "title": "2027 AI FELLOWSHIP PROGRAM 참가자 모집",
+   "deadline": "2026-12-27",
+   "deadline_type": "date",
+   "tags": [
+    "빅데이터·AI(인공지능)",
+    "서비스기획·PM",
+    "데이터엔지니어",
+    "데이터분석",
+    "AI/ML엔지니어",
+    "AI Fellowship Program"
+   ],
+   "url": "https://jasoseol.com/recruit/107386",
+   "apply_url": "http://aifellowship.krafton.com/",
+   "details": {
+    "divisions": [
+     {
+      "name": "AI Fellowship Program",
+      "is_it": true,
+      "employment": "인턴"
+     }
+    ],
+    "start_date": "2026-12-02"
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-633bbccffe61",
+   "type": "job",
+   "type_label": "신입",
+   "org": "대원강업",
+   "title": "2027년 상반기 대졸 신입사원 채용공고",
+   "deadline": "2026-12-27",
+   "deadline_type": "date",
+   "tags": [
+    "QA",
+    "품질경영"
+   ],
+   "url": "https://jasoseol.com/recruit/107613",
+   "apply_url": "https://recruit.ehyundai.com/recruit-info/announcement/view.nhd?hireId=2026700&regCoCd=HDDWKU",
+   "details": {
+    "divisions": [
+     {
+      "name": "품질경영",
+      "is_it": true,
+      "employment": "신입"
+     }
+    ],
+    "start_date": "2026-12-14"
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "bootcamp-13542239",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "엘리스트랙 (운영: 엘리스)",
+   "title": "AI 비즈니스 에이전트 트랙 8,9,10기",
+   "deadline": "2026-12-27",
+   "deadline_type": "date",
+   "tags": [
+    "데이터 사이언스",
+    "AI 에이전트"
+   ],
+   "url": "https://boottent.com/camps/elice-businessagent_20261211022243606",
+   "apply_url": "https://boottent.com/camps/elice-businessagent_20261211022243606",
+   "details": {
+    "course_period": "2026-12-30~2027-05-14",
+    "cost": "무료 (KDT AI 캠퍼스)",
+    "format": "온·오프라인 혼합, 서울·부산·강원"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-da42fb36",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "윈스테크넷 (운영: 한국전파진흥협회)",
+   "title": "WINS Cloud Security School 3기",
+   "deadline": "2026-12-27",
+   "deadline_type": "date",
+   "tags": [
+    "보안 엔지니어링"
+   ],
+   "url": "https://boottent.com/camps/winstechnet-cloudsecurityschool_20261014120051438",
+   "apply_url": "https://boottent.com/camps/winstechnet-cloudsecurityschool_20261014120051438",
+   "details": {
+    "course_period": "2026-12-28~2027-06-24",
+    "cost": "60만원 (KDT)",
+    "format": "오프라인 부산"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-e8a4457f",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "SK플래닛 T아카데미",
+   "title": "[AI캠퍼스] AI 데이터 과학자 과정 2기",
+   "deadline": "2026-12-27",
+   "deadline_type": "date",
+   "tags": [
+    "AI 모델 개발"
+   ],
+   "url": "https://boottent.com/camps/tacademy-da_20261109111752669",
+   "apply_url": "https://boottent.com/camps/tacademy-da_20261109111752669",
+   "details": {
+    "course_period": "2027-01-11~2027-07-27",
+    "cost": "무료 (KDT AI 캠퍼스)",
+    "format": "오프라인 서울"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "job-4519390a7015",
+   "type": "job",
+   "type_label": "신입",
+   "org": "SK ON",
+   "title": "[SK ON] AI Tech 담당자 채용",
+   "deadline": "2026-12-27",
+   "deadline_type": "date",
+   "tags": [
+    "AI/ML엔지니어"
+   ],
+   "url": "https://linkareer.com/activity/372634",
+   "apply_url": "https://www.skcareers.com/Recruit/Detail/R262756",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-4c5e96e6f8df",
+   "type": "job",
+   "type_label": "신입",
+   "org": "경신",
+   "title": "[경신] 2027년 해외법인 현지채용",
+   "deadline": "2026-12-27",
+   "deadline_type": "date",
+   "tags": [
+    "IT기획/PM/PO"
+   ],
+   "url": "https://linkareer.com/activity/370837",
+   "apply_url": "https://kyungshinhr.recruiter.co.kr/career/jobs/136750",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "bootcamp-f88566e2",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "멀티캠퍼스 (운영: KB국민은행)",
+   "title": "[비대면] KB_IT'sYourLife 8기",
+   "deadline": "2026-12-27",
+   "deadline_type": "date",
+   "tags": [
+    "풀스택"
+   ],
+   "url": "https://boottent.com/camps/multicampus-KBweb_20261120135548125",
+   "apply_url": "https://boottent.com/camps/multicampus-KBweb_20261120135548125",
+   "details": {
+    "course_period": "2026-12-31~2027-06-25",
+    "cost": "50만원 (KDT)",
+    "format": "온·오프라인 혼합, 서울"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "job-c5aafbaf5554",
+   "type": "job",
+   "type_label": "신입",
+   "org": "토스뱅크",
+   "title": "[토스뱅크] Data Engineer (Product)",
+   "deadline": "2026-12-27",
+   "deadline_type": "date",
+   "tags": [
+    "IT/개발"
+   ],
+   "url": "https://linkareer.com/activity/371887",
+   "apply_url": "https://toss.im/career/job-detail?job_id=4740827003&sub_position_id=4740827003",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "bootcamp-b27e4c41",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "그린컴퓨터디자인학원",
+   "title": "기업요구 보안 중심 DevSecOps (개발,보안,운영) 과정",
+   "deadline": "2026-12-27",
+   "deadline_type": "date",
+   "tags": [
+    "보안 엔지니어링"
+   ],
+   "url": "https://boottent.com/camps/greenartdaegu-devsecops_20260903035045883",
+   "apply_url": "https://boottent.com/camps/greenartdaegu-devsecops_20260903035045883",
+   "details": {
+    "course_period": "2026-12-31~2027-07-05",
+    "cost": "40만원 (KDT)",
+    "format": "오프라인 대구"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-9a804fac",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "한국인공지능·소프트웨어산업협회",
+   "title": "메타넷그룹 채용연계형 교육 AI 인프라플랫폼 엔지니어 인턴 모집",
+   "deadline": "2026-12-27",
+   "deadline_type": "date",
+   "tags": [
+    "클라우드"
+   ],
+   "url": "https://boottent.com/camps/kosa-aiinfra_20261202022505719",
+   "apply_url": "https://boottent.com/camps/kosa-aiinfra_20261202022505719",
+   "details": {
+    "course_period": "2027-01-18~2027-04-14",
+    "cost": "무료 (국비)",
+    "format": "오프라인 서울"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-e3553060",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "렛유인에듀",
+   "title": "반도체 공정/설비 데이터분석: 공정 평가 및 최적화 (Feat. Excel)",
+   "deadline": "2026-12-27",
+   "deadline_type": "date",
+   "tags": [
+    "데이터 분석",
+    "공정·수율·패키징"
+   ],
+   "url": "https://boottent.com/camps/letuinedu-scexcel_20251001113129",
+   "apply_url": "https://boottent.com/camps/letuinedu-scexcel_20251001113129",
+   "details": {
+    "course_period": "2026-12-28~2027-01-17",
+    "cost": "39,000원 (KDC)",
+    "format": "온라인"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-fb3633bb",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "KG에듀원 아이티뱅크",
+   "title": "생성형 AI·AI 에이전트 보안 전문가 1기",
+   "deadline": "2026-12-27",
+   "deadline_type": "date",
+   "tags": [
+    "보안 엔지니어링"
+   ],
+   "url": "https://boottent.com/camps/itbank-aisecurity_20261217135657725",
+   "apply_url": "https://boottent.com/camps/itbank-aisecurity_20261217135657725",
+   "details": {
+    "course_period": "2027-01-23~2027-02-21",
+    "cost": "무료",
+    "format": "오프라인 서울"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-1319e847",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "더조은컴퓨터아카데미 종로",
+   "title": "실무 중심 정보보안 & 클라우드 네트워크 전문가 양성과정",
+   "deadline": "2026-12-27",
+   "deadline_type": "date",
+   "tags": [
+    "모의해킹·취약점 진단",
+    "클라우드"
+   ],
+   "url": "https://boottent.com/camps/tjoeunjr-security_20261208112956772",
+   "apply_url": "https://boottent.com/camps/tjoeunjr-security_20261208112956772",
+   "details": {
+    "course_period": "2026-12-30~2027-09-17",
+    "cost": "40만원 (KDT)",
+    "format": "오프라인 서울"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-43450161",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "4세대아카데미",
+   "title": "정보보안 기반 클라우드, 서버 DevOps 인프라 및 네트워크 구성을 통한 실무형 엔지니어 양성",
+   "deadline": "2026-12-27",
+   "deadline_type": "date",
+   "tags": [
+    "보안 엔지니어링",
+    "시스템·네트워크·DBA"
+   ],
+   "url": "https://boottent.com/camps/glcomputer-devops_20261022131819929",
+   "apply_url": "https://boottent.com/camps/glcomputer-devops_20261022131819929",
+   "details": {
+    "course_period": "2026-12-28~2027-06-18",
+    "cost": "40만원 (KDT)",
+    "format": "오프라인 서울"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-cb8d167d",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "멋쟁이사자처럼",
+   "title": "클라우드 엔지니어링 부트캠프 10기",
+   "deadline": "2026-12-27",
+   "deadline_type": "date",
+   "tags": [
+    "클라우드"
+   ],
+   "url": "https://boottent.com/camps/techit-cloud_20261026102001746",
+   "apply_url": "https://boottent.com/camps/techit-cloud_20261026102001746",
+   "details": {
+    "course_period": "2026-12-29~2027-05-28",
+    "cost": "50만원 (KDT)",
+    "format": "온라인"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-1a10d5e1",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "코멘토",
+   "title": "현직 데이터분석팀 리드와 함께하는 AI 기반 데이터 분석 실무",
+   "deadline": "2026-12-27",
+   "deadline_type": "date",
+   "tags": [
+    "데이터 분석"
+   ],
+   "url": "https://boottent.com/camps/comento-dataanalysis_20261127044931878",
+   "apply_url": "https://boottent.com/camps/comento-dataanalysis_20261127044931878",
+   "details": {
+    "course_period": "2026-12-27~2027-01-24",
+    "cost": "30만원",
+    "format": "온라인"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "job-c5126a915048",
+   "type": "intern_conversion",
+   "type_label": "채용연계형 인턴",
+   "org": "고려해운",
+   "title": "2027년 채용연계형 인턴 채용",
+   "deadline": "2026-12-28",
+   "deadline_type": "date",
+   "tags": [
+    "빅데이터·AI(인공지능)",
+    "데이터분석",
+    "DT 전략/기획",
+    "AI 업무개선",
+    "경영관리"
+   ],
+   "url": "https://jasoseol.com/recruit/107591",
+   "apply_url": "https://kmtc.recruiter.co.kr/career/home",
+   "details": {
+    "divisions": [
+     {
+      "name": "DT 전략/기획",
+      "is_it": true,
+      "employment": "채용연계형 인턴"
+     },
+     {
+      "name": "AI 업무개선",
+      "is_it": true,
+      "employment": "채용연계형 인턴"
+     },
+     {
+      "name": "경영관리",
+      "is_it": true,
+      "employment": "채용연계형 인턴"
+     }
+    ],
+    "start_date": "2026-12-09"
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "bootcamp-ca3f518b",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "스파르타클럽 (운영: 팀스파르타)",
+   "title": "AI 기초체력 1: 데이터 핸들링을 위한 Python & SQL 기초",
+   "deadline": "2026-12-28",
+   "deadline_type": "date",
+   "tags": [
+    "데이터 분석"
+   ],
+   "url": "https://boottent.com/camps/spartacodingclubkdc-sql_20260424163058375",
+   "apply_url": "https://boottent.com/camps/spartacodingclubkdc-sql_20260424163058375",
+   "details": {
+    "course_period": "2026-12-29~2027-02-01",
+    "cost": "49,000원 (KDC)",
+    "format": "온라인"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-3b8134b0",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "AI 캠퍼스 (운영: 솔데스크)",
+   "title": "AI 클라우드 캠퍼스 2기",
+   "deadline": "2026-12-28",
+   "deadline_type": "date",
+   "tags": [
+    "클라우드"
+   ],
+   "url": "https://boottent.com/camps/aicampus-cloudmlops_20261002171301668",
+   "apply_url": "https://boottent.com/camps/aicampus-cloudmlops_20261002171301668",
+   "details": {
+    "course_period": "2026-12-29~2027-06-29",
+    "cost": "무료 (KDT AI 캠퍼스)",
+    "format": "오프라인 서울"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-865c0cd3",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "(주)아시아경제",
+   "title": "AI데이터분석 기반 서비스 기획 및 개발 마스터 부트캠프 (국비무료/비전공자 특화)",
+   "deadline": "2026-12-28",
+   "deadline_type": "date",
+   "tags": [
+    "AI",
+    "데이터분석",
+    "서비스기획",
+    "개발"
+   ],
+   "url": "https://linkareer.com/activity/373076",
+   "apply_url": "https://linkareer.com/activity/373076",
+   "details": {
+    "course_period": null,
+    "cost": "무료 (국비)",
+    "format": null
+   },
+   "source": {
+    "name": "링커리어",
+    "url": "https://linkareer.com/list/club"
+   }
+  },
+  {
+   "id": "bootcamp-786ae98e",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "KH정보교육원AX 강남",
+   "title": "Python & Elasticsearch 기반 금융솔루션 개발자 아카데미 4회차",
+   "deadline": "2026-12-28",
+   "deadline_type": "date",
+   "tags": [
+    "데이터 사이언스",
+    "은행·금융"
+   ],
+   "url": "https://boottent.com/camps/khedu-pythonelasticsearch_20261216160629742",
+   "apply_url": "https://boottent.com/camps/khedu-pythonelasticsearch_20261216160629742",
+   "details": {
+    "course_period": "2026-12-29~2027-07-06",
+    "cost": "40만원 (KDT)",
+    "format": "오프라인 서울"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "job-fbb1460ff46e",
+   "type": "job",
+   "type_label": "신입",
+   "org": "한국에너지기술연구원",
+   "title": "[한국에너지기술연구원] 2026년도 제3차 신규직원 채용 공고(기술직/행정직)",
+   "deadline": "2026-12-28",
+   "deadline_type": "date",
+   "tags": [
+    "QA/기술지원"
+   ],
+   "url": "https://linkareer.com/activity/370569",
+   "apply_url": "https://kier.fairy.im/announcement",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-6778f06352e5",
+   "type": "job",
+   "type_label": "신입",
+   "org": "한국에너지기술연구원",
+   "title": "[한국에너지기술연구원] 2026년도 제3차 신규직원 채용(연구직)",
+   "deadline": "2026-12-28",
+   "deadline_type": "date",
+   "tags": [
+    "AI/ML엔지니어"
+   ],
+   "url": "https://linkareer.com/activity/370565",
+   "apply_url": "https://kier.fairy.im/announcement/detail/21",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-b39e478418a9",
+   "type": "job",
+   "type_label": "신입",
+   "org": "한주",
+   "title": "[한주] 2027년도 신규직원 채용",
+   "deadline": "2026-12-28",
+   "deadline_type": "date",
+   "tags": [
+    "시스템/ERP개발"
+   ],
+   "url": "https://linkareer.com/activity/372979",
+   "apply_url": "https://hanjucorp.careerlink.kr/jobs/RC20261215040796",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "bootcamp-9bbea958",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "(주)아시아경제",
+   "title": "데이터분석 및 AI 서비스개발 with 스마트디바이스 SW개발 부트캠프 (국비무료)",
+   "deadline": "2026-12-28",
+   "deadline_type": "date",
+   "tags": [
+    "데이터분석",
+    "AI",
+    "SW개발"
+   ],
+   "url": "https://linkareer.com/activity/373074",
+   "apply_url": "https://linkareer.com/activity/373074",
+   "details": {
+    "course_period": null,
+    "cost": "무료 (국비)",
+    "format": null
+   },
+   "source": {
+    "name": "링커리어",
+    "url": "https://linkareer.com/list/club"
+   }
+  },
+  {
+   "id": "bootcamp-f2140f3c",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "내일도렛유인",
+   "title": "반도체 공정/설비 데이터 분석 전문가 양성과정 10기",
+   "deadline": "2026-12-28",
+   "deadline_type": "date",
+   "tags": [
+    "데이터 분석",
+    "공정·수율·패키징"
+   ],
+   "url": "https://boottent.com/camps/letuin-semiconductordataanalysis_20261205151143245",
+   "apply_url": "https://boottent.com/camps/letuin-semiconductordataanalysis_20261205151143245",
+   "details": {
+    "course_period": "2026-12-31~2027-04-10",
+    "cost": "40만원 (KDT)",
+    "format": "오프라인 서울"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-2002a528",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "유비온 디지털교육센터",
+   "title": "빅데이터를 활용한 디지털 금융 전문가",
+   "deadline": "2026-12-28",
+   "deadline_type": "date",
+   "tags": [
+    "데이터 분석",
+    "은행·금융"
+   ],
+   "url": "https://boottent.com/camps/ubion-financeda_20261213190210227",
+   "apply_url": "https://boottent.com/camps/ubion-financeda_20261213190210227",
+   "details": {
+    "course_period": "2026-12-30~2027-06-14",
+    "cost": "50만원 (KDT)",
+    "format": "오프라인 서울"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-ba1804e0",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "유비온",
+   "title": "빅데이터를 활용한 디지털금융 전문가",
+   "deadline": "2026-12-28",
+   "deadline_type": "date",
+   "tags": [
+    "데이터 분석",
+    "은행·금융"
+   ],
+   "url": "https://boottent.com/camps/ubion-ds_20261110025128428",
+   "apply_url": "https://boottent.com/camps/ubion-ds_20261110025128428",
+   "details": {
+    "course_period": "2026-12-30~2027-06-14",
+    "cost": "50만원 (KDT)",
+    "format": "오프라인 서울"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-f53cd435",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "AI 캠퍼스 (운영: 솔데스크)",
+   "title": "피지컬·로봇AI 캠퍼스 2기",
+   "deadline": "2026-12-28",
+   "deadline_type": "date",
+   "tags": [
+    "온디바이스·엣지 AI",
+    "로보틱스·로봇 SW"
+   ],
+   "url": "https://boottent.com/camps/aicampus-catia_20261002171400670",
+   "apply_url": "https://boottent.com/camps/aicampus-catia_20261002171400670",
+   "details": {
+    "course_period": "2026-12-29~2027-06-29",
+    "cost": "무료 (KDT AI 캠퍼스)",
+    "format": "오프라인 서울"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-0008e23d",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "이젠아카데미 강남",
+   "title": "Power BI 경영정보 데이터 시각화(재무제표 활용)",
+   "deadline": "2026-12-29",
+   "deadline_type": "date",
+   "tags": [
+    "데이터 분석"
+   ],
+   "url": "https://boottent.com/camps/ezenac-powerbi_20250429101112",
+   "apply_url": "https://boottent.com/camps/ezenac-powerbi_20250429101112",
+   "details": {
+    "course_period": "2026-12-30~2027-01-29",
+    "cost": "33,000원 (KDC)",
+    "format": "온라인"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-7c8b4451",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "메가스터디 AI 캠퍼스",
+   "title": "[정보보안] 취약점분석 등 정보보안 전문가 취업캠프",
+   "deadline": "2026-12-29",
+   "deadline_type": "date",
+   "tags": [
+    "모의해킹·취약점 진단"
+   ],
+   "url": "https://boottent.com/camps/tjoeunkn-security_20260903034809801",
+   "apply_url": "https://boottent.com/camps/tjoeunkn-security_20260903034809801",
+   "details": {
+    "course_period": "2026-12-29~2027-07-12",
+    "cost": "40만원 (KDT)",
+    "format": "오프라인 서울"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "job-994b1bdb2bf5",
+   "type": "intern_experience",
+   "type_label": "체험형 인턴",
+   "org": "행정안전부",
+   "title": "[행정안전부] 체험형 인턴(행정,홍보 등) 채용",
+   "deadline": "2026-12-29",
+   "deadline_type": "date",
+   "tags": [
+    "IT/개발",
+    "데이터분석"
+   ],
+   "url": "https://linkareer.com/activity/372274",
+   "apply_url": "https://www.2030db.go.kr/user/youthIntern/selectYouthInternDetail.do?youthId=INTERN_0000000052100",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "bootcamp-919d485d",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "아이티윌",
+   "title": "데이터 분석 부트캠프 60기",
+   "deadline": "2026-12-29",
+   "deadline_type": "date",
+   "tags": [
+    "데이터 분석"
+   ],
+   "url": "https://boottent.com/camps/itwill-ds_20260930094513609",
+   "apply_url": "https://boottent.com/camps/itwill-ds_20260930094513609",
+   "details": {
+    "course_period": "2026-12-30~2027-06-17",
+    "cost": "40만원 (KDT)",
+    "format": "오프라인 서울"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "bootcamp-1838c220",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "윈스펙",
+   "title": "처음부터 제대로 배우는 AI 기초 (feat. 직무별 현업 데이터 분석 실습)",
+   "deadline": "2026-12-29",
+   "deadline_type": "date",
+   "tags": [
+    "데이터 분석"
+   ],
+   "url": "https://boottent.com/camps/winspec-ai_20260824153730185",
+   "apply_url": "https://boottent.com/camps/winspec-ai_20260824153730185",
+   "details": {
+    "course_period": "2026-12-30~2027-01-29",
+    "cost": "43,560원 (KDC)",
+    "format": "온라인"
+   },
+   "source": {
+    "name": "부트텐트",
+    "url": "https://boottent.com/camps"
+   }
+  },
+  {
+   "id": "job-06977c22858a",
+   "type": "intern_experience",
+   "type_label": "체험형 인턴",
+   "org": "네이버클라우드",
+   "title": "[NAVER CLOUD] 실시간 음성 대화 모델 기술 연구 (체험형 인턴)",
+   "deadline": "2026-12-30",
+   "deadline_type": "date",
+   "tags": [
+    "AI/ML엔지니어"
+   ],
+   "url": "https://linkareer.com/activity/372785",
+   "apply_url": "https://recruit.navercloudcorp.com/rcrt/view.do?annoId=30005851&sw=&subJobCdArr=&sysCompanyCdArr=&empTypeCdArr=&entTypeCdArr=&workAreaCdArr=",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-e03affc28739",
+   "type": "intern_experience",
+   "type_label": "체험형 인턴",
+   "org": "네이버클라우드",
+   "title": "[NAVER CLOUD] 음성·언어처리 AI 기술 연구 (체험형 인턴)",
+   "deadline": "2026-12-30",
+   "deadline_type": "date",
+   "tags": [
+    "IT/개발"
+   ],
+   "url": "https://linkareer.com/activity/372919",
+   "apply_url": "https://recruit.navercloudcorp.com/rcrt/view.do?annoId=30005849&sw=&subJobCdArr=&sysCompanyCdArr=&empTypeCdArr=&entTypeCdArr=&workAreaCdArr=",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-4724c8c447fe",
+   "type": "job",
+   "type_label": "신입",
+   "org": "태웅로직스",
+   "title": "[태웅로직스] AX전략팀 신입/경력 채용",
+   "deadline": "2026-12-30",
+   "deadline_type": "date",
+   "tags": [
+    "IT/개발"
+   ],
+   "url": "https://linkareer.com/activity/371538",
+   "apply_url": "https://taewoong.ninehire.site/job_posting/U1uEZOdf",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "bootcamp-54fccf83",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "성균관대학교",
+   "title": "성균관대 국비지원 로봇 및 온디바이스 AI 개발 부트캠프",
+   "deadline": "2026-12-30",
+   "deadline_type": "date",
+   "tags": [
+    "AI",
+    "로봇",
+    "개발"
+   ],
+   "url": "https://linkareer.com/activity/373086",
+   "apply_url": "https://linkareer.com/activity/373086",
+   "details": {
+    "course_period": null,
+    "cost": "국비지원",
+    "format": null
+   },
+   "source": {
+    "name": "링커리어",
+    "url": "https://linkareer.com/list/club"
+   }
+  },
+  {
+   "id": "job-e681ba2c17b9",
+   "type": "intern_experience",
+   "type_label": "체험형 인턴",
+   "org": "주택도시보증공사(HUG)",
+   "title": "2027년 상반기 체험형 청년인턴 채용",
+   "deadline": "2026-12-31",
+   "deadline_type": "date",
+   "tags": [
+    "빅데이터·AI(인공지능)",
+    "AI (부산)"
+   ],
+   "url": "https://jasoseol.com/recruit/107750",
+   "apply_url": "https://khug.kpcice.kr/Include/PackageAppo.html?rRound=7",
+   "details": {
+    "divisions": [
+     {
+      "name": "AI (부산)",
+      "is_it": true,
+      "employment": "체험형 인턴"
+     }
+    ],
+    "start_date": "2026-12-22"
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "club-00da5c2a",
+   "type": "club",
+   "type_label": "동아리",
+   "org": "(주)길포일테크놀로지",
+   "title": "AI 마케터 & 라이브 크리에이터 연합동아리 '컬러링 5기' 대전 운영진 모집",
+   "deadline": "2026-12-31",
+   "deadline_type": "date",
+   "tags": [
+    "AI",
+    "마케팅",
+    "크리에이터"
+   ],
+   "url": "https://linkareer.com/activity/372925",
+   "apply_url": "https://linkareer.com/activity/372925",
+   "details": {},
+   "source": {
+    "name": "링커리어",
+    "url": "https://linkareer.com/list/club"
+   }
+  },
+  {
+   "id": "contest-1e1daf91",
+   "type": "contest",
+   "type_label": "공모전",
+   "org": "커넥츠",
+   "title": "CUBE 2027(CUrieus Biosimulation Exercise) AI 신약 설계 공모전",
+   "deadline": "2026-12-31",
+   "deadline_type": "date",
+   "tags": [
+    "기타IT"
+   ],
+   "url": "https://www.wevity.com/?c=find&s=1&gbn=view&ix=112696",
+   "apply_url": "https://www.wevity.com/?c=find&s=1&gbn=view&ix=112696",
+   "details": {
+    "summary": "AI를 활용한 신약 및 단백질 설계 공모. 챌린지 리그(대학생 이상): 선택성 약물 설계, 교차 반응성 분자 설계, 항체 나노바디 전환, 이중항체 링커 검증. 루키 리그(고등학생 이하): 종양 단백질 결합 약물 후보 선정, 열 내성 단백질 제작, 항원-항체 결합 위치 탐색, 알파벳 모양 단백질 설계.",
+    "apply_period": "2026-12-01 ~ 2026-12-31",
+    "prize": "총 500만원; 챌린지 리그 300만원, 루키 리그 200만원",
+    "eligibility": "개인 또는 팀(최대 3명). 챌린지 리그: 대학생 이상, 루키 리그: 고등학생 이하",
+    "team": "최대 3명",
+    "deliverables": null,
+    "other_schedule": null
+   },
+   "source": {
+    "name": "링커리어·위비티 (ysl-bots/Contest-Subscribe-IT, AI 요약)",
+    "url": "https://github.com/ysl-bots/Contest-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-fbf99c3b0cde",
+   "type": "intern",
+   "type_label": "인턴",
+   "org": "더존비즈온",
+   "title": "[ERP컨설팅] 더존비즈온 ERP(Amaranth 10) 구축 컨설턴트 인턴 채용",
+   "deadline": "2026-12-31",
+   "deadline_type": "date",
+   "tags": [
+    "시스템/ERP개발",
+    "IT기획/PM/PO"
+   ],
+   "url": "https://linkareer.com/activity/373080",
+   "apply_url": "https://recruit.douzone.com/",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-530751bb5cec",
+   "type": "job",
+   "type_label": "신입",
+   "org": "KT나스미디어",
+   "title": "[KT나스미디어] 2026년 12월 kt nasmedia 채용 (채용 시 마감)",
+   "deadline": "2026-12-31",
+   "deadline_type": "date",
+   "tags": [
+    "IT기획/PM/PO"
+   ],
+   "url": "https://linkareer.com/activity/368301",
+   "apply_url": "https://recruit.kt.com/careers/274051",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-f624c5dcdde2",
+   "type": "intern_conversion",
+   "type_label": "채용연계형 인턴",
+   "org": "LX인터내셔널",
+   "title": "[LX인터내셔널] 2026년 신입사원 상시 채용 (인재 Pool)",
+   "deadline": "2026-12-31",
+   "deadline_type": "date",
+   "tags": [
+    "시스템/ERP개발",
+    "DevOps/클라우드/보안",
+    "IT기획/PM/PO"
+   ],
+   "url": "https://linkareer.com/activity/294157",
+   "apply_url": "https://apply.lxcareers.com/app/job/RetrieveJobNoticesDetail.rpi?jobNoticeId=16576",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-5136e41ccdfe",
+   "type": "job",
+   "type_label": "신입",
+   "org": "SK ON",
+   "title": "[SK ON] Knowledge Graph Engineer 채용 (제조 Ontology)",
+   "deadline": "2026-12-31",
+   "deadline_type": "date",
+   "tags": [
+    "AI/ML엔지니어"
+   ],
+   "url": "https://linkareer.com/activity/368342",
+   "apply_url": "https://www.skcareers.com/Recruit/Detail/R262539",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "contest-946dad54",
+   "type": "contest",
+   "type_label": "공모전",
+   "org": "교육부",
+   "title": "[교육부] AI 온이음 DREAM 챌린지 - AI 경진대회",
+   "deadline": "2026-12-31",
+   "deadline_type": "date",
+   "tags": [
+    "AI/데이터"
+   ],
+   "url": "https://linkareer.com/activity/371007",
+   "apply_url": "https://linkareer.com/activity/371007",
+   "details": {
+    "summary": "고등학생이 생활, 학교, 지역, 사회에서 직접 발견한 문제를 주제로 정해 BAZE로 AI 에이전트 또는 AI 웹앱을 제작하는 경진대회입니다.",
+    "apply_period": "2026-11-24 ~ 2026-12-31",
+    "prize": "3,000만 원; 본선 진출 12팀 전원 시상, 대상: 트랙 통합 1팀 500만 원, 최우수상: 트랙별 1팀, 총 2팀 400만 원, 우수상: 트랙별 1팀, 총 2팀 300만 원, 장려상: 트랙별 2팀, 총 4팀 200만 원, 특별상: 총 3팀 100만 원",
+    "eligibility": "AI 온이음 참여 고등학생이며, 팀원 전원이 AI 온이음 참여 학생이어야 함",
+    "team": "개인 또는 5명 이하 팀",
+    "deliverables": "BAZE로 제작한 AI 에이전트(TRACK A) 또는 AI 웹앱(TRACK B) 결과물을 dream-challenge.baze.cloud에서 신청 및 제출",
+    "other_schedule": "서류 심사 2027-01-04 ~ 2027-01-10, 본선 진출팀 발표 2027-01-11, 멘토링·고도화 2027-01-12 ~ 2027-01-31, 본선 발표·시상식 2027-02-04"
+   },
+   "source": {
+    "name": "링커리어·위비티 (ysl-bots/Contest-Subscribe-IT, AI 요약)",
+    "url": "https://github.com/ysl-bots/Contest-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-5562fd60e478",
+   "type": "job",
+   "type_label": "신입",
+   "org": "다인정공",
+   "title": "[다인정공] [신입/경력] 로봇자동화부문 자동화제어 담당자 모집 공고",
+   "deadline": "2026-12-31",
+   "deadline_type": "date",
+   "tags": [
+    "IT/개발"
+   ],
+   "url": "https://linkareer.com/activity/314968",
+   "apply_url": "https://dine09.career.greetinghr.com/ko/o/200750",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-29eac88bc2a8",
+   "type": "job",
+   "type_label": "신입",
+   "org": "안랩",
+   "title": "[안랩] SW개발(Linux)",
+   "deadline": "2026-12-31",
+   "deadline_type": "date",
+   "tags": [
+    "백엔드/서버개발",
+    "DevOps/클라우드/보안"
+   ],
+   "url": "https://linkareer.com/activity/316655",
+   "apply_url": "https://ahnlab.recruiter.co.kr/career/jobs/99891",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-f69b8ee0de23",
+   "type": "job",
+   "type_label": "신입",
+   "org": "안랩",
+   "title": "[안랩] Web 개발",
+   "deadline": "2026-12-31",
+   "deadline_type": "date",
+   "tags": [
+    "백엔드/서버개발"
+   ],
+   "url": "https://linkareer.com/activity/316661",
+   "apply_url": "https://ahnlab.recruiter.co.kr/career/jobs/99903",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-808ad95f23e0",
+   "type": "job",
+   "type_label": "신입",
+   "org": "안랩",
+   "title": "[안랩] [신입/경력] SW개발(Cloud)",
+   "deadline": "2026-12-31",
+   "deadline_type": "date",
+   "tags": [
+    "DevOps/클라우드/보안"
+   ],
+   "url": "https://linkareer.com/activity/350013",
+   "apply_url": "https://ahnlab.recruiter.co.kr/career/jobs/127951",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-58301a89ab55",
+   "type": "job",
+   "type_label": "신입",
+   "org": "안랩",
+   "title": "[안랩] [신입/경력] Web 개발",
+   "deadline": "2026-12-31",
+   "deadline_type": "date",
+   "tags": [
+    "프론트엔드개발",
+    "백엔드/서버개발",
+    "시스템/ERP개발"
+   ],
+   "url": "https://linkareer.com/activity/350008",
+   "apply_url": "https://ahnlab.recruiter.co.kr/career/jobs/99903",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-5567098d8c70",
+   "type": "job",
+   "type_label": "신입",
+   "org": "안랩",
+   "title": "[안랩] 보안 분석",
+   "deadline": "2026-12-31",
+   "deadline_type": "date",
+   "tags": [
+    "DevOps/클라우드/보안"
+   ],
+   "url": "https://linkareer.com/activity/316650",
+   "apply_url": "https://ahnlab.recruiter.co.kr/career/jobs/107408",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-099e6eb3a46e",
+   "type": "intern_conversion",
+   "type_label": "채용연계형 인턴",
+   "org": "웹젠",
+   "title": "[웹젠] AI 마케팅 디자이너(신입/경력)",
+   "deadline": "2026-12-31",
+   "deadline_type": "date",
+   "tags": [
+    "AI/ML엔지니어"
+   ],
+   "url": "https://linkareer.com/activity/332948",
+   "apply_url": "https://webzen.recruiter.co.kr/career/jobs/120816",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-5332f831572f",
+   "type": "intern_conversion",
+   "type_label": "채용연계형 인턴",
+   "org": "웹젠",
+   "title": "[웹젠] [Metin1] 게임기획(신입/경력)",
+   "deadline": "2026-12-31",
+   "deadline_type": "date",
+   "tags": [
+    "게임개발/기획"
+   ],
+   "url": "https://linkareer.com/activity/332971",
+   "apply_url": "https://webzen.recruiter.co.kr/career/jobs/120593",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-fe4e07ecff9a",
+   "type": "job",
+   "type_label": "신입",
+   "org": "웹젠",
+   "title": "[웹젠] 로컬라이제이션(영어) (신입/경력)",
+   "deadline": "2026-12-31",
+   "deadline_type": "date",
+   "tags": [
+    "게임개발/기획"
+   ],
+   "url": "https://linkareer.com/activity/332934",
+   "apply_url": "https://webzen.recruiter.co.kr/career/jobs/120822",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-d35426f8dae8",
+   "type": "job",
+   "type_label": "신입",
+   "org": "웹젠",
+   "title": "[웹젠] 로컬라이제이션(튀르키예어) (신입/경력)",
+   "deadline": "2026-12-31",
+   "deadline_type": "date",
+   "tags": [
+    "게임개발/기획"
+   ],
+   "url": "https://linkareer.com/activity/332938",
+   "apply_url": "https://webzen.recruiter.co.kr/career/jobs/120818",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-75415fabc372",
+   "type": "intern_conversion",
+   "type_label": "채용연계형 인턴",
+   "org": "웹젠레드스타",
+   "title": "[웹젠레드스타] [신규 Project G] 클라이언트 (신입/경력)",
+   "deadline": "2026-12-31",
+   "deadline_type": "date",
+   "tags": [
+    "게임개발/기획"
+   ],
+   "url": "https://linkareer.com/activity/332977",
+   "apply_url": "https://webzen.recruiter.co.kr/career/jobs/120439",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-0d4152cc281c",
+   "type": "intern_conversion",
+   "type_label": "채용연계형 인턴",
+   "org": "웹젠크레빅스",
+   "title": "[웹젠크레빅스] 서버(신입/경력)",
+   "deadline": "2026-12-31",
+   "deadline_type": "date",
+   "tags": [
+    "게임개발/기획"
+   ],
+   "url": "https://linkareer.com/activity/332950",
+   "apply_url": "https://webzen.recruiter.co.kr/career/jobs/120466",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-012b797d8ef5",
+   "type": "intern_experience",
+   "type_label": "체험형 인턴",
+   "org": "주택도시보증공사",
+   "title": "[주택도시보증공사] 2027년 상반기 체험형 청년인턴",
+   "deadline": "2026-12-31",
+   "deadline_type": "date",
+   "tags": [
+    "AI/ML엔지니어"
+   ],
+   "url": "https://linkareer.com/activity/372991",
+   "apply_url": "https://khug.kpcice.kr/Include/PackageAppo.html?rRound=7",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-99a357328dcf",
+   "type": "job",
+   "type_label": "신입",
+   "org": "코텍",
+   "title": "[코텍] FW개발(신입) 담당자 모집",
+   "deadline": "2026-12-31",
+   "deadline_type": "date",
+   "tags": [
+    "시스템/ERP개발",
+    "QA/기술지원"
+   ],
+   "url": "https://linkareer.com/activity/344794",
+   "apply_url": "https://kortek.career.greetinghr.com/ko/o/231988",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "contest-d8eedb94",
+   "type": "contest",
+   "type_label": "공모전",
+   "org": "환경재단",
+   "title": "[환경재단] 함께 쓰는 기후 웹소설 이벤트",
+   "deadline": "2026-12-31",
+   "deadline_type": "date",
+   "tags": [],
+   "url": "https://linkareer.com/activity/371932",
+   "apply_url": "https://linkareer.com/activity/371932",
+   "details": {
+    "summary": null,
+    "apply_period": "2026-12-15 ~ 2026-12-31",
+    "prize": null,
+    "eligibility": null,
+    "team": null,
+    "deliverables": null,
+    "other_schedule": null
+   },
+   "source": {
+    "name": "링커리어·위비티 (ysl-bots/Contest-Subscribe-IT, AI 요약)",
+    "url": "https://github.com/ysl-bots/Contest-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-dbc162702984",
+   "type": "intern",
+   "type_label": "인턴",
+   "org": "이노션",
+   "title": "앱 서비스 기획 (상시채용 인재풀)",
+   "deadline": "2026-12-31",
+   "deadline_type": "date",
+   "tags": [
+    "서비스기획·PM",
+    "IT/개발",
+    "앱 서비스 기획"
+   ],
+   "url": "https://jasoseol.com/recruit/106748",
+   "apply_url": "https://innocean.recruiter.co.kr/career/jobs/122543",
+   "details": {
+    "divisions": [
+     {
+      "name": "앱 서비스 기획",
+      "is_it": true,
+      "employment": "인턴"
+     }
+    ],
+    "start_date": "2026-10-15"
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-344c7e399fb5",
+   "type": "intern",
+   "type_label": "인턴",
+   "org": "이노션",
+   "title": "웹 서비스 기획 (상시채용 인재풀)",
+   "deadline": "2026-12-31",
+   "deadline_type": "date",
+   "tags": [
+    "서비스기획·PM",
+    "웹 서비스 기획"
+   ],
+   "url": "https://jasoseol.com/recruit/106741",
+   "apply_url": "https://innocean.recruiter.co.kr/career/jobs/122494",
+   "details": {
+    "divisions": [
+     {
+      "name": "웹 서비스 기획",
+      "is_it": true,
+      "employment": "인턴"
+     }
+    ],
+    "start_date": "2026-10-15"
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-45d958873aae",
+   "type": "intern",
+   "type_label": "인턴",
+   "org": "이노션",
+   "title": "웹/앱 전략·운영 (상시채용 인재풀)",
+   "deadline": "2026-12-31",
+   "deadline_type": "date",
+   "tags": [
+    "서비스기획·PM",
+    "IT/개발",
+    "웹/앱 전략·운영"
+   ],
+   "url": "https://jasoseol.com/recruit/106743",
+   "apply_url": "https://innocean.recruiter.co.kr/career/jobs/122545",
+   "details": {
+    "divisions": [
+     {
+      "name": "웹/앱 전략·운영",
+      "is_it": true,
+      "employment": "인턴"
+     }
+    ],
+    "start_date": "2026-10-15"
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "contest-c8543eb9",
+   "type": "contest",
+   "type_label": "공모전",
+   "org": "우석대학교 대학일자리본부",
+   "title": "[총상금 140만원!] AI 실무 역량도 쌓고 수상경력도 얻자! 2027년 AI 직무 실무 과제 경진대회",
+   "deadline": "2027-01-01",
+   "deadline_type": "date",
+   "tags": [],
+   "url": "https://linkareer.com/activity/370697",
+   "apply_url": "https://linkareer.com/activity/370697",
+   "details": {
+    "summary": "기업 채용에서 중요해진 AI 활용 능력과 실무 문제 해결 역량을 기르기 위해, 직무별 생성형 AI 활용 교육을 받고 AI를 활용한 실무 보고서를 제출하는 경진대회입니다.",
+    "apply_period": "2026-12-14 ~ 2027-01-01",
+    "prize": "총상금 140만 원; 최우수상 1명 300,000원, 우수상 3명 1인당 200,000원, 장려상 5명 1인당 100,000원",
+    "eligibility": "졸업예정자, 졸업생, 미취업 지역청년(지역무관/34세이하)",
+    "team": "1인 1건 출품 (개인 참가)",
+    "deliverables": "경진대회 제출서 및 최종 보고서 (한글, PPT 등 자유 형식)",
+    "other_schedule": "교육 기간 2027-01-05 ~ 2027-01-08, 과제 제출 2027-01-11 ~ 2027-01-15, 결과물 심사 2027-01-18 ~ 2027-01-22, 시상식 2027-01-26"
+   },
+   "source": {
+    "name": "링커리어·위비티 (ysl-bots/Contest-Subscribe-IT, AI 요약)",
+    "url": "https://github.com/ysl-bots/Contest-Subscribe-IT"
+   }
+  },
+  {
+   "id": "contest-a33821d1",
+   "type": "contest",
+   "type_label": "공모전",
+   "org": "한국기술교육대학교 앵커사업단",
+   "title": "2026 천안시 AI 기본사회를 위한 아이디어 경진대회",
+   "deadline": "2027-01-02",
+   "deadline_type": "date",
+   "tags": [
+    "아이디어/기획"
+   ],
+   "url": "https://linkareer.com/activity/370190",
+   "apply_url": "https://linkareer.com/activity/370190",
+   "details": {
+    "summary": "AI를 활용해 모든 시민이 차별 없이 더 안전하고 편리하며 공정하게 삶을 누릴 수 있도록 하는 아이디어를 공모합니다.",
+    "apply_period": "2026-12-08 ~ 2027-01-02",
+    "prize": "총상금 300만 원 상당; 대상 150만 원 상당, 최우수상 100만 원 상당, 우수상 50만 원 상당, 장려상 소정의 상품",
+    "eligibility": "전국 대학(원)생, 팀원 전원이 참가자격을 충족하고 팀원 전원의 재학증명서를 제출해야 함. 참가비 무료",
+    "team": "2~4인 팀",
+    "deliverables": "참가신청서류(참가신청서, 참가서약서, 개인정보 동의서) PDF, 아이디어 요약서(A4 1쪽 이내)와 기획서(A4 10쪽 이내) PDF, 팀원 전원 재학증명서 PDF (파일당 15MB 이내)",
+    "other_schedule": "서류평가 2027-01-07, 선정 결과 발표 2027-01-11, 인사이트 교육 및 1차 리빙랩 2027-01-16, 2차 리빙랩 2027-01-23, 최종 발표자료 제출 2027-01-30, 본선 및 시상식 2027-02-02"
+   },
+   "source": {
+    "name": "링커리어·위비티 (ysl-bots/Contest-Subscribe-IT, AI 요약)",
+    "url": "https://github.com/ysl-bots/Contest-Subscribe-IT"
+   }
+  },
+  {
+   "id": "contest-86a31415",
+   "type": "contest",
+   "type_label": "공모전",
+   "org": "Zentryx",
+   "title": "ZENprep Global AI Marketing Challenge",
+   "deadline": "2027-01-02",
+   "deadline_type": "date",
+   "tags": [
+    "기획/마케팅"
+   ],
+   "url": "https://linkareer.com/activity/369260",
+   "apply_url": "https://linkareer.com/activity/369260",
+   "details": {
+    "summary": "AI 기반 디지털 SAT 학습 플랫폼 ZENprep의 글로벌 유저 확보를 위한 마케팅 전략 수립 및 AI 숏폼 콘텐츠 제작, 배포를 통한 마케팅 성과 창출 공모.",
+    "apply_period": "2026-12-02 ~ 2027-01-02",
+    "prize": "총 200만원; 1위 (1팀): 1,000,000원, 2위 (1팀): 500,000원, 3위 (1팀): 300,000원, 인기상 (1팀): 200,000원",
+    "eligibility": "전 세계 만 14세부터 26세까지 누구나 (개인 또는 2인 팀 구성). 학교 재학 여부 무관. 영어 숏폼 기획서 및 AI 툴 제작 가능자.",
+    "team": "1~2인",
+    "deliverables": "QR 코드 또는 링크 접수. 1차: PDF 기획서 제출. 2차: AI 숏폼 비디오 2편 제작 및 SNS 게시.",
+    "other_schedule": "1차 예선(기획서 제출) 2027-01-09, 예선 통과 2027-01-16, 2차 본선(영상 제작 및 게시) 2027-01-16 ~ 2027-01-30, 성과 집계 1차 2027-01-23, 성과 집계 2차 2027-01-30, 발표 및 시상 2027-02-01"
+   },
+   "source": {
+    "name": "링커리어·위비티 (ysl-bots/Contest-Subscribe-IT, AI 요약)",
+    "url": "https://github.com/ysl-bots/Contest-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-949848a283a4",
+   "type": "job",
+   "type_label": "신입",
+   "org": "엘티소재",
+   "title": "2027년 상반기 신입/경력 채용",
+   "deadline": "2027-01-03",
+   "deadline_type": "date",
+   "tags": [
+    "데이터분석",
+    "OLED 분석"
+   ],
+   "url": "https://jasoseol.com/recruit/107710",
+   "apply_url": "https://ltml.recruiter.co.kr/career/jobs",
+   "details": {
+    "divisions": [
+     {
+      "name": "OLED 분석",
+      "is_it": true,
+      "employment": "신입"
+     }
+    ],
+    "start_date": "2026-12-21"
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-fc8fa8fcc9fe",
+   "type": "intern_conversion",
+   "type_label": "채용연계형 인턴",
+   "org": "GC녹십자",
+   "title": "2027년 상반기 채용전제형 인턴 및 1Q 경력직 채용",
+   "deadline": "2027-01-03",
+   "deadline_type": "date",
+   "tags": [
+    "서비스기획·PM",
+    "AX Product Manager"
+   ],
+   "url": "https://jasoseol.com/recruit/107684",
+   "apply_url": "https://recruit.gccorp.com/kor/recruit/list",
+   "details": {
+    "divisions": [
+     {
+      "name": "AX Product Manager",
+      "is_it": true,
+      "employment": "채용연계형 인턴"
+     }
+    ],
+    "start_date": "2026-12-17"
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-fd05d7427fc7",
+   "type": "intern_experience",
+   "type_label": "체험형 인턴",
+   "org": "LG전자",
+   "title": "[LG전자] [CHO부문] 체험형(채용비연계형) 대학생 인턴 _ 채용브랜딩 / HR AX",
+   "deadline": "2027-01-03",
+   "deadline_type": "date",
+   "tags": [
+    "프론트엔드개발"
+   ],
+   "url": "https://linkareer.com/activity/371172",
+   "apply_url": "https://careers.lg.com/apply/detail?id=1002500",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-28b43d17de3b",
+   "type": "job",
+   "type_label": "신입",
+   "org": "LT소재",
+   "title": "[LT소재] 2027년 상반기 각 부문별 경력 및 신입사원 채용",
+   "deadline": "2027-01-03",
+   "deadline_type": "date",
+   "tags": [
+    "시스템/ERP개발",
+    "DevOps/클라우드/보안"
+   ],
+   "url": "https://linkareer.com/activity/372982",
+   "apply_url": "https://ltml.recruiter.co.kr/career/jobs/137376",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-808b80372596",
+   "type": "intern_experience",
+   "type_label": "체험형 인턴",
+   "org": "TV CHOSUN",
+   "title": "[TV CHOSUN] 2027 <국제포럼>,<서울푸드페스티벌> 대학생 인턴 모집",
+   "deadline": "2027-01-03",
+   "deadline_type": "date",
+   "tags": [
+    "데이터분석"
+   ],
+   "url": "https://linkareer.com/activity/288973",
+   "apply_url": null,
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-773846a5ca64",
+   "type": "intern_experience",
+   "type_label": "체험형 인턴",
+   "org": "네이버랩스",
+   "title": "[네이버랩스] Frontend Engineer (3D Graphics, 인턴십)",
+   "deadline": "2027-01-03",
+   "deadline_type": "date",
+   "tags": [
+    "프론트엔드개발"
+   ],
+   "url": "https://linkareer.com/activity/372997",
+   "apply_url": "https://recruit.naverlabs.com/rcrt/view.do?annoId=30005818&lang=ko",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "contest-61b8636e",
+   "type": "contest",
+   "type_label": "공모전",
+   "org": "데이콘 주식회사",
+   "title": "[데이콘] 월간 해커톤: HUMAN IN THE LOOP(\\~01/04)",
+   "deadline": "2027-01-04",
+   "deadline_type": "date",
+   "tags": [
+    "SW개발/해커톤"
+   ],
+   "url": "https://linkareer.com/activity/368430",
+   "apply_url": "https://linkareer.com/activity/368430",
+   "details": {
+    "summary": "AI를 활용한 데이커 대회 참가 경험 및 운영 업무 개선 서비스를 기획·설계하고 프로토타입으로 구현",
+    "apply_period": "2026-12-02 ~ 2027-01-04",
+    "prize": "총 100만 원; 대상 1팀 60만원, 최우수상 1팀 30만원, 우수상 10만원",
+    "eligibility": "일반인, 학생 등 누구나 참가 가능",
+    "team": null,
+    "deliverables": "daker.ai 해커톤 웹사이트 온라인 접수",
+    "other_schedule": "1차 기획서 평가 2027-01-04 ~ 2027-01-06, 2차 UX/UI 설계 및 제출 2027-01-06 ~ 2027-01-12, 2차 제출물 평가 2027-01-12 ~ 2027-01-14, 3차 프로토타입 구현 및 제출 2027-01-14 ~ 2027-01-20, 3차 제출물 평가 2027-01-20 ~ 2027-01-22, 최종 발표자료 제출 2027-01-20 ~ 2027-01-23, 오프라인 발표 대상자 안내 2027-01-25, 오프라인 발표 평가 및 최종 심사 2027-01-29"
+   },
+   "source": {
+    "name": "링커리어·위비티 (ysl-bots/Contest-Subscribe-IT, AI 요약)",
+    "url": "https://github.com/ysl-bots/Contest-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-f48e072ac16f",
+   "type": "intern_experience",
+   "type_label": "체험형 인턴",
+   "org": "신한투자증권",
+   "title": "[신한투자증권] 대학생 체험형 인턴사원 공개채용_AI솔루션부",
+   "deadline": "2027-01-04",
+   "deadline_type": "date",
+   "tags": [
+    "QA/기술지원"
+   ],
+   "url": "https://linkareer.com/activity/373003",
+   "apply_url": "https://recruit.shinhaninvest.com/recruit/view.do?annoId=4182487",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-de4827d46286",
+   "type": "intern_conversion",
+   "type_label": "채용연계형 인턴",
+   "org": "카카오뱅크",
+   "title": "[카카오뱅크] 데이터센터 운영 관리자 (채용연계형 인턴)",
+   "deadline": "2027-01-04",
+   "deadline_type": "date",
+   "tags": [
+    "IT/개발"
+   ],
+   "url": "https://linkareer.com/activity/372552",
+   "apply_url": "https://kakaobank.recruiter.co.kr/app/jobnotice/view?systemKindCode=MRS2&jobnoticeSn=275700&entrySn=1",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-28e8157c3b96",
+   "type": "intern_conversion",
+   "type_label": "채용연계형 인턴",
+   "org": "카카오뱅크",
+   "title": "데이터센터팀 정규직 전환형 인턴",
+   "deadline": "2027-01-04",
+   "deadline_type": "date",
+   "tags": [
+    "시스템프로그래머",
+    "네트워크·보안·운영",
+    "데이터센터 운영 관리자"
+   ],
+   "url": "https://jasoseol.com/recruit/107723",
+   "apply_url": "https://recruit.kakaobank.com/jobs/275700",
+   "details": {
+    "divisions": [
+     {
+      "name": "데이터센터 운영 관리자",
+      "is_it": true,
+      "employment": "채용연계형 인턴"
+     }
+    ],
+    "start_date": "2026-12-21"
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-7273c2620559",
+   "type": "job",
+   "type_label": "신입",
+   "org": "LG유플러스",
+   "title": "[LG유플러스] [정보보안센터] 무선망 보안 엔지니어 신입(석/박사)/경력 채용",
+   "deadline": "2027-01-06",
+   "deadline_type": "date",
+   "tags": [
+    "DevOps/클라우드/보안"
+   ],
+   "url": "https://linkareer.com/activity/372432",
+   "apply_url": "https://careers.lg.com/apply/detail?id=1002050",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-d4077530e4e6",
+   "type": "job",
+   "type_label": "신입",
+   "org": "한국남동발전",
+   "title": "[한국남동발전] 2027년 신입사원 채용 공고",
+   "deadline": "2027-01-06",
+   "deadline_type": "date",
+   "tags": [
+    "IT/개발"
+   ],
+   "url": "https://linkareer.com/activity/373068",
+   "apply_url": "https://koenergy.saramin.co.kr/service/koenergy/index.asp",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-5d1097a23df4",
+   "type": "job",
+   "type_label": "신입",
+   "org": "동화세상에듀코",
+   "title": "[서울/청주]신설동역 3번출구 근처 온라인 마케팅/SNS/디지털 마케터 모집",
+   "deadline": "2027-01-07",
+   "deadline_type": "date",
+   "tags": [
+    "IT/개발"
+   ],
+   "url": "https://linkareer.com/activity/317807",
+   "apply_url": null,
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "contest-b65ab27e",
+   "type": "contest",
+   "type_label": "공모전",
+   "org": "과학기술정보통신부",
+   "title": "「AI Co-Scientist Challenge Korea 2027」 대회",
+   "deadline": "2027-01-07",
+   "deadline_type": "date",
+   "tags": [
+    "AI/데이터"
+   ],
+   "url": "https://linkareer.com/activity/370965",
+   "apply_url": "https://linkareer.com/activity/370965",
+   "details": {
+    "summary": "AI를 활용해 과학기술 연구 문제를 해결하는 Track1(지정주제: 기반바이오, 반도체, 산업공학, 소재, 수학, 신약 등 6대 분야)과, 과학기술 연구개발을 위한 도메인 특화 AI Agent를 개발하는 Track2(자유주제)로 구성된 대회입니다.",
+    "apply_period": "2026-12-11 ~ 2027-01-07",
+    "prize": "1400만원",
+    "eligibility": "국내·외 누구나 개인 또는 팀으로 참가할 수 있으며, 팀 대표(개인 참가자 포함)는 국내 기관 소속 한국 국적자 또는 기관 소속이 아닌 경우 한국 국적자여야 합니다. 「국가연구개발혁신법」에 따라 참여 제한이 종료되지 않은 자는 신청할 수 없고, 트랙 팀 대표는 신진연구자 박사학위 취득 년 이내 또는 이공계 학·석·박사로 참여가 제한됩니다.",
+    "team": "대표 포함 최대 인원(원문에 인원 수 누락), 접수 마감 후 팀원 추가 및 변경 불가",
+    "deliverables": null,
+    "other_schedule": null
+   },
+   "source": {
+    "name": "링커리어·위비티 (ysl-bots/Contest-Subscribe-IT, AI 요약)",
+    "url": "https://github.com/ysl-bots/Contest-Subscribe-IT"
+   }
+  },
+  {
+   "id": "contest-0b79b71a",
+   "type": "contest",
+   "type_label": "공모전",
+   "org": "(주)케이미디어진흥원 / 한국미디어창업뉴스",
+   "title": "제1회 서울국제AI광고영상제 (SIADAFF)",
+   "deadline": "2027-01-07",
+   "deadline_type": "date",
+   "tags": [
+    "디자인/영상"
+   ],
+   "url": "https://www.wevity.com/?c=find&s=1&gbn=view&ix=112508",
+   "apply_url": "https://www.wevity.com/?c=find&s=1&gbn=view&ix=112508",
+   "details": {
+    "summary": "HIDDEN KOREA - 알리고 싶은 한국의 모습을 AI 영상 콘텐츠(광고영상, 숏폼드라마, 단편영화, 단편애니메이션)로 표현하는 공모.",
+    "apply_period": "2026-10-10 ~ 2027-01-07",
+    "prize": "1,000만원 이하; 대상 1명 100만원, 최우수상 3명 각 20만원 (총 60만원), 장려상 상장, 특별상 상장",
+    "eligibility": "개인(청년부: 2003~2011년생, 성인부: 2002년 이전 출생), 단체(기업: 2026년 3월 이전 사업자등록증 보유)",
+    "team": null,
+    "deliverables": "유튜브 공개 영상 URL 제출 (MP4, 1GB 이내 권장), YouTube 제목에 [SIADAFF] 표기",
+    "other_schedule": "시상식 및 해커 세미나 2027-01-08"
+   },
+   "source": {
+    "name": "링커리어·위비티 (ysl-bots/Contest-Subscribe-IT, AI 요약)",
+    "url": "https://github.com/ysl-bots/Contest-Subscribe-IT"
+   }
+  },
+  {
+   "id": "contest-0d7c8c6f",
+   "type": "contest",
+   "type_label": "공모전",
+   "org": "(주)딥엑스",
+   "title": "DEEPX NPU Physical AI Challenge 2027 (Make it Real)",
+   "deadline": "2027-01-08",
+   "deadline_type": "date",
+   "tags": [],
+   "url": "https://linkareer.com/activity/372187",
+   "apply_url": "https://linkareer.com/activity/372187",
+   "details": {
+    "summary": null,
+    "apply_period": "2026-12-28 ~ 2027-01-08",
+    "prize": null,
+    "eligibility": null,
+    "team": null,
+    "deliverables": null,
+    "other_schedule": null
+   },
+   "source": {
+    "name": "링커리어·위비티 (ysl-bots/Contest-Subscribe-IT, AI 요약)",
+    "url": "https://github.com/ysl-bots/Contest-Subscribe-IT"
+   }
+  },
+  {
+   "id": "contest-6f27ca0d",
+   "type": "contest",
+   "type_label": "공모전",
+   "org": "Superb AI × BDAI",
+   "title": "2027 제 2회 Superb AI X BDAI Vision AI 해커톤",
+   "deadline": "2027-01-10",
+   "deadline_type": "date",
+   "tags": [
+    "SW개발/해커"
+   ],
+   "url": "https://linkareer.com/activity/365130",
+   "apply_url": "https://linkareer.com/activity/365130",
+   "details": {
+    "summary": "Superb AI 플랫폼을 활용한 실제 산업 문제(제조, 산업안전·물류, 모빌리티) 해결 및 Vision AI 서비스·DEMO 제작",
+    "apply_period": "2026-11-16 ~ 2027-01-10",
+    "prize": "총 100만 원; 대상 50만 원, 최우수상 30만 원, 우수상 20만 원",
+    "eligibility": "데이터·AI에 관심 있는 대학(원)생 및 취업 준비생 (졸업생 및 BDAI 비회원 참여 가능, 현직자 등 일반인 참여 불가)",
+    "team": "1~4인",
+    "deliverables": "최종 산출물(서비스 구현·데모) 온라인 제출 및 오프라인 발표",
+    "other_schedule": "1차 온라인 온보딩 2026-12-14, 최종 팀 확정 2027-01-13, 과제 공개·2차 온라인 온보딩 2027-01-18, 중간 피드백 2027-02-03 ~ 2027-02-04, 최종 산출물 제출 마감 2027-02-14, 최종 발표 진출팀 발표 2027-02-20, 오프라인 최종 발표·시상식 2027-02-27"
+   },
+   "source": {
+    "name": "링커리어·위비티 (ysl-bots/Contest-Subscribe-IT, AI 요약)",
+    "url": "https://github.com/ysl-bots/Contest-Subscribe-IT"
+   }
+  },
+  {
+   "id": "contest-eebaf1aa",
+   "type": "contest",
+   "type_label": "공모전",
+   "org": "에임무비",
+   "title": "제 1회 에임무비 AI 영화 공모전",
+   "deadline": "2027-01-10",
+   "deadline_type": "date",
+   "tags": [],
+   "url": "https://linkareer.com/activity/371727",
+   "apply_url": "https://linkareer.com/activity/371727",
+   "details": {
+    "summary": null,
+    "apply_period": "2026-12-16 ~ 2027-01-10",
+    "prize": null,
+    "eligibility": null,
+    "team": null,
+    "deliverables": null,
+    "other_schedule": null
+   },
+   "source": {
+    "name": "링커리어·위비티 (ysl-bots/Contest-Subscribe-IT, AI 요약)",
+    "url": "https://github.com/ysl-bots/Contest-Subscribe-IT"
+   }
+  },
+  {
+   "id": "club-c07d720c",
+   "type": "club",
+   "type_label": "동아리",
+   "org": "ATTENTION",
+   "title": "AI 마케팅 동아리 ATTENTION 3기 추가모집",
+   "deadline": "2027-01-11",
+   "deadline_type": "date",
+   "tags": [
+    "AI",
+    "마케팅"
+   ],
+   "url": "https://linkareer.com/activity/372990",
+   "apply_url": "https://linkareer.com/activity/372990",
+   "details": {},
+   "source": {
+    "name": "링커리어",
+    "url": "https://linkareer.com/list/club"
+   }
+  },
+  {
+   "id": "contest-3b528944",
+   "type": "contest",
+   "type_label": "공모전",
+   "org": "주식회사 어크로스",
+   "title": "[총상금 1,000만원] GenRank.com 개발·영상 공모전 2027",
+   "deadline": "2027-01-11",
+   "deadline_type": "date",
+   "tags": [],
+   "url": "https://linkareer.com/activity/371996",
+   "apply_url": "https://linkareer.com/activity/371996",
+   "details": {
+    "summary": null,
+    "apply_period": "2026-12-21 ~ 2027-01-11",
+    "prize": null,
+    "eligibility": null,
+    "team": null,
+    "deliverables": null,
+    "other_schedule": null
+   },
+   "source": {
+    "name": "링커리어·위비티 (ysl-bots/Contest-Subscribe-IT, AI 요약)",
+    "url": "https://github.com/ysl-bots/Contest-Subscribe-IT"
+   }
+  },
+  {
+   "id": "bootcamp-449d4240",
+   "type": "bootcamp",
+   "type_label": "부트캠프",
+   "org": "KT클라우드",
+   "title": "KT클라우드부트캠프 AWS 쿠버네티스 인프라 취업과정 (100% 실시간 온라인)",
+   "deadline": "2027-01-12",
+   "deadline_type": "date",
+   "tags": [
+    "클라우드",
+    "AWS",
+    "쿠버네티스",
+    "인프라"
+   ],
+   "url": "https://linkareer.com/activity/373084",
+   "apply_url": "https://linkareer.com/activity/373084",
+   "details": {
+    "course_period": null,
+    "cost": null,
+    "format": null
+   },
+   "source": {
+    "name": "링커리어",
+    "url": "https://linkareer.com/list/club"
+   }
+  },
+  {
+   "id": "job-419a2fd1515d",
+   "type": "job",
+   "type_label": "신입",
+   "org": "한화생명",
+   "title": "2027 신입 특별채용",
+   "deadline": "2027-01-13",
+   "deadline_type": "date",
+   "tags": [
+    "데이터분석",
+    "경영지원"
+   ],
+   "url": "https://jasoseol.com/recruit/107636",
+   "apply_url": "https://www.hanwhain.com/portal/apply/recruit/detail?rtSeq=20281",
+   "details": {
+    "divisions": [
+     {
+      "name": "경영지원",
+      "is_it": true,
+      "employment": "신입"
+     }
+    ],
+    "start_date": "2026-12-14"
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-dcf50b1cd315",
+   "type": "intern_experience",
+   "type_label": "체험형 인턴",
+   "org": "위메이드",
+   "title": "[위메이드엑스알] 시스템 기획 (체험형 인턴)",
+   "deadline": "2027-01-13",
+   "deadline_type": "date",
+   "tags": [
+    "게임개발/기획"
+   ],
+   "url": "https://linkareer.com/activity/371117",
+   "apply_url": "https://recruit.wemade.com/job_posting/Q5vQuaSA",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-cbf0c748a533",
+   "type": "intern_experience",
+   "type_label": "체험형 인턴",
+   "org": "위메이드",
+   "title": "[위메이드엑스알] 컨텐츠 기획 (체험형 인턴)",
+   "deadline": "2027-01-13",
+   "deadline_type": "date",
+   "tags": [
+    "게임개발/기획"
+   ],
+   "url": "https://linkareer.com/activity/371118",
+   "apply_url": "https://recruit.wemade.com/job_posting/p5M7Xnbh",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-134bb95ce802",
+   "type": "intern_experience",
+   "type_label": "체험형 인턴",
+   "org": "위메이드",
+   "title": "[위메이드엑스알] AI 엔지니어 (체험형 인턴)",
+   "deadline": "2027-01-14",
+   "deadline_type": "date",
+   "tags": [
+    "AI/ML엔지니어"
+   ],
+   "url": "https://linkareer.com/activity/371220",
+   "apply_url": "https://recruit.wemade.com/job_posting/mTHScAG8",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "contest-f295ec90",
+   "type": "contest",
+   "type_label": "공모전",
+   "org": "강원국제개발협력센터",
+   "title": "2026-2027년 강원국제개발협력센터 SDGs 사진 공모전「물의 증언」",
+   "deadline": "2027-01-17",
+   "deadline_type": "date",
+   "tags": [],
+   "url": "https://linkareer.com/activity/371896",
+   "apply_url": "https://linkareer.com/activity/371896",
+   "details": {
+    "summary": null,
+    "apply_period": "2026-12-28 ~ 2027-01-17",
+    "prize": null,
+    "eligibility": null,
+    "team": null,
+    "deliverables": null,
+    "other_schedule": null
+   },
+   "source": {
+    "name": "링커리어·위비티 (ysl-bots/Contest-Subscribe-IT, AI 요약)",
+    "url": "https://github.com/ysl-bots/Contest-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-678e7d08f9b3",
+   "type": "job",
+   "type_label": "신입",
+   "org": "포항산업과학연구원",
+   "title": "[포항산업과학연구원] 2026년 하반기 수시 RIST 행정직 채용",
+   "deadline": "2027-01-18",
+   "deadline_type": "date",
+   "tags": [
+    "AI/ML엔지니어"
+   ],
+   "url": "https://linkareer.com/activity/371124",
+   "apply_url": "https://recruit.posco.com/h22a01-front/H22A1001.html?id=758005",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-729a132c3aea",
+   "type": "job",
+   "type_label": "신입",
+   "org": "NHN Enterprise",
+   "title": "IDC 운영자 (판교)",
+   "deadline": "2027-01-22",
+   "deadline_type": "date",
+   "tags": [
+    "네트워크·보안·운영",
+    "IDC 운영자 (판교)"
+   ],
+   "url": "https://jasoseol.com/recruit/106716",
+   "apply_url": "https://careers.nhn.com/recruits/4442959527668758638",
+   "details": {
+    "divisions": [
+     {
+      "name": "IDC 운영자 (판교)",
+      "is_it": true,
+      "employment": "신입"
+     }
+    ],
+    "start_date": "2026-11-24"
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "contest-73c18fee",
+   "type": "contest",
+   "type_label": "공모전",
+   "org": "키움증권",
+   "title": "[키움증권] 제 1회 AI 트레이딩 에이전트 해커톤 참가자 모집",
+   "deadline": "2027-01-22",
+   "deadline_type": "date",
+   "tags": [],
+   "url": "https://linkareer.com/activity/371394",
+   "apply_url": "https://linkareer.com/activity/371394",
+   "details": {
+    "summary": null,
+    "apply_period": "2026-12-17 ~ 2027-01-22",
+    "prize": null,
+    "eligibility": null,
+    "team": null,
+    "deliverables": null,
+    "other_schedule": null
+   },
+   "source": {
+    "name": "링커리어·위비티 (ysl-bots/Contest-Subscribe-IT, AI 요약)",
+    "url": "https://github.com/ysl-bots/Contest-Subscribe-IT"
+   }
+  },
+  {
+   "id": "contest-9307ee50",
+   "type": "contest",
+   "type_label": "공모전",
+   "org": "한국정보기술진흥원",
+   "title": "한국인공지능올림피아드 (KOAI) 2027",
+   "deadline": "2027-01-24",
+   "deadline_type": "date",
+   "tags": [
+    "AI/데이터"
+   ],
+   "url": "https://linkareer.com/activity/369701",
+   "apply_url": "https://linkareer.com/activity/369701",
+   "details": {
+    "summary": "중·고등학생을 대상으로 인공지능 지식과 역량을 겨루는 필기 시험 및 코딩테스트 기반의 올림피아드입니다. 고등부 상위 입상자는 APOAI·IOAI 국가대표 선발전에 진출할 수 있습니다.",
+    "apply_period": "2026-12-14 ~ 2027-01-24",
+    "prize": "고등부 대상 1명, 고등부 금상 상위 2%, 고등부 은상 상위 5%, 고등부 동상 상위 15%, 고등부 장려상 상위 40%, 고등부 상위 15명 내외 국가대표 선발전 진출 및 KOAI 2028 1차 서류 심사 면제, 중등부 대상 1명 (KOAI 2028·2029 1차 서류 심사 면제), 중등부 금상 상위 2% (KOAI 2028·2029 1차 서류 심사 면제), 중등부 은상 상위 5%, 중등부 동상 상위 15%, 중등부 장려상 상위 40%",
+    "eligibility": "대한민국 국적 보유자. 고등부는 2027년 7월 1일 기준 만 20세 이하(2006년 7월 2일 이후 출생)이며 재학 또는 비재학 조건을 충족해야 함. 중등부는 2027년 기준 중학교 재학생 또는 이에 준하는 청소년(2012~2014년생)이며 고등학교에 진학한 경우 참가 불가. 국제대회 참가를 원하는 학생은 고등부로 지원해야 함.",
+    "team": null,
+    "deliverables": "고등부: 원서 접수 페이지에서 학교생활기록부, 자기소개서 3문항, AI 활동 포트폴리오 업로드 후 전형료 결제. 중등부: 원서 접수 페이지에서 정보 입력 후 전형료 결제.",
+    "other_schedule": "고등부 1단계 결과 발표 2027-01-12, 고등부 2단계 필기 시험 및 코딩테스트 2027-01-30, 고등부 2단계 결과 발표 2027-02-02, 중등부 필기 시험 및 코딩테스트 2027-01-30, 중등부 결과 발표 2027-02-02, APOAI 국가대표 선발전 면접 및 코딩테스트 2027-02-20, APOAI 국가대표 결과 발표 2027-02-26, IOAI 국가대표 선발전 면접 및 코딩테스트 3월 중, 서울 (정확한 날짜 미정), IOAI 국가대표 결과 발표 4월 초, 서울 (정확한 날짜 미정), APOAI 2027 본대회 참가 (러시아) 2027-04-26 ~ 2027-04-30, IOAI 2027 본대회 참가 (싱가포르) 2027-07-04 ~ 2027-07-10"
+   },
+   "source": {
+    "name": "링커리어·위비티 (ysl-bots/Contest-Subscribe-IT, AI 요약)",
+    "url": "https://github.com/ysl-bots/Contest-Subscribe-IT"
+   }
+  },
+  {
+   "id": "contest-da3e369f",
+   "type": "contest",
+   "type_label": "공모전",
+   "org": "첫선 by 실속플러스",
+   "title": "첫선 — 제1회 AI 창작·메이커 등단전",
+   "deadline": "2027-01-31",
+   "deadline_type": "date",
+   "tags": [],
+   "url": "https://linkareer.com/activity/371144",
+   "apply_url": "https://linkareer.com/activity/371144",
+   "details": {
+    "summary": null,
+    "apply_period": "2026-12-14 ~ 2027-01-31",
+    "prize": null,
+    "eligibility": null,
+    "team": null,
+    "deliverables": null,
+    "other_schedule": null
+   },
+   "source": {
+    "name": "링커리어·위비티 (ysl-bots/Contest-Subscribe-IT, AI 요약)",
+    "url": "https://github.com/ysl-bots/Contest-Subscribe-IT"
+   }
+  },
+  {
+   "id": "contest-5e3ef70f",
+   "type": "contest",
+   "type_label": "공모전",
+   "org": "한국AI융합사회복지평생교육협회",
+   "title": "한국AI융합사회복지평생교육협회 자원봉사자(경기북부) 모집",
+   "deadline": "2027-01-31",
+   "deadline_type": "date",
+   "tags": [],
+   "url": "https://www.wevity.com/?c=find&s=1&gbn=view&ix=112929",
+   "apply_url": "https://www.wevity.com/?c=find&s=1&gbn=view&ix=112929",
+   "details": {
+    "summary": null,
+    "apply_period": "2026-12-16 ~ 2027-01-31",
+    "prize": null,
+    "eligibility": null,
+    "team": null,
+    "deliverables": null,
+    "other_schedule": null
+   },
+   "source": {
+    "name": "링커리어·위비티 (ysl-bots/Contest-Subscribe-IT, AI 요약)",
+    "url": "https://github.com/ysl-bots/Contest-Subscribe-IT"
+   }
+  },
+  {
+   "id": "contest-88e2271e",
+   "type": "contest",
+   "type_label": "공모전",
+   "org": "컴투스",
+   "title": "제3회 컴투스 글로벌 게임개발 공모전 '컴:온'",
+   "deadline": "2027-02-25",
+   "deadline_type": "date",
+   "tags": [],
+   "url": "https://linkareer.com/activity/372077",
+   "apply_url": "https://linkareer.com/activity/372077",
+   "details": {
+    "summary": null,
+    "apply_period": "2026-12-18 ~ 2027-02-25",
+    "prize": null,
+    "eligibility": null,
+    "team": null,
+    "deliverables": null,
+    "other_schedule": null
+   },
+   "source": {
+    "name": "링커리어·위비티 (ysl-bots/Contest-Subscribe-IT, AI 요약)",
+    "url": "https://github.com/ysl-bots/Contest-Subscribe-IT"
+   }
+  },
+  {
+   "id": "club-7fd9dc27",
+   "type": "club",
+   "type_label": "동아리",
+   "org": "INSIGHT",
+   "title": "데이터분석 연합 학술동아리 INSIGHT(인사이트) 신입 부원 모집",
+   "deadline": "2027-03-21",
+   "deadline_type": "date",
+   "tags": [
+    "데이터분석"
+   ],
+   "url": "https://linkareer.com/activity/372855",
+   "apply_url": "https://linkareer.com/activity/372855",
+   "details": {},
+   "source": {
+    "name": "링커리어",
+    "url": "https://linkareer.com/list/club"
+   }
+  },
+  {
+   "id": "club-f3aa732f",
+   "type": "club",
+   "type_label": "동아리",
+   "org": "PromptIQ",
+   "title": "[PromptIQ] 생성형 AI 프롬프팅 동아리",
+   "deadline": "2027-03-23",
+   "deadline_type": "date",
+   "tags": [
+    "AI",
+    "프롬프팅"
+   ],
+   "url": "https://linkareer.com/activity/372975",
+   "apply_url": "https://linkareer.com/activity/372975",
+   "details": {},
+   "source": {
+    "name": "링커리어",
+    "url": "https://linkareer.com/list/club"
+   }
+  },
+  {
+   "id": "job-f57ca9a901a3",
+   "type": "job",
+   "type_label": "신입",
+   "org": "유비벨록스",
+   "title": "[유비벨록스] 2023년 하반기 각 분야별 신입 및 경력 채용",
+   "deadline": "2032-11-26",
+   "deadline_type": "date",
+   "tags": [
+    "프론트엔드개발",
+    "백엔드/서버개발",
+    "iOS/Android앱개발",
+    "시스템/ERP개발",
+    "DevOps/클라우드/보안",
+    "IT기획/PM/PO"
+   ],
+   "url": "https://linkareer.com/activity/159298",
+   "apply_url": "https://www.jobkorea.co.kr/Recruit/GI_Read/43344783?Oem_Code=C1&PageGbn=ST",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-761cb31b9cbb",
+   "type": "job",
+   "type_label": "신입",
+   "org": "엔피씨",
+   "title": "[엔피씨] 연구소 웹서버 시스템 개발 및 AI (인공지능) 연구 개발자 채용",
+   "deadline": "2032-12-24",
+   "deadline_type": "date",
+   "tags": [
+    "프론트엔드개발",
+    "백엔드/서버개발",
+    "iOS/Android앱개발",
+    "시스템/ERP개발",
+    "DevOps/클라우드/보안",
+    "IT기획/PM/PO"
+   ],
+   "url": "https://linkareer.com/activity/162709",
+   "apply_url": "https://www.saramin.co.kr/zf_user/jobs/relay/view?isMypage=no&rec_idx=47082808&recommend_ids=eJxNj7EVxDAIQ6e5HsmAoL5Bsv8W51xebBcUHwkQLrAy%2FCrgo6%2FLHAN1tfHGFNtdr5pTTdo2t0VzYj5mN0u8alDC6LXKRd9q1jBnL7OYneuurGZxHYIhcM%2Fag0zj2Kgo006ljiOzVB3jWJWztc0xdCC8wB2y",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-dbd3209e0d24",
+   "type": "job",
+   "type_label": "신입",
+   "org": "ASML",
+   "title": "[ASML] Brion PWC FAE (Field Applicaiton Engineer)",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "IT/개발"
+   ],
+   "url": "https://linkareer.com/activity/372301",
+   "apply_url": "https://asml.wd3.myworkdayjobs.com/ASMLEXT1/job/Icheon-Korea/Brion-SK-hynix-PWC-FAE_J-00360582",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-7450d5cf95e3",
+   "type": "intern_experience",
+   "type_label": "체험형 인턴",
+   "org": "카카오모빌리티",
+   "title": "[Assistant] DeepAI팀 인턴십 프로그램",
+   "deadline": null,
+   "deadline_type": "rolling",
+   "tags": [
+    "AI/ML엔지니어"
+   ],
+   "url": "https://linkareer.com/activity/367061",
+   "apply_url": "https://kakaomobility.career.greetinghr.com/ko/o/246227",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-346e978c61f7",
+   "type": "job",
+   "type_label": "신입",
+   "org": "CJ올리브영",
+   "title": "[CJ올리브영] 데이터 사업 담당자",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "데이터분석"
+   ],
+   "url": "https://linkareer.com/activity/361693",
+   "apply_url": "https://career.oliveyoung.com/ko/o/211316",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-29e341a324c3",
+   "type": "job",
+   "type_label": "신입",
+   "org": "IPECS",
+   "title": "[IPECS] - Backend Developer",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "백엔드/서버개발"
+   ],
+   "url": "https://linkareer.com/activity/370344",
+   "apply_url": "https://jobs.ericsson.com/careers/job/563121777587700",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-b424c0fb9a0a",
+   "type": "job",
+   "type_label": "신입",
+   "org": "JYP엔터테인먼트",
+   "title": "[JYP엔터테인먼트] [Blue Garage] AI Artist / AI Product Engineer",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "프론트엔드개발",
+    "백엔드/서버개발",
+    "AI/ML엔지니어"
+   ],
+   "url": "https://linkareer.com/activity/370003",
+   "apply_url": "https://recruit-apply.jype.com/ko/o/247724",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-a052c1b1f500",
+   "type": "intern",
+   "type_label": "인턴",
+   "org": "LG경영개발원",
+   "title": "[LG경영개발원] AI Engineer Internship - Agentic AI (Backend)",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "백엔드/서버개발",
+    "AI/ML엔지니어"
+   ],
+   "url": "https://linkareer.com/activity/357809",
+   "apply_url": "https://www.lgresearch.ai/careers/view?seq=340",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-13083ab73d8a",
+   "type": "intern",
+   "type_label": "인턴",
+   "org": "LG경영개발원",
+   "title": "[LG경영개발원] Large Language Model Research Scientist Internship",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "데이터분석",
+    "AI/ML엔지니어"
+   ],
+   "url": "https://linkareer.com/activity/366651",
+   "apply_url": "https://www.lgresearch.ai/careers/view?seq=329",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-c7a4295fcbb9",
+   "type": "intern",
+   "type_label": "인턴",
+   "org": "LG경영개발원",
+   "title": "[LG경영개발원] NLP Research Engineer Internship",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "AI/ML엔지니어"
+   ],
+   "url": "https://linkareer.com/activity/367973",
+   "apply_url": "https://www.lgresearch.ai/careers/view?seq=143",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-cd84f0d32a43",
+   "type": "job",
+   "type_label": "신입",
+   "org": "LG경영개발원",
+   "title": "[LG경영개발원] Research Scientist - Industrial Optimization",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "데이터분석"
+   ],
+   "url": "https://linkareer.com/activity/366397",
+   "apply_url": "https://www.lgresearch.ai/careers/view?seq=334",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-044baf8011b7",
+   "type": "job",
+   "type_label": "신입",
+   "org": "LG경영개발원",
+   "title": "[LG경영개발원] Research Scientist - Ontology & Knowledge Graph",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "데이터분석",
+    "AI/ML엔지니어"
+   ],
+   "url": "https://linkareer.com/activity/366390",
+   "apply_url": "https://www.lgresearch.ai/careers/view?seq=331",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-b7bfbc2349b4",
+   "type": "job",
+   "type_label": "신입",
+   "org": "LG경영개발원",
+   "title": "[LG경영개발원] Research Scientist - Vision Inspection",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "시스템/ERP개발",
+    "데이터분석",
+    "AI/ML엔지니어"
+   ],
+   "url": "https://linkareer.com/activity/366395",
+   "apply_url": "https://www.lgresearch.ai/careers/view?seq=336",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-27a02bc3f190",
+   "type": "job",
+   "type_label": "신입",
+   "org": "NHN",
+   "title": "[NHN Enterprise] IDC 운영자 (판교)",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "DevOps/클라우드/보안"
+   ],
+   "url": "https://linkareer.com/activity/356827",
+   "apply_url": "https://careers.nhn.com/recruits/4442959527668758638",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-6ba2ec3c89e4",
+   "type": "job",
+   "type_label": "신입",
+   "org": "NHN",
+   "title": "[NHN Enterprise] IDC 운영자(인재풀)",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "DevOps/클라우드/보안"
+   ],
+   "url": "https://linkareer.com/activity/372518",
+   "apply_url": "https://careers.nhn.com/recruits/4188035412535447997",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-2243120c6d6f",
+   "type": "job",
+   "type_label": "신입",
+   "org": "NHN",
+   "title": "[NHN Enterprise] 서비스 모니터링 관제 및 조치(인재풀)",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "DevOps/클라우드/보안"
+   ],
+   "url": "https://linkareer.com/activity/366543",
+   "apply_url": "https://careers.nhn.com/recruits/4188040849792836347",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-726fc9eb7c82",
+   "type": "job",
+   "type_label": "신입",
+   "org": "NIT서비스",
+   "title": "[NIT서비스] NAVER 사내보안시스템 운영",
+   "deadline": null,
+   "deadline_type": "rolling",
+   "tags": [
+    "DevOps/클라우드/보안"
+   ],
+   "url": "https://linkareer.com/activity/368494",
+   "apply_url": "https://recruit.nits-corp.com/nits/job/detail/security?annoId=20015053&classId=&jobId=&entTypeCd=&searchTxt=",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-67fb5e418f2e",
+   "type": "job",
+   "type_label": "신입",
+   "org": "NIT서비스",
+   "title": "[NIT서비스] NAVER 서비스 보안진단",
+   "deadline": null,
+   "deadline_type": "rolling",
+   "tags": [
+    "DevOps/클라우드/보안"
+   ],
+   "url": "https://linkareer.com/activity/368701",
+   "apply_url": "https://recruit.nits-corp.com/nits/job/detail/security?annoId=20014973&classId=&jobId=&entTypeCd=&searchTxt=",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-8ec1435e21e6",
+   "type": "job",
+   "type_label": "신입",
+   "org": "NIT서비스",
+   "title": "[NIT서비스] NAVER/CLOUD 보안관제",
+   "deadline": null,
+   "deadline_type": "rolling",
+   "tags": [
+    "DevOps/클라우드/보안"
+   ],
+   "url": "https://linkareer.com/activity/364178",
+   "apply_url": "https://recruit.nits-corp.com/nits/job/detail/security?annoId=20014474&classId=&jobId=&entTypeCd=&searchTxt=",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-8a784fadd96f",
+   "type": "job",
+   "type_label": "신입",
+   "org": "NIT서비스",
+   "title": "[NIT서비스] NAVER/CLOUD 보안관제",
+   "deadline": null,
+   "deadline_type": "rolling",
+   "tags": [
+    "DevOps/클라우드/보안"
+   ],
+   "url": "https://linkareer.com/activity/370177",
+   "apply_url": "https://recruit.nits-corp.com/nits/job/detail/security?annoId=20014474&classId=&jobId=&entTypeCd=&searchTxt=",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-64d09626592c",
+   "type": "job",
+   "type_label": "신입",
+   "org": "NIT서비스",
+   "title": "[NIT서비스] Naver IDC Network Engineer",
+   "deadline": null,
+   "deadline_type": "rolling",
+   "tags": [
+    "IT/개발"
+   ],
+   "url": "https://linkareer.com/activity/364618",
+   "apply_url": "https://recruit.nits-corp.com/nits/job/detail/network?annoId=20014854&classId=&jobId=&entTypeCd=&searchTxt=",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-5d4e601659e9",
+   "type": "job",
+   "type_label": "신입",
+   "org": "가비아",
+   "title": "[가비아] 2026년 경력직 수시채용",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "IT/개발"
+   ],
+   "url": "https://linkareer.com/activity/354276",
+   "apply_url": "https://careers.gabia.com/",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-0aff48ef9b21",
+   "type": "job",
+   "type_label": "신입",
+   "org": "그린웹서비스",
+   "title": "[그린웹서비스] 네이버 검색서비스 운영",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "데이터분석",
+    "AI/ML엔지니어"
+   ],
+   "url": "https://linkareer.com/activity/356843",
+   "apply_url": "https://recruit.gwebscorp.com/gwebs/job/detail/portal?annoId=20013574&classId=&jobId=&entTypeCd=&searchTxt=",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-65393a2c8c90",
+   "type": "intern_experience",
+   "type_label": "체험형 인턴",
+   "org": "네오위즈",
+   "title": "[네오위즈] [ASTRA9 Studio] 라이프 시뮬레이션 신작 프로젝트 스토리 세계관 설정 기획자 (인턴)",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "게임개발/기획"
+   ],
+   "url": "https://linkareer.com/activity/366619",
+   "apply_url": "https://www.neowiz.com/kr/career/browse-job/efa959f0-b02d-4dac-ac26-48d7bccb1af2",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-e3e19624c00a",
+   "type": "intern_experience",
+   "type_label": "체험형 인턴",
+   "org": "넥슨",
+   "title": "[넥슨] [AI본부] 웹 프론트엔드 엔지니어 (인턴)",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "프론트엔드개발",
+    "AI/ML엔지니어"
+   ],
+   "url": "https://linkareer.com/activity/358421",
+   "apply_url": "https://careers.nexon.com/recruit/10460?query=%EB%A1%A0%ED%8A%B8%EC%97%94%EB%93%9C+%EC%97%94%EC%A7%80%EB%8B%88%EC%96%B4+%28%EC%9D%B8%ED%84%B4%29&corpCodes=NX",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-38f1473cc04b",
+   "type": "intern_conversion",
+   "type_label": "채용연계형 인턴",
+   "org": "넥슨코리아",
+   "title": "[넥슨코리아] [AI본부] 웹 프론트엔드 엔지니어 (인턴)",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "프론트엔드개발"
+   ],
+   "url": "https://linkareer.com/activity/358498",
+   "apply_url": "https://careers.nexon.com/recruit/10460",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-070423adda0f",
+   "type": "intern_experience",
+   "type_label": "체험형 인턴",
+   "org": "다쏘시스템코리아",
+   "title": "[다쏘시스템코리아] R&D Customer Success Intern (2-Month)",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "QA/기술지원"
+   ],
+   "url": "https://linkareer.com/activity/361846",
+   "apply_url": "https://www.3ds.com/careers/jobs/r-d-customer-success-intern-2-month-550373",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-47bc28eee66a",
+   "type": "intern_experience",
+   "type_label": "체험형 인턴",
+   "org": "도루코",
+   "title": "[도루코] (상시) AI 개발 및 PoC 엔지니어 인턴사원(6개월) 상시채용",
+   "deadline": null,
+   "deadline_type": "rolling",
+   "tags": [
+    "AI/ML엔지니어"
+   ],
+   "url": "https://linkareer.com/activity/363578",
+   "apply_url": "https://dorco.recruiter.co.kr/career/jobs/134097",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-df6cfedd5152",
+   "type": "intern_conversion",
+   "type_label": "채용연계형 인턴",
+   "org": "도루코",
+   "title": "[도루코] (상시) AI 업무혁신 채용연계형 인턴/경력사원 채용",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "AI/ML엔지니어"
+   ],
+   "url": "https://linkareer.com/activity/354031",
+   "apply_url": "https://dorco.recruiter.co.kr/career/jobs/129929",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-8a340b5df5ef",
+   "type": "job",
+   "type_label": "신입",
+   "org": "디케이테크인",
+   "title": "[디케이테크인] 카카오뱅크 상암 데이터센터 운영 채용",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "IT/개발"
+   ],
+   "url": "https://linkareer.com/activity/370056",
+   "apply_url": "https://dktechin.career.greetinghr.com/ko/o/247834",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-34a1d6501cd1",
+   "type": "intern_conversion",
+   "type_label": "채용연계형 인턴",
+   "org": "KW Companies (KW International)",
+   "title": "[미국] LA 근교 직원수 1,500명의 물류 대기업 본사 IT팀 업무지원 모집",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "IT/개발"
+   ],
+   "url": "https://linkareer.com/activity/365548",
+   "apply_url": null,
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-3fb2957d68dc",
+   "type": "intern_conversion",
+   "type_label": "채용연계형 인턴",
+   "org": "SM America,LLC",
+   "title": "[미국] 산업용 자재 및 MRO 전문기업 IT 채용",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "IT/개발"
+   ],
+   "url": "https://linkareer.com/activity/353898",
+   "apply_url": null,
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-f485ca71b9a0",
+   "type": "intern_conversion",
+   "type_label": "채용연계형 인턴",
+   "org": "Very J",
+   "title": "[미국] 여성 의류 전문 패션 회사  IT 포지션 채용",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "IT/개발"
+   ],
+   "url": "https://linkareer.com/activity/370790",
+   "apply_url": null,
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-36748c2185f7",
+   "type": "intern_conversion",
+   "type_label": "채용연계형 인턴",
+   "org": "Samkee America,",
+   "title": "[미국] 현대자동차/기아/현대트랜시스 핵심 1차 협력업체(자동차 부품기업) IT / 보전팀 / 기계팀 / 회계&재무팀 / 사업개발팀 / 인사팀 모집",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "IT/개발"
+   ],
+   "url": "https://linkareer.com/activity/359593",
+   "apply_url": null,
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-6b2b1867a9d0",
+   "type": "intern_experience",
+   "type_label": "체험형 인턴",
+   "org": "KW International",
+   "title": "[미국인턴/캘리포니아][현지물류대기업] KW International | IT 부문 채용",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "IT/개발"
+   ],
+   "url": "https://linkareer.com/activity/365155",
+   "apply_url": "https://forms.gle/JDniMmJnRN39ESU56",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-4f94b016dd14",
+   "type": "job",
+   "type_label": "신입",
+   "org": "발렉스서비스",
+   "title": "[발렉스서비스] [이천/분당/청주 IT Infra팀]직무별 채용(NW유지보수/OA유지보수/ EP센터) 모집",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "IT/개발"
+   ],
+   "url": "https://linkareer.com/activity/367254",
+   "apply_url": "https://vs.career.greetinghr.com/ko/o/165076",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-b5c9a214a22b",
+   "type": "job",
+   "type_label": "신입",
+   "org": "삼보모터스",
+   "title": "[삼보모터스] 26년 하반기 영업부문 상시채용",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "시스템/ERP개발",
+    "IT기획/PM/PO"
+   ],
+   "url": "https://linkareer.com/activity/361533",
+   "apply_url": "https://sambomotors.recruiter.co.kr/career/jobs/132857",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-002494499444",
+   "type": "job",
+   "type_label": "신입",
+   "org": "삼양라운드스퀘어",
+   "title": "[삼양라운드스퀘어] Popow - AI Agent Builder",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "AI/ML엔지니어"
+   ],
+   "url": "https://linkareer.com/activity/366829",
+   "apply_url": "https://samyangroundsquare.ninehire.site/job_posting/BTr6sMIr",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-83be0bb30ece",
+   "type": "job",
+   "type_label": "신입",
+   "org": "삼양라운드스퀘어",
+   "title": "[삼양라운드스퀘어] Popow - AI Analytics Builder",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "AI/ML엔지니어"
+   ],
+   "url": "https://linkareer.com/activity/366825",
+   "apply_url": "https://samyangroundsquare.ninehire.site/job_posting/XJcDPKrK",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-d13083ddfb51",
+   "type": "intern_experience",
+   "type_label": "체험형 인턴",
+   "org": "삼일회계법인",
+   "title": "[삼일회계법인] AI 연구소: 풀스택 엔지니어 인턴 채용",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "프론트엔드개발",
+    "백엔드/서버개발"
+   ],
+   "url": "https://linkareer.com/activity/361519",
+   "apply_url": "https://www.pwc.com/kr/ko/career/experienced/r261030-1.html",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-0e982f8acffe",
+   "type": "job",
+   "type_label": "신입",
+   "org": "앰코테크놀로지코리아",
+   "title": "[앰코테크놀로지코리아] [신입] 고객만족팀 업무 자동화 모집 (인천 송도)",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "시스템/ERP개발"
+   ],
+   "url": "https://linkareer.com/activity/363829",
+   "apply_url": "https://amkor.recruiter.co.kr/career/jobs/134042",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-07cf9a576c79",
+   "type": "job",
+   "type_label": "신입",
+   "org": "유비벨록스",
+   "title": "[유비벨록스] 개발자 채용",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "IT/개발"
+   ],
+   "url": "https://linkareer.com/activity/371597",
+   "apply_url": "https://ubivelox.saramin.co.kr/apply_site/recruit/view",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-1721b8ff2e89",
+   "type": "job",
+   "type_label": "신입",
+   "org": "유한킴벌리",
+   "title": "[유한킴벌리] 2026년 신입 및 경력사원 채용",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "IT/개발"
+   ],
+   "url": "https://linkareer.com/activity/353942",
+   "apply_url": "https://recruit.incruit.com/yuhankimberly/",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-12607564a4cb",
+   "type": "job",
+   "type_label": "신입",
+   "org": "다음",
+   "title": "[주식회사 다음] 다음 카페·티스토리 서비스 개발자",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "백엔드/서버개발"
+   ],
+   "url": "https://linkareer.com/activity/372047",
+   "apply_url": "https://career.daumcorp.com/job_posting/jErITmQH",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-9ab295e7cb28",
+   "type": "intern",
+   "type_label": "인턴",
+   "org": "카카오",
+   "title": "[카카오] Foundation Model Research Engineer_인턴",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "시스템/ERP개발",
+    "AI/ML엔지니어"
+   ],
+   "url": "https://linkareer.com/activity/367446",
+   "apply_url": "https://careers.kakao.com/jobs/P-14593",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-6f903e3504cc",
+   "type": "job",
+   "type_label": "신입",
+   "org": "카카오",
+   "title": "[카카오] LLM Research Engineer (Post-training) (신입/경력)",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "데이터분석",
+    "AI/ML엔지니어"
+   ],
+   "url": "https://linkareer.com/activity/354843",
+   "apply_url": "https://careers.kakao.com/jobs/P-14558?skillSet=&part=TECHNOLOGY&company=KAKAO&keyword=&employeeType=&page=1",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-7a21cb198c4b",
+   "type": "job",
+   "type_label": "신입",
+   "org": "카카오",
+   "title": "[카카오] LLM Research Engineer (Pre-training) (신입/경력)",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "데이터분석",
+    "AI/ML엔지니어"
+   ],
+   "url": "https://linkareer.com/activity/354844",
+   "apply_url": "https://careers.kakao.com/jobs/P-14559?skillSet=&part=TECHNOLOGY&company=KAKAO&keyword=&employeeType=&page=1",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-f89ef2b4964c",
+   "type": "intern",
+   "type_label": "인턴",
+   "org": "카카오",
+   "title": "[카카오] Multimodal LLM Application Research Engineer_인턴",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "시스템/ERP개발",
+    "AI/ML엔지니어"
+   ],
+   "url": "https://linkareer.com/activity/367450",
+   "apply_url": "https://careers.kakao.com/jobs/P-14595",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-7ff2b1a5754f",
+   "type": "intern_conversion",
+   "type_label": "채용연계형 인턴",
+   "org": "카카오뱅크",
+   "title": "[카카오뱅크] 금융거래정보제공 업무 담당자 (채용연계형 인턴)",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "데이터분석"
+   ],
+   "url": "https://linkareer.com/activity/358453",
+   "apply_url": "https://recruit.kakaobank.com/jobs/269299",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-6a701670b1a8",
+   "type": "intern",
+   "type_label": "인턴",
+   "org": "카카오스타일",
+   "title": "[카카오스타일] [인턴] 데이터 품질 운영(DQ)",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "데이터분석"
+   ],
+   "url": "https://linkareer.com/activity/363687",
+   "apply_url": "https://career.kakaostyle.com/job_posting/MlNg7vhD",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-2dd65cd7cf31",
+   "type": "intern_experience",
+   "type_label": "체험형 인턴",
+   "org": "카카오스타일",
+   "title": "[카카오스타일] 검색 품질 운영 인턴(DQ)",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "데이터분석",
+    "IT기획/PM/PO"
+   ],
+   "url": "https://linkareer.com/activity/355055",
+   "apply_url": "https://career.kakaostyle.com/job_posting/GHp916pw",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-ed09b4e1bfd0",
+   "type": "job",
+   "type_label": "신입",
+   "org": "카카오엔터프라이즈",
+   "title": "[카카오엔터프라이즈] [서비스개발실] 클라우드 품질 엔지니어 (신입·경력 2년 미만) 영입",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "DevOps/클라우드/보안"
+   ],
+   "url": "https://linkareer.com/activity/361409",
+   "apply_url": "https://careers.kakaoenterprise.com/ko/o/242494",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-f29293263ccc",
+   "type": "job",
+   "type_label": "신입",
+   "org": "카카오엔터프라이즈",
+   "title": "[카카오엔터프라이즈] [인프라실] Database Engineer 영입",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "IT/개발"
+   ],
+   "url": "https://linkareer.com/activity/361425",
+   "apply_url": "https://careers.kakaoenterprise.com/ko/o/242480",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-545a0ec3191c",
+   "type": "job",
+   "type_label": "신입",
+   "org": "커넥트웨이브",
+   "title": "[커넥트웨이브] [메이크샵] 프라이빗 클라우드 엔지니어 (신입)",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "시스템/ERP개발",
+    "DevOps/클라우드/보안"
+   ],
+   "url": "https://linkareer.com/activity/362172",
+   "apply_url": "https://connectwave.ninehire.site/job_posting/Rz6NGHVN",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-ca1865475f5c",
+   "type": "job",
+   "type_label": "신입",
+   "org": "컴투스",
+   "title": "[컴투스] 서머너즈워 차기 RPG 개발PM (신입/3년 이하)",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "IT기획/PM/PO",
+    "게임개발/기획"
+   ],
+   "url": "https://linkareer.com/activity/367702",
+   "apply_url": "https://career.com2us.com/ko/o/245508",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-fdaa012c94d7",
+   "type": "job",
+   "type_label": "신입",
+   "org": "컴투스",
+   "title": "[컴투스] 캐릭터 채팅 시스템 기획자 (신입/경력)",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "게임개발/기획"
+   ],
+   "url": "https://linkareer.com/activity/365154",
+   "apply_url": "https://career.com2us.com/ko/o/243853",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-11c3ea0a8d04",
+   "type": "job",
+   "type_label": "신입",
+   "org": "컴투스",
+   "title": "[컴투스] 캐릭터 채팅 컨텐츠 기획자 (신입/경력)",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "게임개발/기획"
+   ],
+   "url": "https://linkareer.com/activity/365167",
+   "apply_url": "https://career.com2us.com/ko/o/243854",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-16a9a86402e5",
+   "type": "intern_experience",
+   "type_label": "체험형 인턴",
+   "org": "크래프톤",
+   "title": "[크래프톤] [AI Research Div.] Research Scientist - World Action Models (경력무관 / 인턴)",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "AI/ML엔지니어"
+   ],
+   "url": "https://linkareer.com/activity/359878",
+   "apply_url": "https://job-boards.greenhouse.io/krafton/jobs/8908460002",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-bb337d92879e",
+   "type": "job",
+   "type_label": "신입",
+   "org": "비바리퍼블리카",
+   "title": "[토스] Data Scientist (Ads Marketplace)",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "데이터분석"
+   ],
+   "url": "https://linkareer.com/activity/372162",
+   "apply_url": "https://toss.im/career/job-detail?job_id=8237516003",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-fc6614983c0a",
+   "type": "job",
+   "type_label": "신입",
+   "org": "토스뱅크",
+   "title": "[토스뱅크] Data Analytics Engineer",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "IT/개발"
+   ],
+   "url": "https://linkareer.com/activity/370437",
+   "apply_url": "https://toss.im/career/job-detail?job_id=6067282003&sub_position_id=6067282003",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-4a19d4c8cc1e",
+   "type": "job",
+   "type_label": "신입",
+   "org": "토스뱅크",
+   "title": "[토스뱅크] Data Product Manager (AI)",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "IT/개발"
+   ],
+   "url": "https://linkareer.com/activity/370120",
+   "apply_url": "https://toss.im/career/job-detail?job_id=6675539003&sub_position_id=6675539003",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-d2192f70d7d2",
+   "type": "job",
+   "type_label": "신입",
+   "org": "펄어비스",
+   "title": "[펄어비스] [신입/경력] 정보보안 담당자 모집",
+   "deadline": null,
+   "deadline_type": "rolling",
+   "tags": [
+    "DevOps/클라우드/보안"
+   ],
+   "url": "https://linkareer.com/activity/368708",
+   "apply_url": "https://www.pearlabyss.com/ko-KR/Company/Careers/detail?_jobOpeningNo=882",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-dc859a3f68ff",
+   "type": "job",
+   "type_label": "신입",
+   "org": "한국네트웍스",
+   "title": "[한국네트웍스] [판교_본사] 그룹웨어 운영/개발",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "IT/개발"
+   ],
+   "url": "https://linkareer.com/activity/362273",
+   "apply_url": "https://hankook-networks.recruiter.co.kr/app/jobnotice/view?systemKindCode=MRS2&jobnoticeSn=271309&entrySn=1",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-c12b676f688b",
+   "type": "job",
+   "type_label": "신입",
+   "org": "한컴",
+   "title": "[한컴] [26년 4분기] 글로벌 CS담당자 (신입/경력)",
+   "deadline": null,
+   "deadline_type": "rolling",
+   "tags": [
+    "QA/기술지원"
+   ],
+   "url": "https://linkareer.com/activity/360492",
+   "apply_url": "https://hancom.career.greetinghr.com/ko/o/242319",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-c86b4279f21f",
+   "type": "job",
+   "type_label": "신입",
+   "org": "현대퓨처넷",
+   "title": "[현대퓨처넷] 2027년 신입사원 채용",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "DevOps/클라우드/보안"
+   ],
+   "url": "https://linkareer.com/activity/364420",
+   "apply_url": "https://recruit.ehyundai.com/recruit-info/announcement/view.nhd?hireId=2027002&regCoCd=HDHCN",
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-f5fd64ac220d",
+   "type": "intern_conversion",
+   "type_label": "채용연계형 인턴",
+   "org": "Finetech US,",
+   "title": "글로벌 반도체 프로젝트 및 현장 기술 지원 전문 회사 공무 / 구매 / 총무 / 자재관리 / 재무 / 품질 / 설계 / 현장 코디네이터 모집",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "IT/개발"
+   ],
+   "url": "https://linkareer.com/activity/363314",
+   "apply_url": null,
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "job-7f518ad91c01",
+   "type": "intern_conversion",
+   "type_label": "채용연계형 인턴",
+   "org": "Samkee America,",
+   "title": "현대기아차 1차협력사, (주)삼기 미국현지법인 - 각 부문 각각 채용 (숙소+출퇴근 차량 지원)",
+   "deadline": null,
+   "deadline_type": "until_filled",
+   "tags": [
+    "IT/개발"
+   ],
+   "url": "https://linkareer.com/activity/360941",
+   "apply_url": null,
+   "details": {
+    "divisions": null,
+    "start_date": null
+   },
+   "source": {
+    "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
+    "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  }
+ ]
+}
