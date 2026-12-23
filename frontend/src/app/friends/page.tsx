@@ -19,12 +19,12 @@ const linkClass = "font-medium text-brand underline underline-offset-4";
 
 function FinishedSummary() {
   return (
-    <section aria-label="친구가 먼저 끝낸 준비" className="feature">
-      <p className="feature-title">
+    <section aria-label="친구가 먼저 끝낸 준비" className="feature flex flex-col">
+      <p className="feature-title mb-8">
         친구들이 먼저 끝낸 준비에서{" "}
         <strong className="font-extrabold whitespace-nowrap">{SAVED_HOURS}시간</strong>을 아꼈어요.
       </p>
-      <ul className="mt-8 divide-y divide-white/25 border-y border-white/25">
+      <ul className="mt-auto divide-y divide-white/25 border-y border-white/25">
         {FRIENDS.map(({ name, finished }) => (
           <li key={name} className="flex justify-between gap-3 py-3">
             <span className="min-w-0 break-keep">{finished.title}</span>
@@ -88,7 +88,7 @@ function Together({ posting }: { posting: Posting }) {
     <>
       <section aria-label="같은 공고를 준비하는 친구">
         <h2 className="section-title">같은 공고를 준비하는 친구</h2>
-        <div className="mt-4 flex gap-4 rounded-2xl bg-card p-5">
+        <div className="mt-4 flex gap-4 rounded-2xl bg-tint p-5">
           <Dday deadline={posting.deadline} />
           <div className="min-w-0 break-keep">
             <p className="font-semibold">{posting.title}</p>
@@ -189,7 +189,7 @@ export default function FriendsPage() {
         <Badge className="h-7 px-3 text-sm">예시 데이터</Badge>
         <p>친구와 친구의 기록은 모두 지어낸 예시예요. 내가 담은 공고와 내 일정만 실제 내용이에요.</p>
       </div>
-      <div className="mt-8 grid items-start gap-6 lg:grid-cols-2">
+      <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <FinishedSummary />
         <div className="panel p-5 sm:p-8">
           {posting ? (
@@ -213,7 +213,7 @@ export default function FriendsPage() {
           )}
         </div>
       </div>
-      <section aria-label="친구들의 준비" className="mt-16">
+      <section aria-label="친구들의 준비" className="mt-10">
         <h2 className="section-title">친구들의 준비</h2>
         <ul className="mt-4 grid gap-4 lg:grid-cols-3">
           {FRIENDS.map((f) => (

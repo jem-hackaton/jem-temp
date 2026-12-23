@@ -1,5 +1,6 @@
 "use client";
 
+import { Search } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 import { Dday } from "@/components/dday";
 import { Button } from "@/components/ui/button";
@@ -24,9 +25,9 @@ function Row({ posting, matched }: { posting: Posting; matched: string[] }) {
   }
 
   return (
-    <li className="flex gap-3 py-6 sm:gap-8">
+    <li className="panel grid grid-cols-[1fr_auto] content-start items-start gap-x-4 gap-y-3 p-5 sm:grid-cols-[5.5rem_1fr_auto] sm:p-6">
       <Dday deadline={posting.deadline} />
-      <details className="group min-w-0 flex-1">
+      <details className="group order-last col-span-2 min-w-0 sm:order-none sm:col-span-1">
         <summary className="cursor-pointer list-none rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
           <p className="text-sm text-muted-foreground">
             {TYPE_LABELS[posting.type]}
@@ -121,17 +122,20 @@ export default function BoardPage() {
           <p className="mt-2 text-muted-foreground">
             {board ? `3일 안에 마감되는 공고 ${closing}개` : loadError ? "공고를 불러오지 못했어요" : "공고를 불러오는 중"}
           </p>
-          <input
-            type="search"
-            aria-label="공고 검색"
-            placeholder="회사, 직무, 기술로 검색"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setLimit(PAGE);
-            }}
-            className="mt-6 h-14 w-full rounded-xl bg-card px-5 text-lg outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-brand"
-          />
+          <div className="relative mt-6">
+            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-5 size-5 -translate-y-1/2 text-brand" />
+            <input
+              type="search"
+              aria-label="공고 검색"
+              placeholder="회사, 직무, 기술로 검색"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setLimit(PAGE);
+              }}
+              className="h-14 w-full rounded-xl bg-card pr-5 pl-13 text-lg outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-brand"
+            />
+          </div>
           <div role="group" aria-label="공고 유형" className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
             {(["all", ...Object.keys(TYPE_LABELS)] as (PostingType | "all")[]).map((t) => (
               <button
@@ -178,7 +182,7 @@ export default function BoardPage() {
       {board && shown.length === 0 && (
         <p className="py-12 text-center text-muted-foreground">조건에 맞는 공고가 없어요. 검색어나 유형을 바꿔 보세요.</p>
       )}
-      <ul className={cn("panel divide-y px-4 sm:px-8", shown.length === 0 && "hidden")}>
+      <ul className="grid gap-3 lg:grid-cols-2">
         {shown.slice(0, limit).map(({ posting, matched }) => (
           <Row key={posting.id} posting={posting} matched={matched} />
         ))}

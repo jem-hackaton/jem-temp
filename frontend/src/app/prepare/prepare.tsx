@@ -131,7 +131,7 @@ function PreparePosting({ id, tab, question }: { id: string; tab: string | null;
               공고에 문항이 없어 자주 나오는 문항을 넣었어요. 담은 공고에서 원문을 붙여 넣으면 실제 문항으로 바뀌어요.
             </p>
           )}
-          <ol className="panel mb-4 divide-y overflow-hidden">
+          <ol className="mb-4 grid gap-2 md:grid-cols-2">
             {docs.questions.map((q, i) => (
               <li key={q.text}>
                 <Link
@@ -139,8 +139,8 @@ function PreparePosting({ id, tab, question }: { id: string; tab: string | null;
                   replace
                   aria-current={q === current ? "true" : undefined}
                   className={cn(
-                    "flex gap-4 px-5 py-4 break-keep hover:bg-muted",
-                    q === current && "bg-tint font-semibold text-brand",
+                    "flex h-full gap-3 rounded-xl border-2 border-transparent bg-card px-5 py-4 break-keep hover:bg-tint",
+                    q === current && "border-primary font-semibold text-brand",
                   )}
                 >
                   <span className="tabular-nums">{i + 1}.</span>

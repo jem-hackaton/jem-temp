@@ -80,7 +80,7 @@ export function SpecForm({ initial, onSave }: { initial: Spec; onSave: (spec: Sp
 
   return (
     <form onSubmit={submit} className="mt-6 space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 *:sm:col-span-2 *:nth-[n+4]:sm:col-span-3 sm:grid-cols-6">
         {TEXT_FIELDS.map(([k, label]) => (
           <Field key={k} label={label}>
             <Input name={k} defaultValue={initial[k] ?? ""} />
@@ -94,9 +94,9 @@ export function SpecForm({ initial, onSave }: { initial: Spec; onSave: (spec: Sp
       ))}
 
       <fieldset className="space-y-4">
-        <legend className="mb-2 text-sm font-medium">프로젝트</legend>
+        <legend className="mb-3 font-bold">프로젝트</legend>
         {projects.map((p) => (
-          <div key={p.id} className="space-y-3 rounded-2xl bg-tint p-5 sm:p-8">
+          <div key={p.id} className="space-y-3 rounded-2xl bg-tint p-5 sm:p-6">
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="프로젝트 이름">
                 <Input value={p.name} onChange={(e) => edit(p.id, { name: e.target.value })} />
@@ -128,7 +128,7 @@ export function SpecForm({ initial, onSave }: { initial: Spec; onSave: (spec: Sp
         </Button>
       </fieldset>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 *:last:sm:col-span-2 sm:grid-cols-2">
         {LINE_FIELDS.map(([k, label]) => (
           <Field key={k} label={`${label} (한 줄에 하나)`}>
             <Textarea name={k} defaultValue={initial[k].join("\n")} />

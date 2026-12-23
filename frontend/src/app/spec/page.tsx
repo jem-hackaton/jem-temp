@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useApp } from "@/hooks/use-app";
 import { request } from "@/lib/api";
 import type { Spec } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 const EXAMPLE = `김세종, 세종대 컴퓨터공학과 3학년 재학, 학점 3.62/4.5. 백엔드 개발자 희망
 기술: Java, Spring Boot, MySQL, Git
@@ -43,7 +44,8 @@ export default function SpecPage() {
 
   return (
     <Page title="내 스펙" lead="한 번만 등록해 두면 모든 공고와 비교할 때 써요.">
-      <form onSubmit={parse} className="panel space-y-4 p-5 sm:p-8">
+      <div className={cn("grid items-start gap-4", spec && "lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]")}>
+      <form onSubmit={parse} className={cn("panel space-y-4 p-5 sm:p-8", spec && "lg:sticky lg:top-24")}>
         <label className="flex flex-col gap-2 text-sm font-medium">
           <span>이력서나 메모 붙여 넣기</span>
           <Textarea
@@ -52,7 +54,7 @@ export default function SpecPage() {
             maxLength={20000}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            className="max-h-80 min-h-36"
+            className={cn("max-h-80 min-h-36", spec && "lg:min-h-64")}
             placeholder="학력, 기술, 프로젝트, 활동, 자격증을 형식 없이 적어도 AI가 항목별로 정리해요."
           />
         </label>
@@ -72,7 +74,7 @@ export default function SpecPage() {
       </form>
 
       {spec && (
-        <section className="panel mt-4 p-5 sm:p-8">
+        <section className="panel p-5 sm:p-8">
           <h2 className="section-title">
             {parsed && !saved ? "정리한 내용을 확인하고 저장하세요" : "저장된 스펙"}
           </h2>
@@ -94,6 +96,7 @@ export default function SpecPage() {
           )}
         </section>
       )}
+      </div>
       {!me && !loadError && <p className="py-8 text-center text-muted-foreground">불러오는 중이에요.</p>}
     </Page>
   );

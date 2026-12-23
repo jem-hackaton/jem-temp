@@ -115,8 +115,8 @@ export function WritingEditor({
   const hasText = !!text.trim();
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-      <div className="min-w-0 space-y-6">
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="panel min-w-0 space-y-5 p-5 sm:p-8">
         {writing?.adapted_from && (
           <p className="text-sm font-medium text-brand">
             {writing.adapted_from}에 쓴 비슷한 답을 이 공고에 맞게 바꿨어요.
@@ -130,7 +130,7 @@ export function WritingEditor({
             disabled={!!busy}
             onChange={(e) => setText(e.target.value)}
             placeholder={question ? "직접 쓰거나, 초안을 받아 고치세요." : "초안을 받으면 내 스펙을 이 공고에 맞는 순서로 정리해요."}
-            className="min-h-80 rounded-2xl p-5 leading-relaxed sm:p-8 md:text-lg md:leading-relaxed"
+            className="min-h-80 rounded-xl p-5 leading-relaxed sm:p-6 md:text-lg md:leading-relaxed"
           />
           <p
             className={cn(
@@ -216,7 +216,7 @@ export function WritingEditor({
             </>
           )}
         </div>
-        <p role="status" className="min-h-5 text-sm text-muted-foreground">
+        <p role="status" className="text-sm text-muted-foreground empty:sr-only">
           {busy && BUSY_LABELS[busy]}
         </p>
         {error && (
