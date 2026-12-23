@@ -15,10 +15,10 @@ export default function Home() {
   const { turns, steps, approval, busy, error, notice, retryable, send, decide, retry, reset } = useAgent();
 
   return (
-    <main className="page grid gap-6 md:grid-cols-[1fr_20rem]">
-      <section className="glass flex min-h-[70vh] flex-col gap-4 p-4 sm:p-8">
+    <main className="wrap grid flex-1 gap-6 pt-32 pb-10 md:grid-cols-[1fr_20rem]">
+      <section className="panel flex min-h-[70vh] flex-col gap-4 p-4 sm:p-8">
         <header className="flex items-center justify-between">
-          <h1 className="text-3xl font-bold">서비스 이름</h1>
+          <h1 className="section-title">서비스 이름</h1>
           <Button variant="ghost" size="sm" onClick={reset}>
             처음부터
           </Button>
@@ -56,7 +56,7 @@ export default function Home() {
       </section>
 
       <aside>
-        <Card className="crt text-phosphor">
+        <Card className="bg-tint">
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="text-sm">에이전트 작업 과정</CardTitle>
             {busy && <Badge variant="secondary">진행 중</Badge>}

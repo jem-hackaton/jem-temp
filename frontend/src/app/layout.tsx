@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { Hahmlet } from "next/font/google";
 import { LoginGate } from "@/components/login-gate";
 import { SiteHeader } from "@/components/site-header";
 import { AppProvider } from "@/hooks/use-app";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
-import "@kfonts/neodgm/index.css";
 import "./globals.css";
+
+const hahmlet = Hahmlet({ variable: "--font-hahmlet", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "개취뽀",
@@ -13,9 +15,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className="h-full antialiased">
-      <body className="relative isolate flex min-h-full flex-col">
-        <div aria-hidden className="aurora absolute inset-x-0 top-0 -z-10 h-[56rem]" />
+    <html lang="ko" className={`${hahmlet.variable} h-full antialiased`}>
+      <body className="flex min-h-full flex-col">
         <AppProvider>
           <SiteHeader />
           <LoginGate>{children}</LoginGate>

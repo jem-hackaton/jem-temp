@@ -2,7 +2,7 @@
 
 import { useDeferredValue, useMemo, useState } from "react";
 import { Dday } from "@/components/dday";
-import { Hourglass } from "@/components/hourglass";
+import { Hero } from "@/components/hero";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
 import { daysLeft, matchedKeywords, safeUrl, TYPE_LABELS } from "@/lib/postings";
@@ -25,7 +25,7 @@ function Row({ posting, matched }: { posting: Posting; matched: string[] }) {
   }
 
   return (
-    <li className="flex gap-3 border-b px-4 py-5 last:border-b-0 hover:bg-muted sm:gap-6 sm:px-6">
+    <li className="flex gap-3 py-6 sm:gap-8">
       <Dday deadline={posting.deadline} />
       <details className="group min-w-0 flex-1">
         <summary className="cursor-pointer list-none rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
@@ -35,7 +35,7 @@ function Row({ posting, matched }: { posting: Posting; matched: string[] }) {
           </p>
           <h2 className="mt-1 text-lg leading-snug font-semibold break-keep group-hover:underline">{posting.title}</h2>
           {matched.length > 0 && (
-            <p className="mt-1.5 text-sm font-medium text-phosphor">내 스펙과 겹침: {matched.slice(0, 6).join(", ")}</p>
+            <p className="mt-1.5 text-sm font-medium text-brand">내 스펙과 겹침: {matched.slice(0, 6).join(", ")}</p>
           )}
           <p className="mt-1 line-clamp-1 text-sm text-muted-foreground group-open:line-clamp-none">
             {posting.tags.filter((t) => !matchedSet.has(t.toLowerCase())).join(", ")}
@@ -114,60 +114,54 @@ export default function BoardPage() {
   }).length;
 
   return (
-    <main className="page">
-      <h1 className="page-title">
-        지금 지원할 수 있는 공고
-        {board && <span className="font-pixel font-normal text-phosphor"> {board.postings.length}</span>}
-        {board && "개"}
-      </h1>
-
-      <section className="crt crt-on mt-8 p-4 text-base sm:p-8">
-        <div className="grid items-center gap-x-12 lg:grid-cols-[auto_1fr]">
-          <Hourglass className="hidden px-6 leading-none lg:block" />
-          <div>
-            <p className="border-b border-phosphor/40 px-3 pb-3">
-              {board ? `3일 안에 마감되는 공고 ${closing}개` : loadError ? "공고를 불러오지 못했어요" : "공고를 불러오는 중"}
-            </p>
-            <div className="mt-3" role="group" aria-label="공고 유형">
-              {(["all", ...Object.keys(TYPE_LABELS)] as (PostingType | "all")[]).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  aria-pressed={type === t}
-                  onClick={() => {
-                    setType(t);
-                    setLimit(PAGE);
-                  }}
-                  className={cn(
-                    "flex w-full items-center gap-3 px-3 py-1.5 text-left outline-none hover:bg-phosphor/20 focus-visible:ring-2 focus-visible:ring-ring",
-                    type === t && "crt-inverse hover:bg-phosphor",
-                  )}
-                >
-                  {t === "all" ? "전체" : TYPE_LABELS[t]} <span aria-hidden className="leader" />
-                  <span>{board ? (t === "all" ? searched.length : counts(t)) : "-"}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-        <label className="mt-5 flex items-center gap-3 border-t border-phosphor/40 px-3 pt-4 focus-within:border-phosphor">
-          <span aria-hidden>검색 &gt;</span>
+    <main className="flex flex-1 flex-col">
+      <Hero>
+        <div className="wrap pt-40 pb-12 text-center sm:pt-44 sm:pb-16">
+          <h1 className="page-title">
+            지금 지원할 수 있는 공고{board && ` ${board.postings.length}개`}
+          </h1>
+          <p className="mt-4 text-lg">
+            {board ? `3일 안에 마감되는 공고 ${closing}개` : loadError ? "공고를 불러오지 못했어요" : "공고를 불러오는 중"}
+          </p>
           <input
             type="search"
             aria-label="공고 검색"
-            placeholder="회사, 직무, 기술"
+            placeholder="회사, 직무, 기술로 검색"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
               setLimit(PAGE);
             }}
-            className="h-9 min-w-0 flex-1 bg-transparent outline-none placeholder:text-phosphor/70"
+            className="mt-8 h-14 w-full max-w-xl rounded-full bg-card px-7 text-lg outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-brand"
           />
-        </label>
-      </section>
+          <div role="group" aria-label="공고 유형" className="mt-12 grid grid-cols-2 gap-2 text-left sm:mt-20 sm:grid-cols-4 lg:grid-cols-8">
+            {(["all", ...Object.keys(TYPE_LABELS)] as (PostingType | "all")[]).map((t) => (
+              <button
+                key={t}
+                type="button"
+                aria-pressed={type === t}
+                onClick={() => {
+                  setType(t);
+                  setLimit(PAGE);
+                }}
+                className={cn(
+                  "flex items-center justify-between gap-2 rounded-2xl border border-input/60 bg-white/55 px-4 py-2.5 text-sm font-semibold backdrop-blur-md outline-none hover:bg-white/90 focus-visible:ring-3 focus-visible:ring-brand sm:flex-col sm:items-start sm:rounded-3xl sm:py-4",
+                  type === t && "border-primary bg-primary text-primary-foreground hover:bg-primary",
+                )}
+              >
+                {t === "all" ? "전체" : TYPE_LABELS[t]}{" "}
+                <span className="font-display text-2xl leading-none font-light sm:text-4xl">
+                  {board ? (t === "all" ? searched.length : counts(t)) : "-"}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </Hero>
 
-      <div className="mt-10 mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-lg font-semibold">
+      <div className="wrap pb-24">
+      <div className="mt-4 mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="section-title">
           {type === "all" ? "전체" : TYPE_LABELS[type]} {board && `${shown.length}개`}
         </p>
         <select
@@ -187,7 +181,7 @@ export default function BoardPage() {
       {board && shown.length === 0 && (
         <p className="py-12 text-center text-muted-foreground">조건에 맞는 공고가 없어요. 검색어나 유형을 바꿔 보세요.</p>
       )}
-      <ul className={cn(shown.length > 0 && "glass")}>
+      <ul className={cn("divide-y", shown.length > 0 && "border-y")}>
         {shown.slice(0, limit).map(({ posting, matched }) => (
           <Row key={posting.id} posting={posting} matched={matched} />
         ))}
@@ -204,6 +198,7 @@ export default function BoardPage() {
           {offline.join(", ")} 공고는 실시간이 아니라 저장해 둔 목록이에요. 지원 전에 원문을 확인하세요.
         </p>
       )}
+      </div>
     </main>
   );
 }

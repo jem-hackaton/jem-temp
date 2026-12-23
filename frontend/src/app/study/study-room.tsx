@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { request } from "@/lib/api";
 import { daysLeft, ddayLabel } from "@/lib/postings";
@@ -55,9 +56,9 @@ function QuizForm({ lesson, day, busy, onSubmit }: {
               <label
                 key={n}
                 className={cn(
-                  "flex cursor-pointer gap-3 rounded-lg border bg-card px-4 py-2.5 break-keep has-checked:border-phosphor has-checked:bg-secondary",
+                  "flex cursor-pointer gap-3 rounded-2xl border bg-card px-5 py-3 break-keep has-checked:border-brand has-checked:bg-secondary",
                   graded && "cursor-default",
-                  graded && n === q.answer && "border-phosphor font-semibold",
+                  graded && n === q.answer && "border-brand font-semibold",
                   graded && picked[i] === n && n !== q.answer && "border-urgent has-checked:border-urgent",
                 )}
               >
@@ -70,7 +71,7 @@ function QuizForm({ lesson, day, busy, onSubmit }: {
                   onChange={() => setPicked((p) => p.map((x, k) => (k === i ? n : x)))}
                 />
                 <span className="flex-1"><Rich text={c} /></span>
-                {graded && n === q.answer && <span className="shrink-0 text-sm text-phosphor">정답</span>}
+                {graded && n === q.answer && <span className="shrink-0 text-sm text-brand">정답</span>}
                 {graded && picked[i] === n && n !== q.answer && <span className="shrink-0 text-sm text-urgent">내 답</span>}
               </label>
             ))}
@@ -111,8 +112,8 @@ function LessonView({ lesson, day, busy, onSubmit }: {
 }) {
   return (
     <>
-      <section aria-label="핵심 요약" className="glass p-4 sm:p-8">
-        <h2 className="text-xl font-bold">핵심 요약</h2>
+      <section aria-label="핵심 요약" className="border-t pt-8 first:border-t-0 first:pt-0">
+        <h2 className="section-title">핵심 요약</h2>
         <ul className="mt-4 list-disc space-y-2.5 pl-5 leading-relaxed break-keep">
           {lesson.summary.map((s, i) => (
             <li key={i}><Rich text={s} /></li>
@@ -124,7 +125,7 @@ function LessonView({ lesson, day, busy, onSubmit }: {
             <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5">
               {lesson.sites.map((s) => (
                 <li key={s.url}>
-                  <a className="text-phosphor underline underline-offset-4" href={s.url} target="_blank" rel="noreferrer">
+                  <a className="text-brand underline underline-offset-4" href={s.url} target="_blank" rel="noreferrer">
                     {s.name}
                   </a>
                 </li>
@@ -134,8 +135,8 @@ function LessonView({ lesson, day, busy, onSubmit }: {
         )}
       </section>
       {lesson.problems.length > 0 && (
-        <section aria-label="추천 문제" className="glass p-4 sm:p-8">
-          <h2 className="text-xl font-bold">직접 해 보기</h2>
+        <section aria-label="추천 문제" className="border-t pt-8 first:border-t-0 first:pt-0">
+          <h2 className="section-title">직접 해 보기</h2>
           <ol className="mt-4 space-y-5">
             {lesson.problems.map((p, i) => (
               <li key={i} className="break-keep">
@@ -151,8 +152,8 @@ function LessonView({ lesson, day, busy, onSubmit }: {
           </ol>
         </section>
       )}
-      <section aria-label="퀴즈" className="glass p-4 sm:p-8">
-        <h2 className="mb-4 text-xl font-bold">이해했는지 확인하기</h2>
+      <section aria-label="퀴즈" className="border-t pt-8 first:border-t-0 first:pt-0">
+        <h2 className="mb-4 section-title">이해했는지 확인하기</h2>
         <QuizForm lesson={lesson} day={day} busy={busy} onSubmit={onSubmit} />
       </section>
     </>
@@ -202,17 +203,16 @@ function CardStudy({ id }: { id: string }) {
     </>
   );
   const back = (
-    <Link href="/plan" className="font-medium text-phosphor underline underline-offset-4">
+    <Link href="/plan" className="font-medium underline underline-offset-4">
       일정으로 돌아가기
     </Link>
   );
 
   if (!view)
     return (
-      <div className="glass space-y-3 px-4 py-12 text-center">
-        {error ? notice : <p className="text-muted-foreground">{id ? "불러오는 중이에요." : "일정에서 공부할 카드를 골라 주세요."}</p>}
-        {(error || !id) && back}
-      </div>
+      <Page title="공부" lead={!error && (id ? "불러오는 중이에요." : "일정에서 공부할 카드를 골라 주세요.")} above={(error || !id) && back}>
+        {error && notice}
+      </Page>
     );
 
   const { card, study } = view;
@@ -224,16 +224,19 @@ function CardStudy({ id }: { id: string }) {
   const lastDate = study && addDays(study.started_on, study.days.length - 1);
 
   return (
-    <>
-      <p className="mb-2">{back}</p>
-      <h1 className="page-title">{card.title}</h1>
-      <p className="mt-3 text-muted-foreground">
-        약 {card.hours}시간{dday !== null && `, ${dday < 0 ? "기한 지남" : ddayLabel(dday)}`}
-        {card.posting_ids.length > 1 && `, 공고 ${card.posting_ids.length}개에 함께 쓰는 공부`}
-      </p>
+    <Page
+      title={card.title}
+      above={back}
+      lead={
+        <p>
+          약 {card.hours}시간{dday !== null && `, ${dday < 0 ? "기한 지남" : ddayLabel(dday)}`}
+          {card.posting_ids.length > 1 && `, 공고 ${card.posting_ids.length}개에 함께 쓰는 공부`}
+        </p>
+      }
+    >
 
       {!study && (
-        <div className="glass mt-6 space-y-4 p-4 sm:p-8">
+        <div className="max-w-3xl space-y-6 rounded-[1.75rem] bg-tint p-5 text-lg sm:p-10">
           <p className="break-keep">
             하루 4시간씩 나눠 날짜별로 할 일을 정해 드려요. 날마다 핵심 요약과 문제, 퀴즈가 있고, 모두 끝내면 일정의 카드도
             완료로 바뀌어요.
@@ -246,19 +249,17 @@ function CardStudy({ id }: { id: string }) {
       )}
 
       {study && day && (
-        <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
-          <section aria-label="날짜별 공부" className="glass p-3 lg:sticky lg:top-24">
-            <p className="crt mb-3 px-5 py-4 text-base">
-              <span className="flex items-baseline justify-between gap-4">
-                끝낸 날{" "}
-                <span className="text-[2rem] leading-none">
-                  {finished}/{study.days.length}
-                </span>
-              </span>
-              <span aria-hidden className="mt-2 block leading-none">
-                [{"=".repeat(Math.round((finished / study.days.length) * 20)).padEnd(20, ".")}]
+        <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+          <section aria-label="날짜별 공부" className="rounded-[1.75rem] bg-tint p-4 lg:sticky lg:top-28">
+            <p className="section-title flex items-baseline justify-between px-3 pt-1">
+              끝낸 날{" "}
+              <span className="text-brand">
+                {finished}/{study.days.length}
               </span>
             </p>
+            <div className="mx-3 mt-3 mb-4 h-1.5 rounded-full bg-input">
+              <div className="h-full rounded-full bg-brand" style={{ width: `${(finished / study.days.length) * 100}%` }} />
+            </div>
             {card.due && lastDate && lastDate > card.due && finished < study.days.length && (
               <p className="px-3 pb-2 text-sm break-keep text-urgent">
                 하루에 하나씩 하면 기한을 넘겨요. 하루에 두 개씩 해 보세요.
@@ -272,25 +273,25 @@ function CardStudy({ id }: { id: string }) {
                     aria-current={i === current ? "true" : undefined}
                     onClick={() => setChosen(i)}
                     className={cn(
-                      "flex w-full gap-3 rounded-md px-3 py-2.5 text-left hover:bg-muted",
-                      i === current && "bg-secondary font-semibold",
+                      "flex w-full gap-3 rounded-2xl px-3 py-3 text-left hover:bg-secondary",
+                      i === current && "bg-card font-semibold",
                     )}
                   >
-                    <span className="w-12 shrink-0 font-pixel text-base font-normal text-phosphor">
+                    <span className="w-12 shrink-0 font-medium tabular-nums text-brand">
                       {addDays(study.started_on, i).slice(5).replace("-", ".")}
                     </span>
                     <span className="flex-1 break-keep">{d.title}</span>
-                    {d.done && <span className="shrink-0 text-sm text-phosphor">완료</span>}
+                    {d.done && <span className="shrink-0 text-sm text-brand">완료</span>}
                   </button>
                 </li>
               ))}
             </ol>
           </section>
 
-          <div className="min-w-0 space-y-6">
-            <section aria-label="오늘 할 일" className="glass p-4 sm:p-8">
+          <div className="min-w-0 space-y-10">
+            <section aria-label="오늘 할 일" className="border-t pt-8 first:border-t-0 first:pt-0">
               <p className="text-sm text-muted-foreground">{current + 1}일차</p>
-              <h2 className="mt-1 text-2xl font-bold break-keep">{day.title}</h2>
+              <h2 className="mt-1 font-display text-3xl font-normal tracking-[-0.04em] break-keep">{day.title}</h2>
               <ul className="mt-4 list-disc space-y-1.5 pl-5 break-keep">
                 {day.tasks.map((t, i) => (
                   <li key={i}><Rich text={t} /></li>
@@ -308,7 +309,7 @@ function CardStudy({ id }: { id: string }) {
             </section>
             {notice}
             {card.status === "done" && (
-              <p className="glass p-4 font-semibold sm:px-8">모든 날을 끝내서 일정의 카드를 완료로 옮겼어요.</p>
+              <p className="font-semibold text-brand">모든 날을 끝내서 일정의 카드를 완료로 옮겼어요.</p>
             )}
             {day.lesson && (
               <LessonView
@@ -325,6 +326,6 @@ function CardStudy({ id }: { id: string }) {
           </div>
         </div>
       )}
-    </>
+    </Page>
   );
 }

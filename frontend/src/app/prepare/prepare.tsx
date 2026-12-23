@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { InterviewRoom } from "@/components/interview";
+import { Page } from "@/components/page";
 import { WritingEditor } from "@/components/writing-editor";
 import { useApp } from "@/hooks/use-app";
 import { request } from "@/lib/api";
@@ -42,15 +43,14 @@ function PreparePosting({ id, tab, question }: { id: string; tab: string | null;
     );
   }, [id, found]);
 
-  if (!me) return <p className="py-12 text-center text-muted-foreground">불러오는 중이에요.</p>;
+  if (!me) return <Page title="지원 준비" lead="불러오는 중이에요." />;
   if (!posting)
     return (
-      <div className="py-16 text-center">
-        <p className="text-muted-foreground">담은 공고에서 준비할 공고를 골라 주세요.</p>
-        <Link href="/saved" className="mt-2 inline-block font-medium text-phosphor underline underline-offset-4">
+      <Page title="지원 준비" lead="담은 공고에서 준비할 공고를 골라 주세요.">
+        <Link href="/saved" className="font-medium text-brand underline underline-offset-4">
           담은 공고 보기
         </Link>
-      </div>
+      </Page>
     );
 
   const active = TABS.find((t) => t.id === tab)?.id ?? "resume";
@@ -58,13 +58,23 @@ function PreparePosting({ id, tab, question }: { id: string; tab: string | null;
   const days = daysLeft(posting.deadline);
 
   return (
-    <>
-      <p className="flex flex-wrap items-center gap-3 text-lg">
-        {posting.org}{" "}
-        <span className={cn("font-pixel text-2xl leading-none text-phosphor", days !== null && days <= 3 && "text-urgent")}>{ddayLabel(days)}</span>
-      </p>
-      <h1 className="mt-2 text-3xl leading-tight font-bold tracking-tight break-keep sm:text-4xl">{posting.title}</h1>
-      <nav aria-label="준비 도우미" className="glass mt-8 inline-flex p-1.5">
+    <Page
+      title={posting.title}
+      above={
+        <p className="flex flex-wrap items-center gap-3 text-lg">
+          {posting.org}{" "}
+          <span
+            className={cn(
+              "rounded-full bg-white px-3 py-0.5 text-base font-semibold text-brand tabular-nums",
+              days !== null && days <= 3 && "text-urgent",
+            )}
+          >
+            {ddayLabel(days)}
+          </span>
+        </p>
+      }
+    >
+      <nav aria-label="준비 도우미" className="inline-flex rounded-full bg-tint p-1.5">
         {TABS.map((t) => (
           <Link
             key={t.id}
@@ -72,7 +82,7 @@ function PreparePosting({ id, tab, question }: { id: string; tab: string | null;
             replace
             aria-current={active === t.id ? "page" : undefined}
             className={cn(
-              "rounded-md px-5 py-2.5 font-semibold hover:bg-secondary",
+              "rounded-full px-4 py-2.5 font-semibold hover:bg-secondary sm:px-7",
               active === t.id && "bg-primary text-primary-foreground hover:bg-primary",
             )}
           >
@@ -82,7 +92,7 @@ function PreparePosting({ id, tab, question }: { id: string; tab: string | null;
       </nav>
       {!me.spec && (
         <p className="mt-4">
-          <Link href="/spec" className="font-medium text-phosphor underline underline-offset-4">
+          <Link href="/spec" className="font-medium text-brand underline underline-offset-4">
             내 스펙을 등록
           </Link>
           해야 초안을 쓰고 면접을 볼 수 있어요.
@@ -95,7 +105,7 @@ function PreparePosting({ id, tab, question }: { id: string; tab: string | null;
       )}
       {!docs && !error && <p className="py-12 text-center text-muted-foreground">불러오는 중이에요.</p>}
       {docs && active === "resume" && (
-        <div className="mt-6">
+        <div className="mt-8">
           <WritingEditor
             postingId={id}
             question={null}
@@ -106,7 +116,7 @@ function PreparePosting({ id, tab, question }: { id: string; tab: string | null;
         </div>
       )}
       {docs && active === "interview" && (
-        <div className="mt-6">
+        <div className="mt-8">
           <InterviewRoom
             postingId={id}
             interview={docs.interview}
@@ -115,13 +125,13 @@ function PreparePosting({ id, tab, question }: { id: string; tab: string | null;
         </div>
       )}
       {docs && active === "essay" && current && (
-        <div className="mt-6">
+        <div className="mt-8">
           {docs.questions_basis === "common" && (
-            <p className="glass mb-3 px-4 py-3 text-sm break-keep">
+            <p className="mb-3 text-sm break-keep text-muted-foreground">
               공고에 문항이 없어 자주 나오는 문항을 넣었어요. 담은 공고에서 원문을 붙여 넣으면 실제 문항으로 바뀌어요.
             </p>
           )}
-          <ol className="glass mb-6 space-y-1 p-2">
+          <ol className="mb-8 divide-y border-y">
             {docs.questions.map((q, i) => (
               <li key={q.text}>
                 <Link
@@ -129,14 +139,14 @@ function PreparePosting({ id, tab, question }: { id: string; tab: string | null;
                   replace
                   aria-current={q === current ? "true" : undefined}
                   className={cn(
-                    "flex gap-3 rounded-md px-3 py-2.5 break-keep hover:bg-muted",
-                    q === current && "bg-secondary font-semibold",
+                    "flex gap-4 px-3 py-4 break-keep hover:bg-muted",
+                    q === current && "bg-tint font-semibold text-brand",
                   )}
                 >
-                  <span className="font-pixel text-base font-normal text-phosphor">{i + 1}.</span>
+                  <span className="tabular-nums">{i + 1}.</span>
                   <span className="flex-1">{q.text}</span>
                   {docs.essays[q.text] && (
-                    <span className="shrink-0 font-pixel text-base font-normal text-phosphor">
+                    <span className="shrink-0 font-semibold tabular-nums text-brand">
                       {docs.essays[q.text].evaluation ? `${docs.essays[q.text].evaluation!.score}점` : "작성 중"}
                     </span>
                   )}
@@ -154,6 +164,6 @@ function PreparePosting({ id, tab, question }: { id: string; tab: string | null;
           />
         </div>
       )}
-    </>
+    </Page>
   );
 }

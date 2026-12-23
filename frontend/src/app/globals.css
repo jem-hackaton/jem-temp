@@ -9,11 +9,11 @@
   --color-foreground: var(--foreground);
   --font-sans: "Pretendard Variable", Pretendard, system-ui, sans-serif;
   --font-heading: var(--font-sans);
-  --font-pixel: "Neo둥근모", ui-monospace, monospace;
+  --font-display: var(--font-hahmlet), serif;
   --font-mono: ui-monospace, Consolas, Menlo, monospace;
   --color-urgent: var(--urgent);
-  --color-phosphor: var(--phosphor);
-  --color-phosphor-ink: var(--phosphor-ink);
+  --color-brand: var(--brand);
+  --color-tint: var(--tint);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -54,29 +54,28 @@
 
 :root {
   color-scheme: light;
-  /* 레트로 화면의 글자색이자 강조 글자색. 이 색으로 채운 면 위의 글자는 phosphor-ink */
-  --phosphor: #035f93;
-  --phosphor-ink: #fff;
-  --urgent: #c81e4a;
-  --background: #fafdff;
-  --foreground: #0b2540;
+  --brand: #0868b0; /* 강조 글자, 버튼, 선택한 것 */
+  --tint: #eaf5fd; /* 흰 바탕 위의 옅은 면 */
+  --urgent: #cf2f45;
+  --background: #fff;
+  --foreground: #0c2a43;
   --card: #fff;
-  --card-foreground: #0b2540;
+  --card-foreground: #0c2a43;
   --popover: #fff;
-  --popover-foreground: #0b2540;
-  --primary: #0273b3;
+  --popover-foreground: #0c2a43;
+  --primary: #0868b0;
   --primary-foreground: #fff;
-  --secondary: #d9effc;
-  --secondary-foreground: #0b2540;
-  --muted: #e6f4fd;
-  --muted-foreground: #47617a;
-  --accent: #d9effc;
-  --accent-foreground: #0b2540;
-  --destructive: #c81e4a;
-  --border: rgb(3 105 161 / 20%);
-  --input: rgb(3 105 161 / 45%);
-  --ring: #38bdf8;
-  --radius: 0.5rem;
+  --secondary: #d8edfb;
+  --secondary-foreground: #0c2a43;
+  --muted: #eaf5fd;
+  --muted-foreground: #4b6479;
+  --accent: #d8edfb;
+  --accent-foreground: #0c2a43;
+  --destructive: #cf2f45;
+  --border: #d3e6f3;
+  --input: #b5d3e8;
+  --ring: #56b4ec;
+  --radius: 1rem;
 }
 
 @layer base {
@@ -91,77 +90,54 @@
   }
 }
 
-/* 화면 뼈대 */
-@utility page {
-  @apply mx-auto w-full max-w-7xl flex-1 px-4 pt-10 pb-24 sm:px-6 sm:pt-14;
+/* 화면 뼈대. 새 화면은 components/page.tsx의 Page로 만든다 */
+@utility wrap {
+  @apply mx-auto w-full max-w-7xl px-4 sm:px-8;
+}
+@utility sheet {
+  @apply relative -mt-10 flex-1 rounded-t-[2.5rem] bg-background;
 }
 @utility page-title {
-  @apply text-4xl leading-tight font-bold tracking-tight break-keep sm:text-5xl;
+  @apply font-display text-4xl leading-[1.2] font-light tracking-[-0.05em] break-keep sm:text-6xl;
 }
 
-/* 유리 패널: 배경 빛 위에서도 글자가 읽히도록 희게 깐다 */
-@utility glass {
-  @apply rounded-lg border backdrop-blur-xl;
-  background-color: rgb(255 255 255 / 78%);
-  box-shadow: 0 12px 32px -20px rgb(3 105 161 / 35%);
+/* WebGL이 없을 때도 같은 색이 보이도록 hero.tsx의 sky()와 맞춘다 */
+@utility sky {
+  background: linear-gradient(#5dbdf2, #9ad8f9 45%, #d6effd 80%, #fff);
+}
+@utility sky-side {
+  background: linear-gradient(#5dbdf2, #9ad8f9 64%, #bbe4fb);
 }
 
-/* 레트로 화면(옅은 하늘색 LCD): 데이터가 주인공인 곳(공고 메뉴, 절약 시간, 에이전트 작업 과정)에만 쓴다 */
-@utility crt {
-  @apply font-pixel text-phosphor;
+/* 내용을 담는 면: panel은 흰 면, feature는 핵심 수치 하나를 말하는 면 */
+@utility panel {
+  @apply rounded-[1.75rem] border bg-card;
+}
+@utility feature {
+  @apply rounded-[1.75rem] p-6 sm:p-10;
+  background: linear-gradient(165deg, #74c8f5, #d6effd);
+}
+@utility feature-title {
+  @apply font-display text-2xl leading-snug font-light tracking-[-0.04em] break-keep sm:text-4xl sm:leading-snug;
+}
+@utility section-title {
+  @apply font-display text-2xl font-normal tracking-[-0.04em] break-keep;
+}
+
+/* 알약 메뉴 사이를 잇는 잘록한 목 */
+@utility neck {
   position: relative;
-  overflow: hidden;
-  border-radius: 1.75rem / 1.25rem;
-  border: 1px solid rgb(3 105 161 / 35%);
-  background: radial-gradient(ellipse at 50% 35%, #f3fbff 0%, #d8f0fe 60%, #b9e3fb 100%);
-  box-shadow:
-    0 20px 50px -24px rgb(2 115 179 / 55%),
-    inset 0 0 40px rgb(56 189 248 / 30%);
-  &::after {
+  &::before {
     content: "";
     position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: repeating-linear-gradient(rgb(3 105 161 / 7%) 0 1px, transparent 1px 3px);
+    z-index: -1;
+    left: -0.875rem;
+    width: 1.25rem;
+    height: 100%;
+    background: var(--card);
+    mask:
+      radial-gradient(circle at 50% 0, transparent 0.9rem, #000 0.95rem),
+      radial-gradient(circle at 50% 100%, transparent 0.9rem, #000 0.95rem);
+    mask-composite: intersect;
   }
-}
-/* CRT 안에서 선택된 줄: 파랗게 채우고 글자를 반전 */
-@utility crt-inverse {
-  background-color: var(--phosphor);
-  color: var(--phosphor-ink);
-}
-@utility crt-on {
-  @media (prefers-reduced-motion: no-preference) {
-    animation: crt-on 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-}
-@keyframes crt-on {
-  from {
-    transform: scale(0.9, 0.01);
-    filter: brightness(1.6);
-  }
-  55% {
-    transform: scale(1, 0.02);
-    filter: brightness(1.4);
-  }
-}
-
-/* 메뉴 이름과 숫자 사이를 잇는 점선 */
-@utility leader {
-  flex: 1;
-  min-width: 1rem;
-  height: 0.125rem;
-  background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 8px);
-  opacity: 0.55;
-}
-
-/* 페이지 위쪽을 가로지르는 빛 */
-@utility aurora {
-  background:
-    radial-gradient(38% 9% at 30% 47%, rgb(255 255 255 / 95%), transparent),
-    radial-gradient(55% 12% at 68% 52%, rgb(125 211 252 / 75%), transparent),
-    radial-gradient(70% 16% at 25% 58%, rgb(186 230 253 / 90%), transparent),
-    radial-gradient(75% 20% at 72% 68%, rgb(56 189 248 / 45%), transparent),
-    radial-gradient(60% 18% at 15% 76%, rgb(147 197 253 / 50%), transparent),
-    linear-gradient(#e3f4fe, #cfecfd 45%, #dff3fe 72%, #fafdff);
 }

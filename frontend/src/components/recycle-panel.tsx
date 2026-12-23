@@ -18,7 +18,7 @@ function NextItem({ next }: { next: NextPosting }) {
   const saved = !!me?.saved.some((s) => s.posting.id === posting.id);
   const link = safeUrl(posting.url);
   return (
-    <li className="flex flex-wrap items-start gap-x-4 gap-y-3 rounded-lg border bg-card p-4">
+    <li className="flex flex-wrap items-start gap-x-4 gap-y-3 rounded-2xl bg-tint p-5">
       <Dday deadline={posting.deadline} />
       <div className="min-w-0 flex-1 basis-60">
         <p className="text-sm text-muted-foreground">
@@ -33,7 +33,7 @@ function NextItem({ next }: { next: NextPosting }) {
             posting.title
           )}
         </h4>
-        <p className="mt-1 text-sm break-keep text-phosphor">다시 쓰는 준비: {next.reused.join(", ")}</p>
+        <p className="mt-1 text-sm break-keep text-brand">다시 쓰는 준비: {next.reused.join(", ")}</p>
         <details className="mt-1 text-sm">
           <summary className="cursor-pointer text-muted-foreground">더 할 일 {next.todo.length}개</summary>
           <ul className="mt-1.5 space-y-1">
@@ -47,7 +47,7 @@ function NextItem({ next }: { next: NextPosting }) {
         </details>
       </div>
       <div className="ml-auto text-right">
-        <p className="font-pixel text-[2rem] leading-none whitespace-nowrap text-phosphor">+{next.extra_hours}시간</p>
+        <p className="font-display text-2xl leading-none whitespace-nowrap text-brand">+{next.extra_hours}시간</p>
         <p className="mt-1 text-xs text-muted-foreground">{next.saved ? "내 일정 기준" : "요건을 추정한 값"}</p>
         <div className="mt-2">
           {saved ? (
@@ -111,18 +111,17 @@ export function RecyclePanel({ postingId }: { postingId: string }) {
       )}
       {recycle && recycle.spent_hours > 0 && (
         <>
-          <div className="crt crt-on p-6 sm:p-8">
-            <p className="text-base break-keep">
+          <div className="feature">
+            <p className="feature-title">
               여기에 쓴 {recycle.spent_hours}시간 중{" "}
-              <strong className="mx-1 text-5xl leading-tight font-normal whitespace-nowrap sm:text-[4rem]">{recycle.kept_hours}시간</strong>은 남아 있어요.
+              <strong className="font-normal whitespace-nowrap">{recycle.kept_hours}시간</strong>은 남아 있어요.
             </p>
-            <ul className="mt-4 space-y-1.5 text-base">
+            <ul className="mt-8 divide-y divide-foreground/15 border-t border-foreground/15">
               {recycle.works
                 .filter((w) => w.kept > 0)
                 .map((w, i) => (
-                  <li key={i} className="flex items-center gap-3">
+                  <li key={i} className="flex justify-between gap-3 py-3">
                     <span className="min-w-0 break-keep">{w.title}</span>
-                    <span aria-hidden className="leader" />
                     <span className="shrink-0">{w.kept}시간</span>
                   </li>
                 ))}
@@ -153,7 +152,7 @@ export function RecyclePanel({ postingId }: { postingId: string }) {
       )}
       {!!next?.length && (
         <div>
-          <h3 className="text-xl font-bold">조금만 더하면 지원할 수 있어요</h3>
+          <h3 className="section-title">조금만 더하면 지원할 수 있어요</h3>
           <ul className="mt-3 space-y-3">
             {next.map((n) => (
               <NextItem key={n.posting.id} next={n} />

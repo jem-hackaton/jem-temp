@@ -4,29 +4,35 @@
 
 ## 방향
 
-- **세종사이버대·대학원 홈페이지**: 배경을 가로지르는 빛, 유리 패널, 띠배너와 둥근 버튼, 크고 굵은 Pretendard 제목
-- **Ardor Retro Computer**: 레트로 화면, 반전된 선택 줄, 점선 리더, 글자로 그린 그림, `검색 >` 프롬프트
+- **Polpharma Biologics**(CSS Design Awards 50326): 위에서 아래로 옅어지는 배경, 서로 굴절시키며 겹치는 유리 방울, 크고 얇은 명조 제목, 알약이 이어진 메뉴, 흰 바탕의 가는 줄 목록
+- **세종사이버대·대학원 홈페이지**: 히어로 아래쪽의 유리 카드, 이어 붙인 탭, 읽기 쉬운 Pretendard 본문
 
-색은 **하양 + 하늘색**이다 (2026-12-23 사용자 결정). 바탕은 세종, 데이터가 주인공인 곳만 레트로 화면(`crt`, 옅은 하늘색 LCD)이다. 테마는 밝은 색 하나만 있다. `bg-white/10`, `bg-black/30` 같은 색 대신 `bg-muted`, `bg-secondary`, `bg-card`를 쓴다.
+색은 **하양 + 하늘색**, 테마는 밝은 색 하나다 (2026-12-23 사용자 결정). 방울이 겹치는 모양은 "겹치는 준비는 한 번만"이라는 서비스 내용을 뜻하므로, 겹침을 보여 줄 때만 본문에서 다시 쓴다.
+
+## 화면 뼈대
+
+- 새 화면은 `<Page title lead above action>`(`components/page.tsx`)으로 만든다. 하늘색 제목 영역과 그 위로 올라오는 흰 종이가 함께 나온다. 제목 영역이 메뉴 뒤까지 올라가므로 `<main>`을 따로 만들지 않는다.
+- 소개와 공고 목록만 `<Hero>`(`components/hero.tsx`)를 직접 쓴다.
+- 점수는 `<ScoreMark score before>`로 보여 준다.
 
 ## 클래스
 
 | 쓸 곳 | 클래스 |
 |---|---|
-| 페이지 `<main>` / 제목 `<h1>` | `page` / `page-title` |
-| 내용을 담는 패널, 폼, 목록 | `glass` + `p-4 sm:p-8` |
-| 핵심 숫자, 메뉴, 점수, AI 작업 과정 | `crt` (한 화면에 1~2개. 처음 나타날 때 `crt-on`) |
-| CRT 안에서 선택된 줄, 경고 | `crt-inverse` (선택과 경고를 바로 붙여 두지 않는다) |
-| 이름과 숫자 사이 점선 | `<span aria-hidden className="leader" />` |
-| 패널 안의 카드 | `rounded-lg border bg-card p-4` |
+| 본문 폭과 좌우 여백 | `wrap` |
+| 화면에서 가장 중요한 수치 한 문장 (한 화면에 하나) | `feature` + `feature-title` |
+| 묶음, 폼 | `rounded-[1.75rem] bg-tint p-5 sm:p-10` |
+| 서로 독립된 항목 (담은 공고, 친구) | `panel p-5 sm:p-10` |
+| 옅은 면 위의 카드 | `rounded-2xl bg-card p-5` |
+| 순서나 이름과 값의 목록 | 카드 대신 `divide-y border-y` |
+| 소제목 | `section-title` |
 
 ## 색과 글꼴
 
-- `bg-primary`(파랑)는 버튼과 현재 메뉴의 **면**에만 쓴다. 밝은 하늘색은 흰 바탕에서 안 읽히니 글자에 쓰지 않는다.
-- 강조 글자와 링크는 `text-phosphor`, 급한 마감과 주의는 `text-urgent`, 보조 설명은 `text-muted-foreground`
-- 본문은 Pretendard. `font-pixel`(Neo둥근모)은 D-day, 숫자, CRT 안의 글자에만 쓰고 크기는 16px의 배수(`text-base`, `text-[2rem]`, `text-5xl`)로 한다. 긴 글(자소서, 분석 설명)에는 쓰지 않는다.
-- 배경의 빛 위에는 큰 제목만 바로 올린다. 작은 글자는 `glass` 안에 넣어야 읽힌다.
-- 명령어와 코드는 `font-mono`(일반 고정폭 글꼴)로 쓴다. 도트 글꼴은 작은 크기에서 뭉개진다.
+- `bg-primary`는 주요 버튼과 현재 메뉴의 면에, `text-brand`는 강조 글자와 링크에 쓴다. 밝은 하늘색은 흰 바탕에서 안 읽히니 글자에 쓰지 않는다.
+- 급한 마감과 주의는 `text-urgent`, 보조 설명은 `text-muted-foreground`. 하늘색 제목 영역과 `feature` 위의 글자는 모두 `foreground`(남색)로 둔다.
+- `font-display`(Hahmlet 명조)는 제목, D-day, 큰 숫자에만 쓴다. 본문, 버튼, 공고 제목, 14px 이하 글자는 Pretendard다.
+- 명령어와 코드는 `font-mono`
 - 주요 동작은 기본 `Button` 하나, 나머지는 `outline`, 되돌리기나 취소는 `ghost`
 
 ## 확인

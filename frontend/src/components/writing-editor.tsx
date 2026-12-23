@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ScoreMark } from "@/components/score-mark";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { request } from "@/lib/api";
@@ -17,20 +18,16 @@ const BUSY_LABELS: Record<WritingRequest["action"], string> = {
 function Score({ evaluation, before }: { evaluation: Evaluation; before?: number }) {
   return (
     <section aria-label="평가">
-      <p className="crt px-5 py-5 text-base">
-        {before !== undefined && <span className="text-2xl text-phosphor/80">{before}점 → </span>}
-        <strong className="text-5xl leading-none font-normal sm:text-[4rem]">{evaluation.score}</strong>점
-      </p>
-      <ul className="mt-6 space-y-5 text-sm">
+      <ScoreMark score={evaluation.score} before={before} />
+      <ul className="mt-8 space-y-6 text-sm">
         {evaluation.criteria.map((c) => (
           <li key={c.name}>
-            <div className="flex items-center gap-3 font-semibold">
+            <div className="flex items-baseline justify-between text-base font-semibold">
               <span>{c.name}</span>
-              <span aria-hidden className="leader text-phosphor" />
-              <span className="font-pixel text-base font-normal text-phosphor">{c.score}/25</span>
+              <span className="tabular-nums text-brand">{c.score}/25</span>
             </div>
             <div className="mt-1 h-1.5 rounded-full bg-foreground/10">
-              <div className="h-full rounded-full bg-phosphor" style={{ width: `${c.score * 4}%` }} />
+              <div className="h-full rounded-full bg-brand" style={{ width: `${c.score * 4}%` }} />
             </div>
             <p className="mt-1.5 break-keep text-muted-foreground">{c.reason}</p>
             <p className="mt-0.5 break-keep">{c.suggestion}</p>
@@ -65,7 +62,7 @@ function EvidenceList({ evidence, text }: { evidence: Evidence[]; text: string }
           <summary className="cursor-pointer font-semibold">스펙에 근거가 있는 문장 {proven.length}개</summary>
           <ul className="mt-2 space-y-2">
             {proven.map((e, i) => (
-              <li key={i} className="border-l-2 border-phosphor pl-2 break-keep">
+              <li key={i} className="border-l-2 border-brand pl-2 break-keep">
                 {e.sentence}
                 <p className="text-muted-foreground">{e.sources.join(" / ")}</p>
               </li>
@@ -118,10 +115,10 @@ export function WritingEditor({
   const hasText = !!text.trim();
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-      <div className="glass space-y-5 p-4 sm:p-8">
+    <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="min-w-0 space-y-6">
         {writing?.adapted_from && (
-          <p className="text-sm font-medium text-phosphor">
+          <p className="text-sm font-medium text-brand">
             {writing.adapted_from}에 쓴 비슷한 답을 이 공고에 맞게 바꿨어요.
           </p>
         )}
@@ -133,7 +130,7 @@ export function WritingEditor({
             disabled={!!busy}
             onChange={(e) => setText(e.target.value)}
             placeholder={question ? "직접 쓰거나, 초안을 받아 고치세요." : "초안을 받으면 내 스펙을 이 공고에 맞는 순서로 정리해요."}
-            className="min-h-72 leading-relaxed md:text-base"
+            className="min-h-80 rounded-[1.75rem] p-5 leading-relaxed sm:p-8 md:text-lg md:leading-relaxed"
           />
           <p
             className={cn(
@@ -229,7 +226,7 @@ export function WritingEditor({
         )}
       </div>
 
-      <aside className="glass space-y-6 p-4 sm:p-6">
+      <aside className="panel space-y-8 p-5 sm:p-8">
         {evaluation ? (
           <div>
             {edited && <p className="mb-2 text-sm text-urgent">글을 고친 뒤에는 다시 평가받아 주세요.</p>}

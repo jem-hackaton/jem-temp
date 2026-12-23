@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Page } from "@/components/page";
 import { SpecForm } from "@/components/spec-form";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -41,11 +42,8 @@ export default function SpecPage() {
   }
 
   return (
-    <main className="page max-w-5xl">
-      <h1 className="page-title">내 스펙</h1>
-      <p className="mt-3 text-lg break-keep">한 번만 등록해 두면 모든 공고와 비교할 때 써요.</p>
-
-      <form onSubmit={parse} className="glass mt-8 space-y-4 p-4 sm:p-8">
+    <Page title="내 스펙" lead="한 번만 등록해 두면 모든 공고와 비교할 때 써요.">
+      <form onSubmit={parse} className="space-y-4 rounded-[1.75rem] bg-tint p-5 sm:p-10">
         <label className="flex flex-col gap-2 text-sm font-medium">
           <span>이력서나 메모 붙여 넣기</span>
           <Textarea
@@ -74,8 +72,8 @@ export default function SpecPage() {
       </form>
 
       {spec && (
-        <section className="glass mt-6 p-4 sm:p-8">
-          <h2 className="text-2xl font-bold">
+        <section className="mt-14">
+          <h2 className="section-title">
             {parsed && !saved ? "정리한 내용을 확인하고 저장하세요" : "저장된 스펙"}
           </h2>
           <SpecForm
@@ -89,7 +87,7 @@ export default function SpecPage() {
           {saved && (
             <p role="status" className="mt-4 text-sm">
               저장했어요.{" "}
-              <Link href="/postings" className="font-medium text-phosphor underline underline-offset-4">
+              <Link href="/postings" className="font-medium text-brand underline underline-offset-4">
                 나와 겹치는 공고 보기
               </Link>
             </p>
@@ -97,6 +95,6 @@ export default function SpecPage() {
         </section>
       )}
       {!me && !loadError && <p className="py-8 text-center text-muted-foreground">불러오는 중이에요.</p>}
-    </main>
+    </Page>
   );
 }

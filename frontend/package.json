@@ -12,7 +12,6 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
-    "@kfonts/neodgm": "^0.5.0",
     "@supabase/supabase-js": "^2.121.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",

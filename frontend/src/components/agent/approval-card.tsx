@@ -17,7 +17,7 @@ export function ApprovalCard({
 }) {
   const [feedback, setFeedback] = useState("");
   return (
-    <Card className="ring-phosphor">
+    <Card className="ring-brand">
       <CardHeader>
         <CardTitle>{request.title}</CardTitle>
         <CardDescription>에이전트가 아래 내용으로 실행하려고 합니다. 확인해 주세요.</CardDescription>

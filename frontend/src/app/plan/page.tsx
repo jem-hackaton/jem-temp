@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { CalendarExport } from "@/components/calendar-export";
+import { Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
 import { usePlan } from "@/hooks/use-plan";
@@ -93,21 +94,21 @@ function PlanCardItem({
         e.dataTransfer.setData("text/plain", card.id);
         e.dataTransfer.effectAllowed = "move";
       }}
-      className="cursor-grab rounded-lg border bg-card p-4 text-sm hover:border-phosphor active:cursor-grabbing"
+      className="cursor-grab rounded-2xl bg-card p-4 text-sm ring-1 ring-border hover:ring-brand active:cursor-grabbing"
     >
       <div className="flex items-baseline justify-between gap-2 text-xs text-muted-foreground">
         <span>
           {KIND_LABELS[card.kind]}, {card.hours}시간
         </span>
         {!done && days !== null && (
-          <span className={cn("font-pixel text-base leading-none text-phosphor", days <= 3 && "text-urgent")}>
+          <span className={cn("font-semibold tabular-nums text-brand", days <= 3 && "text-urgent")}>
             {days < 0 ? "기한 지남" : ddayLabel(days)}
           </span>
         )}
       </div>
       <h3 className={cn("mt-1.5 text-base leading-snug font-semibold break-keep", done && "text-muted-foreground")}>{card.title}</h3>
       {names.length > 1 ? (
-        <p className="mt-1.5 font-medium text-phosphor">
+        <p className="mt-1.5 font-medium text-brand">
           공고 {names.length}개 공통{card.saved_hours > 0 && `, ${card.saved_hours}시간 절약`}
         </p>
       ) : (
@@ -116,7 +117,7 @@ function PlanCardItem({
       {!done && card.exam && <Exam exam={card.exam} />}
       {STUDY_KINDS.includes(card.kind) && (
         <Link
-          className="mt-2 inline-block font-medium text-phosphor underline underline-offset-4"
+          className="mt-2 inline-block font-medium text-brand underline underline-offset-4"
           href={`/study?card=${encodeURIComponent(card.id)}`}
         >
           {done ? "공부한 내용 보기" : "AI와 공부하기"}
@@ -127,7 +128,7 @@ function PlanCardItem({
           {names.map((n) => (
             <li key={n.id}>
               <Link
-                className="font-medium text-phosphor underline underline-offset-4"
+                className="font-medium text-brand underline underline-offset-4"
                 href={prepareHref(
                   n.id,
                   helper.tab,
@@ -214,11 +215,10 @@ function Column({
         setOver(false);
         onDropCard(e.dataTransfer.getData("text/plain"));
       }}
-      className={cn("glass p-3 sm:p-4", over && "border-phosphor ring-1 ring-phosphor")}
+      className={cn("rounded-[1.75rem] bg-tint p-3 sm:p-4", over && "ring-2 ring-brand")}
     >
-      <h2 className="flex items-center gap-3 px-1 text-lg font-semibold">
-        {label} <span aria-hidden className="leader text-phosphor" />
-        <span className="font-pixel text-base font-normal text-phosphor">{cards.length}</span>
+      <h2 className="section-title flex items-baseline justify-between px-2 pt-1">
+        {label} <span className="text-brand">{cards.length}</span>
       </h2>
       {cards.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">{empty}</p>}
       <ul className="mt-3 space-y-3">
@@ -230,38 +230,55 @@ function Column({
   );
 }
 
-function Summary({ plan }: { plan: PlanView }) {
-  const titles = new Map(plan.cards.map((c) => [c.id, c.title]));
+/** 원 두 개가 겹친 자리에 아낀 시간을 넣는다. 원은 준비를 함께 쓰는 공고 */
+function OverlapFigure({ names, hours }: { names: string[]; hours: number }) {
+  const circle = "absolute top-0 flex aspect-square w-[58%] items-center rounded-full border border-white bg-white/40 text-sm";
   return (
-    <div className="mt-6 grid items-start gap-4 lg:grid-cols-2">
-      {(plan.saved_hours > 0 || plan.warnings.length > 0) && (
-        <div className="crt crt-on space-y-5 p-5 text-base sm:p-8">
-          {plan.saved_hours > 0 && (
-            <p className="break-keep">
-              겹치는 준비를 한 번에 묶어 약{" "}
-              <strong className="mx-1 text-5xl leading-tight font-normal sm:text-[4rem]">{plan.saved_hours}시간</strong>을
-              아꼈어요.
-            </p>
-          )}
-          {plan.warnings.length > 0 && (
-            <ul aria-label="일정 주의" className="crt-inverse space-y-1 px-3 py-2 break-keep">
-              {plan.warnings.map((w) => (
-                <li key={w}>{w}</li>
-              ))}
-            </ul>
-          )}
+    <div aria-hidden className="relative mx-auto aspect-[1.72] w-full max-w-md">
+      <p className={cn(circle, "left-0")}>
+        <span className="w-[62%] truncate pl-6">{names[0]}</span>
+      </p>
+      <p className={cn(circle, "right-0 justify-end text-right")}>
+        <span className="w-[62%] truncate pr-6">{names[1]}</span>
+      </p>
+      <p className="absolute inset-0 grid place-items-center font-display text-4xl font-light tracking-tighter sm:text-5xl">
+        {hours}
+      </p>
+    </div>
+  );
+}
+
+function Summary({ plan, postings }: { plan: PlanView; postings: Map<string, Posting> }) {
+  const titles = new Map(plan.cards.map((c) => [c.id, c.title]));
+  const shared = plan.cards.find((c) => c.saved_hours > 0);
+  const names = (shared?.posting_ids ?? []).slice(0, 2).map((id) => postings.get(id)?.org ?? postings.get(id)?.title ?? "");
+  return (
+    <div className="space-y-10">
+      {plan.saved_hours > 0 && (
+        <div className="feature grid items-center gap-8 lg:grid-cols-2">
+          <p className="feature-title">
+            겹치는 준비를 한 번에 묶어 약 <strong className="font-normal">{plan.saved_hours}시간</strong>을 아꼈어요.
+          </p>
+          <OverlapFigure names={names} hours={plan.saved_hours} />
         </div>
       )}
+      {plan.warnings.length > 0 && (
+        <ul aria-label="일정 주의" className="space-y-1 border-l-2 border-urgent pl-4 break-keep">
+          {plan.warnings.map((w) => (
+            <li key={w}>{w}</li>
+          ))}
+        </ul>
+      )}
       {plan.focus.length > 0 && (
-        <section aria-label="먼저 할 일" className="glass p-5 sm:p-8">
-          <h2 className="text-xl font-bold">먼저 할 일</h2>
-          <ol className="mt-3 divide-y">
+        <section aria-label="먼저 할 일" className="grid gap-4 md:grid-cols-[1fr_2fr]">
+          <h2 className="section-title">먼저 할 일</h2>
+          <ol className="divide-y border-y">
             {plan.focus.map((f, i) => (
-              <li key={f.card_id} className="flex gap-4 py-3">
-                <span className="font-pixel text-2xl leading-none text-phosphor">{i + 1}</span>
+              <li key={f.card_id} className="flex gap-6 py-4">
+                <span className="w-6 font-display text-3xl leading-none font-light text-brand">{i + 1}</span>
                 <div className="min-w-0 break-keep">
-                  <p className="font-medium">{titles.get(f.card_id)}</p>
-                  <p className="text-sm text-muted-foreground">{f.reason}</p>
+                  <p className="text-lg font-semibold">{titles.get(f.card_id)}</p>
+                  <p className="text-muted-foreground">{f.reason}</p>
                 </div>
               </li>
             ))}
@@ -279,15 +296,18 @@ export default function PlanPage() {
   const working = syncing || analyzing.size > 0;
 
   return (
-    <main className="page">
-      <h1 className="page-title">준비 일정</h1>
-      <p role="status" className="mt-3 min-h-6">
-        {analyzing.size > 0
-          ? "담은 공고를 분석하고 있어요. 끝나면 일정에 넣을게요."
-          : syncing && "공고마다 필요한 준비를 비교해 겹치는 것을 묶고 있어요."}
-      </p>
+    <Page
+      title="준비 일정"
+      lead={
+        <p role="status" className="min-h-7">
+          {analyzing.size > 0
+            ? "담은 공고를 분석하고 있어요. 끝나면 일정에 넣을게요."
+            : syncing && "공고마다 필요한 준비를 비교해 겹치는 것을 묶고 있어요."}
+        </p>
+      }
+    >
       {error && (
-        <div role="alert" className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-urgent bg-card px-4 py-2 text-sm">
+        <div role="alert" className="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-urgent bg-card px-4 py-2 text-sm">
           <p>{error}</p>
           <Button size="sm" variant="outline" onClick={() => void reload()}>
             다시 시도
@@ -300,7 +320,7 @@ export default function PlanPage() {
       {me?.saved.length === 0 ? (
         <div className="py-16 text-center">
           <p className="text-muted-foreground">공고를 담으면 마감일에 맞춰 할 일을 나눠 드려요.</p>
-          <Link href="/postings" className="mt-2 inline-block font-medium text-phosphor underline underline-offset-4">
+          <Link href="/postings" className="mt-2 inline-block font-medium text-brand underline underline-offset-4">
             공고 보러 가기
           </Link>
         </div>
@@ -309,14 +329,14 @@ export default function PlanPage() {
         cards && (
           <>
             {me && !me.spec && (
-              <p className="mt-3">
-                <Link href="/spec" className="font-medium text-phosphor underline underline-offset-4">
+              <p className="mb-6">
+                <Link href="/spec" className="font-medium text-brand underline underline-offset-4">
                   내 스펙을 등록
                 </Link>
                 하면 공고마다 부족한 준비도 일정에 넣어 드려요.
               </p>
             )}
-            <Summary plan={plan} />
+            <Summary plan={plan} postings={postings} />
             <CalendarExport cards={cards} postings={postings} />
             <div className="mt-6 grid items-start gap-4 md:grid-cols-3">
               {COLUMNS.map((col) => (
@@ -336,6 +356,6 @@ export default function PlanPage() {
           </>
         )
       )}
-    </main>
+    </Page>
   );
 }

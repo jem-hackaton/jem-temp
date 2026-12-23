@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ScoreMark } from "@/components/score-mark";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { request } from "@/lib/api";
@@ -8,15 +9,15 @@ import type { Interview, InterviewRequest, InterviewTurn } from "@/lib/types";
 
 function Turn({ turn, number }: { turn: InterviewTurn; number: number }) {
   return (
-    <li className="glass p-4 sm:p-6">
+    <li className="border-t pt-8">
       <p className="flex items-center gap-3 text-sm text-muted-foreground">
-        <span className="font-pixel text-2xl leading-none text-phosphor">{number}</span> {turn.kind}
+        <span className="font-display text-3xl leading-none font-light text-brand">{number}</span> {turn.kind}
       </p>
-      <p className="mt-2 text-lg leading-snug font-semibold break-keep sm:text-xl">{turn.question}</p>
-      {turn.answer && <p className="mt-4 ml-auto w-fit max-w-[90%] rounded-2xl rounded-tr-sm bg-secondary px-4 py-3 whitespace-pre-wrap">{turn.answer}</p>}
+      <p className="mt-3 text-xl leading-snug font-semibold break-keep sm:text-2xl">{turn.question}</p>
+      {turn.answer && <p className="mt-4 ml-auto w-fit max-w-[90%] rounded-[1.75rem] rounded-tr-md bg-secondary px-6 py-4 whitespace-pre-wrap">{turn.answer}</p>}
       {turn.feedback && (
-        <div className="mt-4 space-y-2 border-t pt-4 text-sm break-keep">
-          <p className="font-pixel text-2xl leading-none text-phosphor">{turn.feedback.score}점</p>
+        <div className="mt-6 space-y-2 break-keep">
+          <p className="text-lg font-semibold tabular-nums text-brand">{turn.feedback.score}점</p>
           <p>{turn.feedback.good}</p>
           <p>{turn.feedback.improve}</p>
           <details>
@@ -32,10 +33,8 @@ function Turn({ turn, number }: { turn: InterviewTurn; number: number }) {
 
 function Report({ report }: { report: NonNullable<Interview["report"]> }) {
   return (
-    <section aria-label="면접 결과" className="glass p-4 sm:p-8">
-      <p className="crt crt-on w-fit px-8 py-5 text-base">
-        <strong className="text-5xl leading-none font-normal sm:text-[4rem]">{report.score}</strong>점
-      </p>
+    <section aria-label="면접 결과" className="panel p-5 sm:p-10">
+      <ScoreMark score={report.score} />
       <p className="mt-5 text-lg break-keep">{report.summary}</p>
       <div className="mt-6 grid gap-6 text-sm md:grid-cols-2">
         {[
@@ -45,7 +44,7 @@ function Report({ report }: { report: NonNullable<Interview["report"]> }) {
           ({ title, items }) =>
             items.length > 0 && (
               <div key={title}>
-                <h3 className="text-lg font-semibold">{title}</h3>
+                <h3 className="section-title">{title}</h3>
                 <ul className="mt-1.5 list-disc space-y-1 pl-5 break-keep">
                   {items.map((x, i) => (
                     <li key={i}>{x}</li>
@@ -103,7 +102,7 @@ export function InterviewRoom({
 
   if (!interview)
     return (
-      <div className="glass max-w-3xl space-y-5 p-4 text-lg sm:p-8">
+      <div className="max-w-3xl space-y-6 rounded-[1.75rem] bg-tint p-5 text-lg sm:p-10">
         <p className="break-keep">
           AI 면접관이 이 공고와 내 스펙, 여기서 쓴 이력서와 자소서를 읽고 질문 4개를 해요. 답이 모호하면 꼬리 질문이
           이어지고, 끝나면 답변마다 점수와 모범 답안을 보여 드려요.
@@ -119,16 +118,16 @@ export function InterviewRoom({
   const waitingForMe = !interview.report && last.answer === null;
   const answered = interview.turns.some((t) => t.answer);
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="max-w-4xl space-y-10">
       {interview.report && <Report report={interview.report} />}
-      <ol className="space-y-4">
+      <ol className="space-y-10">
         {interview.turns.map((t, i) => (
           <Turn key={i} turn={t} number={i + 1} />
         ))}
       </ol>
       {waitingForMe && (
         <form
-          className="glass space-y-4 p-4 sm:p-6"
+          className="space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
             void run("answer");

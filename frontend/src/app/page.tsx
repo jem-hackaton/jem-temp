@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Hero } from "@/components/hero";
 import { buttonVariants } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
 
@@ -22,64 +23,77 @@ const sum = (i: 1 | 2) => EXAMPLE.reduce((total, row) => total + row[i], 0);
 export default function LandingPage() {
   const { me } = useApp();
   return (
-    <main className="page">
-      <section className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-        <div>
-          <h1 className="page-title">
+    <main className="flex flex-1 flex-col">
+      <Hero>
+        <div className="wrap flex min-h-svh flex-col items-center justify-center pt-36 pb-28 text-center">
+          <h1 className="font-display text-[2.15rem] leading-[1.2] font-light tracking-[-0.06em] break-keep sm:text-7xl lg:text-[5.5rem]">
             공고를 담으면
             <br />
             취업 준비가 일정이 돼요
           </h1>
-          <p className="mt-6 max-w-xl text-lg break-keep">
+          <p className="mt-7 max-w-xl text-lg break-keep">
             개취뽀는 여러 공고의 준비를 한 일정으로 합쳐요. 같은 공부를 두 번 계획하지 않고, 자소서와 면접까지 이어서 준비하세요.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="mt-9 flex flex-wrap justify-center gap-3">
             {/* 로그인하지 않았으면 /spec에서 로그인부터 안내한다 */}
             <Link href={me?.spec ? "/postings" : "/spec"} className={buttonVariants({ size: "lg", className: "px-8 text-base" })}>
               시작하기
             </Link>
-            <Link href="/postings" className={buttonVariants({ variant: "outline", size: "lg", className: "text-base" })}>
+            <Link
+              href="/postings"
+              className={buttonVariants({ variant: "outline", size: "lg", className: "border-transparent px-8 text-base" })}
+            >
               공고 먼저 보기
             </Link>
           </div>
         </div>
-        <div className="rounded-lg border bg-card p-5 sm:p-8">
-          <h2 className="text-xl font-bold break-keep">겹치는 준비는 한 번만 해요</h2>
-          <p className="mt-1 text-sm text-muted-foreground">예시: 공고 2개를 담았을 때</p>
-          <ul className="mt-5 grid">
+      </Hero>
+
+      <section aria-labelledby="example" className="wrap grid gap-x-16 gap-y-8 py-20 lg:grid-cols-2 lg:py-28">
+        <div>
+          <h2 id="example" className="page-title">
+            겹치는 준비는
+            <br />한 번만 해요
+          </h2>
+          <p className="mt-4 text-muted-foreground">예시: 공고 2개를 담았을 때</p>
+        </div>
+        <div>
+          <ul className="divide-y border-y text-lg">
             {EXAMPLE.map(([name, apart, merged]) => (
-              <li key={name} className="flex justify-between gap-3 border-t py-3">
+              <li key={name} className="flex justify-between gap-3 py-5">
                 {name}
                 <span className="tabular-nums">
-                  {apart !== merged && <del className="mr-2 text-muted-foreground">{apart}시간</del>}
+                  {apart !== merged && <del className="mr-3 text-muted-foreground">{apart}시간</del>}
                   <span className="font-semibold">{merged}시간</span>
                 </span>
               </li>
             ))}
           </ul>
-          <p className="mt-2 flex items-baseline justify-between gap-3 rounded-lg bg-secondary px-4 py-3 font-semibold">
-            아낀 시간 <span className="text-2xl font-bold tabular-nums">{sum(1) - sum(2)}시간</span>
+          <p className="feature mt-6 flex items-baseline justify-between gap-3 text-lg">
+            아낀 시간 <span className="font-display text-5xl leading-none font-light tracking-tighter sm:text-7xl">{sum(1) - sum(2)}시간</span>
           </p>
         </div>
       </section>
 
-      <section aria-labelledby="steps" className="mt-20">
-        <h2 id="steps" className="text-2xl font-bold sm:text-3xl">
-          이렇게 준비해요
-        </h2>
-        <ol className="mt-6 rounded-lg border bg-card">
-          {STEPS.map(({ title, body }, i) => (
-            <li key={title} className="flex gap-4 border-b px-4 py-6 last:border-b-0 sm:gap-8 sm:px-8">
-              <span aria-hidden className="text-2xl font-bold text-primary tabular-nums">
-                {i + 1}
-              </span>
-              <div className="grid flex-1 gap-x-8 gap-y-1 md:grid-cols-[18rem_1fr]">
-                <h3 className="text-lg font-semibold break-keep">{title}</h3>
-                <p className="break-keep text-muted-foreground">{body}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
+      <section aria-labelledby="steps" className="bg-tint">
+        <div className="wrap py-20 lg:py-28">
+          <h2 id="steps" className="page-title">
+            이렇게 준비해요
+          </h2>
+          <ol className="mt-10 divide-y border-t sm:mt-16">
+            {STEPS.map(({ title, body }, i) => (
+              <li key={title} className="flex gap-5 py-8 sm:gap-10">
+                <span aria-hidden className="w-8 font-display text-4xl leading-none font-light text-brand sm:w-16 sm:text-6xl">
+                  {i + 1}
+                </span>
+                <div className="grid flex-1 gap-x-10 gap-y-2 md:grid-cols-2">
+                  <h3 className="text-xl font-semibold break-keep">{title}</h3>
+                  <p className="break-keep text-muted-foreground">{body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
       </section>
     </main>
   );
