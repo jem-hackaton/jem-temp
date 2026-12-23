@@ -119,7 +119,7 @@ export function Optimizer({
       <details className="mt-4 text-sm text-muted-foreground">
         <summary className="cursor-pointer">계산 기준</summary>
         <p className="mt-2">
-          시간은 AI와 기본값으로 잡은 추정치예요. 면접 준비는 합격한 뒤의 일이라 빼고, 지원서를 낸 공고는 세지 않아요.
+          시간은 처음 잡은 예상 시간이고, 고치거나 걸린 시간을 적으면 그 값으로 다시 계산해요. 면접 준비는 합격한 뒤의 일이라 빼고, 지원서를 낸 공고는 세지 않아요.
           {!shown.exact && " 공고가 많아 정해진 범위에서 찾은 가장 좋은 결과예요."}
         </p>
       </details>

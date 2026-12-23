@@ -6,6 +6,7 @@ import { useState } from "react";
 import cubes from "@/art/cubes.webp";
 import { TimeBudget } from "@/components/budget";
 import { CalendarExport } from "@/components/calendar-export";
+import { ActualHours, EstimateHours, type CardChange } from "@/components/card-hours";
 import { InsightsPanel } from "@/components/insights-panel";
 import { Optimizer } from "@/components/optimizer";
 import { Page } from "@/components/page";
@@ -93,10 +94,16 @@ function PlanCardItem({
   card,
   postings,
   onMove,
+  asking,
+  onUpdate,
+  onAsked,
 }: {
   card: PlanCard;
   postings: Map<string, Posting>;
   onMove: (id: string, status: CardStatus) => void;
+  asking: boolean;
+  onUpdate: (id: string, change: CardChange) => void;
+  onAsked: () => void;
 }) {
   const days = daysLeft(card.due);
   const helper = HELPERS[card.kind];
@@ -124,10 +131,14 @@ function PlanCardItem({
         done && "bg-card/50",
       )}
     >
-      <div className="flex items-center justify-between gap-2 text-xs">
-        <span className="rounded-full bg-tint px-2.5 py-1 font-medium">
-          {KIND_LABELS[card.kind]} {card.hours}시간
-        </span>
+      <div className="flex items-start justify-between gap-2 text-xs">
+        {done ? (
+          <span className="rounded-full bg-tint px-2.5 py-1 font-medium">
+            {KIND_LABELS[card.kind]} {card.hours}시간
+          </span>
+        ) : (
+          <EstimateHours card={card} kind={KIND_LABELS[card.kind]} onChange={(change) => onUpdate(card.id, change)} />
+        )}
         {!done && days !== null && (
           <span className={cn("font-semibold tabular-nums text-brand", days <= 3 && "text-urgent")}>
             {days < 0 ? "기한 지남" : ddayLabel(days)}
@@ -182,6 +193,7 @@ function PlanCardItem({
           ))}
         </div>
       </div>
+      {done && <ActualHours card={card} asking={asking} onChange={(change) => onUpdate(card.id, change)} onClose={onAsked} />}
       <details className="mt-3 border-t pt-2 text-muted-foreground">
         <summary className="cursor-pointer text-xs">자세히</summary>
         <div className="mt-2 space-y-2 break-keep">
@@ -230,6 +242,9 @@ function Column({
   postings,
   onDropCard,
   onMove,
+  asking,
+  onUpdate,
+  onAsked,
 }: {
   label: string;
   empty: string;
@@ -237,10 +252,14 @@ function Column({
   postings: Map<string, Posting>;
   onDropCard: (id: string) => void;
   onMove: (id: string, status: CardStatus) => void;
+  asking: string | null;
+  onUpdate: (id: string, change: CardChange) => void;
+  onAsked: () => void;
 }) {
   const [over, setOver] = useState(false);
   const [open, setOpen] = useState(false);
-  const sorted = [...cards].sort((a, b) => (a.due ?? "9999").localeCompare(b.due ?? "9999"));
+  // 방금 끝낸 카드는 접히지 않게 맨 위에 둔다
+  const sorted = [...cards].sort((a, b) => Number(b.id === asking) - Number(a.id === asking) || (a.due ?? "9999").localeCompare(b.due ?? "9999"));
   const hidden = cards.length - SHOWN;
   return (
     <section
@@ -267,7 +286,7 @@ function Column({
       )}
       <ul className="mt-3 space-y-2.5">
         {(open ? sorted : sorted.slice(0, SHOWN)).map((c) => (
-          <PlanCardItem key={c.id} card={c} postings={postings} onMove={onMove} />
+          <PlanCardItem key={c.id} card={c} postings={postings} onMove={onMove} asking={c.id === asking} onUpdate={onUpdate} onAsked={onAsked} />
         ))}
       </ul>
       {hidden > 0 && (
@@ -355,9 +374,14 @@ function Summary({
     return card ? [{ card, reason }] : [];
   });
   const best = plan.optimization;
+  // 남은 준비의 범위. 함께 쓰는 카드는 한 번만 더한다
+  const ids = new Set(plan.prices.flatMap((p) => p.items.filter((i) => !i.done).map((i) => i.card_id)));
+  const left = cards.filter((c) => ids.has(c.id));
+  const low = left.reduce((sum, c) => sum + (c.low ?? c.hours), 0);
+  const high = left.reduce((sum, c) => sum + (c.high ?? c.hours), 0);
   const stats = [
     plan.saved_hours > 0 && { label: "겹쳐서 아낀 시간", value: `${plan.saved_hours}시간` },
-    plan.prices.length > 0 && { label: "남은 준비", value: `${plan.budget.needed}시간` },
+    plan.prices.length > 0 && { label: "남은 준비", value: `${plan.budget.needed}시간`, note: low < high ? `${low}~${high}시간 예상` : undefined },
     best && best.candidates > 0 && { label: "지원 가능", value: `${best.best.posting_ids.length}/${best.candidates}곳` },
   ].filter((s) => !!s);
   return (
@@ -369,9 +393,19 @@ function Summary({
             <div key={s.label} className="panel px-3 py-4 break-keep sm:px-5">
               <dt className="text-xs text-muted-foreground sm:text-sm">{s.label}</dt>
               <dd className="mt-1 text-2xl font-semibold tracking-[-0.022em] tabular-nums sm:text-3xl">{s.value}</dd>
+              {"note" in s && s.note && <dd className="text-xs text-muted-foreground tabular-nums">{s.note}</dd>}
             </div>
           ))}
         </dl>
+      )}
+      {!!plan.calibrations?.length && (
+        <ul aria-label="내 기록으로 보정" className="panel space-y-1 px-5 py-3 text-sm break-keep">
+          {plan.calibrations.map((c) => (
+            <li key={c.kind}>
+              {KIND_LABELS[c.kind]} 시간은 예상의 {c.ratio}배 걸렸어요(기록 {c.count}개). 남은 {KIND_LABELS[c.kind]}에는 {c.factor}배를 곱했어요.
+            </li>
+          ))}
+        </ul>
       )}
       {plan.warnings.length > 0 && (
         <details className="panel px-5 py-3 break-keep text-urgent">
@@ -518,12 +552,17 @@ function PostingFilter({ list, cards, only, onChange }: { list: Posting[]; cards
 
 export default function PlanPage() {
   const { me, analyzing, loadError } = useApp();
-  const { plan, cards, error, syncing, drops, finished, closeDrops, move, setDaily, decideReuse, addCert, reload } = usePlan();
+  const { plan, cards, error, syncing, drops, finished, closeDrops, move, updateCard, setDaily, decideReuse, addCert, reload } = usePlan();
   const postings = new Map(me?.saved.map((s) => [s.posting.id, s.posting]));
   const active = (me?.saved ?? []).filter((s) => !s.rejected).map((s) => s.posting);
   active.sort((a, b) => (a.deadline ?? "9999").localeCompare(b.deadline ?? "9999"));
   const [picked, setPicked] = useState<string | null>(null);
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("todo");
+  const [asking, setAsking] = useState<string | null>(null); // 방금 끝낸 카드. 걸린 시간을 묻는다
+  const moveCard = (id: string, status: CardStatus) => {
+    move(id, status);
+    setAsking(status === "done" ? id : null);
+  };
   const only = active.some((p) => p.id === picked) ? picked : null; // 고른 공고를 빼거나 불합격으로 바꾸면 전체로 돌아간다
   const working = syncing || analyzing.size > 0;
 
@@ -575,7 +614,7 @@ export default function PlanPage() {
               <ReusePanel cards={cards} postings={postings} onDecide={decideReuse} />
             </div>
             {plan.today.length > 0 && <TodayStudy items={plan.today} />}
-            <Summary plan={plan} cards={cards} postings={postings} onMove={move} />
+            <Summary plan={plan} cards={cards} postings={postings} onMove={moveCard} />
             <div role="tablist" aria-label="일정 보기" className="mt-8 mb-4 flex gap-1 border-b">
               {TABS.map((t) => (
                 <button
@@ -605,10 +644,13 @@ export default function PlanPage() {
                     empty={col.empty}
                     cards={cards.filter((c) => c.status === col.status && (!only || c.posting_ids.includes(only)))}
                     postings={postings}
-                    onMove={move}
+                    onMove={moveCard}
                     onDropCard={(id) => {
-                      if (cards.some((c) => c.id === id && c.status !== col.status)) move(id, col.status);
+                      if (cards.some((c) => c.id === id && c.status !== col.status)) moveCard(id, col.status);
                     }}
+                    asking={asking}
+                    onUpdate={updateCard}
+                    onAsked={() => setAsking(null)}
                   />
                 ))}
               </div>
