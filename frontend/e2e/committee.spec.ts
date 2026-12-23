@@ -141,6 +141,7 @@ test("자소서 확인 → 서류 순위와 준비 효과 → 선택한 면접 �
   await page.getByRole("button", { name: "답변 시작하기" }).click({ timeout: 30_000 });
   await page.evaluate(() => ((window as unknown as { __say: string }).__say = "느려서요"));
   await page.getByRole("button", { name: "답변 끝내기" }).click();
+  await page.getByRole("button", { name: "이 답변 제출하기" }).click();
   await expect(result).toContainText("31명 중 1위");
   await expect(result).toContainText("서류 18위에서 면접 뒤 1위로 올랐어요");
   await expect(result).toContainText("무작위로 정했어요");

@@ -638,13 +638,15 @@ async function openInterview(page: Page) {
   await page.getByRole("navigation", { name: "준비 도우미" }).getByRole("link", { name: "AI 면접" }).click();
 }
 
-async function say(page: Page, words: string) {
-  await page.getByRole("button", { name: "답변 시작하기" }).click();
+async function say(page: Page, words: string, start = "답변 시작하기") {
+  await page.getByRole("button", { name: start }).click();
   await expect(page.getByText(/답변 중 \d:\d\d/)).toBeVisible();
   await page.waitForTimeout(1200); // 웹캠이 몇 장면 분석할 시간
   await page.evaluate((w) => ((window as unknown as { __say: string }).__say = w), words);
   await page.getByRole("button", { name: "답변 끝내기" }).click();
+  await expect(page.getByRole("region", { name: "내 답변 확인" })).toContainText(words);
 }
+const submit = (page: Page) => page.getByRole("button", { name: "이 답변 제출하기" }).click();
 
 test("메뉴의 AI 면접에서 공고를 골라 바로 면접 화면으로 간다", async ({ page }) => {
   await mockApi(page);
@@ -679,10 +681,14 @@ test.describe("AI 면접", () => {
     const room = page.getByRole("region", { name: "면접장" });
     await expect(room.getByRole("heading", { name: "왜 Redis를 썼나요?" })).toBeVisible({ timeout: 30_000 });
     await expect(room.getByLabel("내 모습")).toBeVisible();
-    await say(page, "음 조회가 느려서 어 캐시를 넣었습니다");
+    await say(page, "잘못 알아들은 말");
+    expect(sentAnswers).toEqual([]); // 확인하기 전에는 보내지 않는다
+    await say(page, "음 조회가 느려서 어 캐시를 넣었습니다", "다시 답변하기");
+    await submit(page);
     await expect(room.getByRole("heading", { name: "만료 시간은 어떻게 정했나요?" })).toBeVisible();
     await expect(page.getByText("음 조회가 느려서")).toHaveCount(0); // 진행 중에는 지난 답을 보여 주지 않는다
     await say(page, "자정으로 정했습니다");
+    await submit(page);
 
     const result = page.getByRole("region", { name: "면접 결과" });
     await expect(result).toContainText("70점");
@@ -720,9 +726,11 @@ test.describe("AI 면접", () => {
     await expect.poll(() => spoken(page)).toHaveLength(2);
 
     await say(page, "조회가 느려서 캐시를 넣었습니다");
+    await submit(page);
     await expect(room.getByRole("heading", { name: "만료 시간은 어떻게 정했나요?" })).toBeVisible();
     await expect.poll(async () => (await spoken(page)).at(-1)).toBe("만료 시간은 어떻게 정했나요?");
     await say(page, "자정으로 정했습니다");
+    await submit(page);
     await expect(page.getByRole("region", { name: "면접 결과" })).toContainText("70점");
 
     const [first] = sentAnswers;
