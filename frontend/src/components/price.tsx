@@ -11,7 +11,7 @@ export function TimeBar({ price }: { price: Price }) {
           {price.full}시간 중 {price.discount}시간 완료
         </span>
       </p>
-      <div aria-hidden className="mt-2 h-2 overflow-hidden rounded-full bg-input">
+      <div aria-hidden className="mt-2 h-2 overflow-hidden rounded-full bg-input not-dark:bg-foreground/8">
         <div className="h-full rounded-full bg-ring" style={{ width: `${price.full ? (price.discount / price.full) * 100 : 0}%` }} />
       </div>
     </div>
