@@ -14,7 +14,7 @@ export function SiteHeader() {
   const { user, login, logout, me, error, clearError, loadError, reload } = useApp();
   const items = [
     { href: "/spec", label: "내 스펙" },
-    { href: "/postings", label: "공고" },
+    { href: "/postings", label: "공고 찾기" },
     { href: "/saved", label: "담은 공고", count: me?.saved.length },
     { href: "/plan", label: "일정" },
     { href: "/committee", label: "모의 심사" },
