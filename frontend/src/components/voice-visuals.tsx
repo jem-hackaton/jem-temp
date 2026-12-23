@@ -77,24 +77,25 @@ function useVoiceCanvas(props: Props, mode: Mode) {
           const envelope = (0.5 + 0.5 * Math.sin(time * 3.7 + 0.8 * Math.sin(time * 1.3))) ** 2;
           target = (0.18 + 0.65 * envelope) * (0.72 + 0.28 * Math.sin(time * 7.1 + i * 0.31));
         }
-        levels[i] = mix(levels[i], target, dt, reduced ? 0.9 : target > levels[i] ? 0.025 : 0.16);
+        levels[i] = mix(levels[i], target, dt, target > levels[i] ? 0.025 : 0.16);
         total += levels[i];
       }
       const energy = total / BANDS;
-      loudness = mix(loudness, energy, dt, reduced ? 0.9 : energy > loudness ? 0.025 : 0.18);
+      loudness = mix(loudness, energy, dt, reduced ? 0.25 : energy > loudness ? 0.025 : 0.18);
       if (width > 0 && height > 0) {
         ctx.clearRect(0, 0, width, height);
         if (mode === "orb") {
           const size = Math.min(width, height);
           const cx = width / 2, cy = height / 2;
+          // 움직임 줄이기에서는 물결을 빼고, 말하는 중인지 알 수 있게 크기와 밝기만 천천히 바꾼다.
           const breath = reduced ? 0 : Math.sin(time * 0.85);
-          const radius = size * (0.255 + 0.012 * breath + (reduced ? 0.012 : 0.025) * loudness);
+          const radius = size * (0.255 + 0.012 * breath + (reduced ? 0.12 : 0.025) * loudness);
           // 빛은 가장자리 안에서 완전히 사라진다. "transparent"는 검정이라 밝은 화면에서 회색으로 번진다.
           const halo = ctx.createRadialGradient(cx, cy, size * 0.12, cx, cy, size * 0.48);
           halo.addColorStop(0, colors.ring);
           halo.addColorStop(0.55, colors.primary);
           halo.addColorStop(1, `${colors.primary}00`);
-          ctx.globalAlpha = 0.25 + loudness * 0.2;
+          ctx.globalAlpha = 0.25 + loudness * (reduced ? 0.5 : 0.2);
           ctx.fillStyle = halo;
           ctx.fillRect(0, 0, width, height);
           let treble = 0;
@@ -130,7 +131,7 @@ function useVoiceCanvas(props: Props, mode: Mode) {
             }
             ctx.strokeStyle = layer % 2 ? colors.brand : colors.ring;
             ctx.lineWidth = Math.max(1, size / 240);
-            ctx.globalAlpha = 0.22 + loudness * (reduced ? 0.15 : 0.75);
+            ctx.globalAlpha = 0.22 + loudness * 0.75;
             ctx.stroke();
           }
         } else {
@@ -148,7 +149,8 @@ function useVoiceCanvas(props: Props, mode: Mode) {
           for (let i = 0; i < count; i++) {
             const distance = count === 1 ? 0 : Math.abs((i - (count - 1) / 2) / ((count - 1) / 2));
             const spectral = levels[Math.round(distance * (BANDS - 1))];
-            const level = reduced ? loudness * 0.12 : 0.97 * spectral ** 1.65;
+            // 막대는 마이크가 듣고 있다는 표시라 움직임 줄이기에서도 그대로 움직인다.
+            const level = 0.97 * spectral ** 1.65;
             const length = Math.max(0, (height * 0.96 - thickness) * level);
             const x = spacing * (i + 0.5);
             ctx.beginPath();
