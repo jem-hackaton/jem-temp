@@ -74,14 +74,17 @@ test("A사 등록 → 3개 완료 → B사 등록 → 재사용 적용 → 불�
 
   // 1차에 합격해야 2차 결과를 적을 수 있고, 단계를 더할 수 있다. 어느 단계든 떨어지면 그 회사는 불합격이다
   const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const rows = page.getByRole("list", { name: "담은 공고" }).getByRole("listitem");
+  await rows.filter({ hasText: "누리페이" }).getByRole("button").click();
   await expect(button("누리페이 2차 면접 불합격")).toHaveCount(0);
   await button("누리페이 1차 서류 합격").click();
   await expect(page.getByText("2차 면접 결과 대기")).toBeVisible();
   await expect(page.getByLabel("지원 요약")).toHaveText("지원 1곳, 서류 합격 1곳, 면접 대기 1곳");
+  await button("닫기").click();
   await page.getByRole("group", { name: "지원 상태" }).getByRole("button", { name: "결과 대기 1" }).click();
   await expect(page.getByRole("list", { name: "담은 공고" }).getByRole("heading")).toHaveCount(1);
 
-  // 단계를 고치고 환승하는 것은 공고를 눌러 여는 창에서 한다
+  // 단계를 고치고 환승하는 것도 공고를 눌러 여는 창에서 한다
   await page.getByRole("list", { name: "담은 공고" }).getByRole("heading").getByRole("button").click();
   await button("누리페이 단계 고치기").click();
   await button("단계 추가").click();
