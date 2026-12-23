@@ -10,7 +10,7 @@
   --font-sans: "Pretendard Variable", Pretendard, system-ui, sans-serif;
   --font-heading: var(--font-sans);
   --font-pixel: "Neo둥근모", ui-monospace, monospace;
-  --font-mono: var(--font-pixel);
+  --font-mono: ui-monospace, Consolas, Menlo, monospace;
   --color-urgent: var(--urgent);
   --color-phosphor: var(--phosphor);
   --color-phosphor-ink: var(--phosphor-ink);
