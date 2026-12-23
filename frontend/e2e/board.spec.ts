@@ -69,6 +69,12 @@ const insights: Insights = {
 type SentAnswer = { answer: string; signals: { seconds: number; face: number | null; gaze: number | null; chars_per_min: number | null; fillers: number | null } };
 const sentAnswers: SentAnswer[] = []; // 면접에서 보낸 답과 태도 수치
 
+/** 공고 모달의 더보기 메뉴에서 고른다 */
+async function more(page: Page, name: string) {
+  await page.getByRole("button", { name: "더보기" }).click();
+  await page.getByRole("menuitem", { name, exact: true }).click();
+}
+
 async function mockApi(page: Page) {
   sentAnswers.length = 0;
   const me: Me = { spec: null, saved: [], storage: "supabase" };
@@ -282,12 +288,13 @@ test("스펙 등록 → 겹치는 공고 먼저 보기 → 담기 → 갭 분석
 
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("link", { name: /담은 공고/ }).click();
+  await page.getByRole("button", { name: "서버 인턴", exact: true }).click();
   await expect(page.getByText("Docker 경험")).toBeVisible();
   await expect(page.getByText("추정", { exact: true })).toBeVisible();
   await page.getByText("근거 보기").click();
   await expect(page.getByText("기술: Java", { exact: true })).toBeVisible();
 
-  await page.getByRole("button", { name: "빼기" }).click();
+  await more(page, "빼기");
   await expect(page.getByText("아직 담은 공고가 없어요.")).toBeVisible();
 });
 
@@ -329,6 +336,7 @@ test("자소서 초안 → 평가 → 질문에 답해 개선 → 점수 변화"
   await page.goto("/postings");
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("link", { name: /담은 공고/ }).click();
+  await page.getByRole("button", { name: "서버 인턴", exact: true }).click();
   await page.getByRole("link", { name: "자소서·면접 준비" }).click();
 
   await page.getByRole("textbox", { name: "문항", exact: true }).fill("협업 경험");
@@ -359,6 +367,7 @@ test("자소서 문항 추가 → 수정해도 쓰던 글 유지 → 삭제", as
   await page.goto("/postings");
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("link", { name: /담은 공고/ }).click();
+  await page.getByRole("button", { name: "서버 인턴", exact: true }).click();
   await page.getByRole("link", { name: "자소서·면접 준비" }).click();
   await page.getByRole("link", { name: "자기소개서" }).click();
 
@@ -388,12 +397,43 @@ test("자소서 문항 추가 → 수정해도 쓰던 글 유지 → 삭제", as
 });
 
 
+test("담은 공고 → 정렬을 바꾸고, 끝난 공고는 접어 둔다", async ({ page }) => {
+  await mockApi(page);
+  const item = (id: string, due: string, score: number, over: Partial<SavedPosting> = {}): SavedPosting => ({
+    posting: { ...POSTINGS[0], id, title: id, deadline: due },
+    saved_at: "2026-12-23", source_text: null, stages: [], rejected: false, passed: false, record: null,
+    analysis: { summary: "", requirements: [], essay_questions: [], schedule: [], score, basis: "original", stale: false },
+    ...over,
+  });
+  const saved = [
+    item("급한 공고", deadline(2), 30),
+    item("잘 맞는 공고", deadline(20), 80),
+    item("결과 기다리는 공고", deadline(-3), 50, { stages: [{ name: "서류", result: "passed" }, { name: "면접", result: null }] }),
+    item("지나간 공고", deadline(-1), 90),
+    item("떨어진 공고", deadline(5), 90, { rejected: true }),
+  ];
+  await page.route("**/api/me", (r) => r.fulfill({ json: { spec: SPEC, saved, storage: "supabase" } satisfies Me }));
+  await page.goto("/saved");
+  const titles = page.getByRole("list", { name: "진행 중인 공고" }).getByRole("heading");
+  await expect(titles).toHaveText(["급한 공고", "잘 맞는 공고", "결과 기다리는 공고"]); // 마감 3일 이내는 점수가 낮아도 맨 위
+  await page.getByRole("button", { name: "마감 빠른 순" }).click();
+  await expect(titles).toHaveText(["급한 공고", "결과 기다리는 공고", "잘 맞는 공고"]);
+
+  const done = page.getByRole("list", { name: "끝난 공고" });
+  await expect(done).toBeHidden();
+  await page.getByText("끝난 공고 2개").click();
+  await expect(done.getByRole("heading")).toHaveText(["지나간 공고", "떨어진 공고"]);
+});
+
 test("불합격 → 남은 준비 → 조금만 더하면 되는 공고 담기", async ({ page }) => {
   await mockApi(page);
   await page.goto("/postings");
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("link", { name: /담은 공고/ }).click();
-  await page.getByRole("button", { name: "불합격" }).click();
+  await page.getByRole("button", { name: "서버 인턴", exact: true }).click();
+  await more(page, "불합격");
+  await expect(page.getByLabel("결과", { exact: true })).toHaveValue("failed"); // 바로 기록을 남길 수 있다
+  await page.getByRole("form", { name: "지원 기록" }).getByRole("button", { name: "닫기" }).click();
 
   const panel = page.getByRole("region", { name: "남은 준비" });
   await expect(panel).toContainText("여기에 쓴 21시간 중 16시간은 남아 있어요.");
@@ -402,7 +442,7 @@ test("불합격 → 남은 준비 → 조금만 더하면 되는 공고 담기",
   await panel.getByRole("button", { name: "프론트엔드 채용 담기" }).click();
   await expect(panel.getByRole("link", { name: "일정 보기" })).toBeVisible();
 
-  await page.getByRole("button", { name: "불합격 취소" }).click();
+  await more(page, "불합격 취소");
   await expect(panel).toBeHidden();
 });
 
@@ -411,14 +451,15 @@ test("지원 기록 → 단계, 면접 질문, 자소서를 남기고 다시 열
   await page.goto("/postings");
   await page.getByRole("button", { name: "프론트엔드 채용 담기" }).click();
   await page.goto("/saved");
-  await page.getByRole("button", { name: "지원 기록" }).click();
+  await page.getByRole("button", { name: "프론트엔드 채용", exact: true }).click();
+  await more(page, "지원 기록");
   await page.getByLabel("결과", { exact: true }).selectOption({ label: "불합격" });
   await page.getByLabel("전형").selectOption({ label: "면접" });
   await page.getByLabel("실제로 받은 면접 질문").fill("인덱스란?\n협업 경험은?");
   await page.getByLabel("제출한 자기소개서").fill("동아리에서 배웠습니다.");
   await page.getByRole("button", { name: "기록 저장" }).click();
-  await expect(page.getByText("면접 불합격", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "지원 기록" }).click();
+  await expect(page.getByRole("dialog").getByText("면접 불합격", { exact: true })).toBeVisible();
+  await more(page, "지원 기록");
   await expect(page.getByLabel("실제로 받은 면접 질문")).toHaveValue("인덱스란?\n협업 경험은?");
 });
 
@@ -559,6 +600,7 @@ async function openInterview(page: Page) {
   await page.goto("/postings");
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("link", { name: /담은 공고/ }).click();
+  await page.getByRole("button", { name: "서버 인턴", exact: true }).click();
   await page.getByRole("link", { name: "자소서·면접 준비" }).click();
   await page.getByRole("link", { name: "AI 면접" }).click();
 }

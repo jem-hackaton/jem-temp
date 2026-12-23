@@ -39,7 +39,8 @@ test("모의 심사 → 순위와 토론 → 남은 준비의 효과 → 직접 
   await page.getByRole("button", { name: "공고 직접 등록" }).click();
   await page.getByRole("button", { name: demo.postings[0].label }).click();
   await page.getByRole("button", { name: "공고 등록", exact: true }).click();
-  await page.getByRole("main").getByRole("link", { name: "모의 심사" }).click();
+  await page.getByRole("list", { name: "진행 중인 공고" }).getByRole("button").click();
+  await page.getByRole("dialog").getByRole("link", { name: "모의 심사" }).click();
   await page.getByRole("button", { name: "모의 심사 시작" }).click();
 
   const result = page.getByRole("region", { name: "내 순위" });
