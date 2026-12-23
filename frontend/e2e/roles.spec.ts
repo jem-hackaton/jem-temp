@@ -97,7 +97,7 @@ test("고른 직무는 다른 화면을 여러 곳 다녀와도 남는다", asyn
     await expect(page).not.toHaveURL(/postings/);
     await expect(page.getByRole("navigation").getByRole("link", { name, exact: true })).toHaveAttribute("aria-current", "page");
   }
-  await page.getByRole("navigation").getByRole("link", { name: "공고", exact: true }).click();
+  await page.getByRole("navigation").getByRole("link", { name: "공고 찾기", exact: true }).click();
   await expect(role(page, /게임/)).toHaveAttribute("aria-pressed", "true");
   await expect(titles(page)).toHaveText(["캐릭터 기획자"]);
   await expect(role(page, "앱 0")).toHaveCSS("opacity", "0.6"); // 공고가 없는 버튼은 흐리다
