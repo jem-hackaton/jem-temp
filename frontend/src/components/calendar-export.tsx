@@ -72,12 +72,12 @@ export function CalendarExport({ cards, postings }: { cards: PlanCard[]; posting
 
   if (events.length === 0) return null;
   return (
-    <div className="mt-10">
+    <div className="mt-8">
       <Button variant="outline" aria-expanded={open} disabled={busy} onClick={toggleOpen}>
         캘린더에 등록
       </Button>
       {open && (
-        <section aria-label="캘린더 등록" className="panel mt-4 p-5 sm:p-10">
+        <section aria-label="캘린더 등록" className="panel mt-4 p-5 sm:p-8">
           <h2 className="section-title">
             {selected.length === 0
               ? "등록할 일정을 골라 주세요."
@@ -90,7 +90,7 @@ export function CalendarExport({ cards, postings }: { cards: PlanCard[]; posting
               Google 연결이 설정되지 않아 파일로만 받을 수 있어요. 받은 파일은 Google 캘린더 설정의 가져오기에서 넣으세요.
             </p>
           )}
-          <ul className="mt-4 max-h-96 divide-y overflow-y-auto rounded-2xl border bg-card">
+          <ul className="mt-4 max-h-96 divide-y overflow-y-auto rounded-xl border bg-card">
             {events.map((e) => (
               <li key={e.id}>
                 <label className="flex cursor-pointer items-start gap-3 px-4 py-3 text-sm">
