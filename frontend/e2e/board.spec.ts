@@ -600,7 +600,7 @@ async function openInterview(page: Page) {
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("link", { name: /담은 공고/ }).click();
   await page.getByRole("link", { name: "자소서·면접 준비" }).click();
-  await page.getByRole("link", { name: "AI 면접" }).click();
+  await page.getByRole("navigation", { name: "준비 도우미" }).getByRole("link", { name: "AI 면접" }).click();
 }
 
 async function say(page: Page, words: string) {
@@ -610,6 +610,26 @@ async function say(page: Page, words: string) {
   await page.evaluate((w) => ((window as unknown as { __say: string }).__say = w), words);
   await page.getByRole("button", { name: "답변 끝내기" }).click();
 }
+
+test("메뉴의 AI 면접에서 공고를 골라 바로 면접 화면으로 간다", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/interview");
+  await expect(page.getByRole("link", { name: "내 스펙 등록" })).toBeVisible();
+  await page.goto("/spec");
+  await page.getByRole("button", { name: "예시로 채우기" }).click();
+  await page.getByRole("button", { name: /저장/ }).click();
+  await expect(page.getByText("저장했어요.")).toBeVisible();
+
+  const menu = page.getByRole("navigation", { name: "주 메뉴" }).getByRole("link", { name: "AI 면접" });
+  await menu.click();
+  await expect(page.getByRole("link", { name: "공고 보러 가기" })).toBeVisible();
+  await page.goto("/postings");
+  await page.getByRole("button", { name: "서버 인턴 담기" }).click();
+  await menu.click();
+  await expect(menu).toHaveAttribute("aria-current", "page");
+  await page.getByRole("link", { name: "서버 인턴 면접 보기" }).click();
+  await expect(page.getByRole("button", { name: "음성 면접 시작" })).toBeVisible();
+});
 
 test.describe("AI 면접", () => {
   // 가짜 카메라(테스트 화면)라 얼굴은 없지만, 모델을 불러와 분석하고 수치를 보내는지 확인한다
