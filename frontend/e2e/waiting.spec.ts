@@ -42,6 +42,7 @@ test.describe("AI 면접을 기다리는 동안", () => {
     const now = room.locator('[aria-current="step"]');
     await expect(room.getByText("질문을 준비하고 있어요.")).toBeInViewport();
     await expect(now).toContainText("질문 준비");
+    await expect(room.getByText("소리를 켜 주세요.")).toBeVisible(); // 첫 질문을 놓치지 않게 미리 알린다
     await expect(page.getByRole("button", { name: "음성 면접 시작" })).toBeHidden(); // 면접장만 남긴다
     release();
     await expect(now).toContainText("목소리 준비");

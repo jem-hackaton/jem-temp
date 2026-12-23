@@ -371,7 +371,7 @@ export function InterviewRoom({
     busy === "prepare"
       ? { text: mode === "voice" ? "마이크를 켜고 있어요." : "카메라와 마이크를 켜고 있어요.", note: mode === "voice" ? undefined : "처음에는 몇 초 걸려요.", step: 0 }
       : busy === "start"
-        ? { text: "질문을 준비하고 있어요.", note: "공고와 내 스펙, 자소서를 읽고 무엇을 물어볼지 고르는 중이에요.", step: 1 }
+        ? { text: "질문을 준비하고 있어요.", note: "공고와 내 스펙, 자소서를 읽고 있어요. 곧 소리로 질문하니 소리를 켜 주세요.", step: 1 }
         : busy === "answer"
           ? interview?.remaining
             ? { text: "답변을 듣고 다음 질문을 준비하고 있어요." }
