@@ -25,6 +25,8 @@ type AppState = {
   saveRecord: (postingId: string, record: ApplyRecord) => Promise<boolean>;
   importPosting: (text: string, url: string) => Promise<boolean>;
   saveSpec: (spec: Spec) => Promise<boolean>;
+  /** 포트폴리오 PDF를 올린다. null이면 지운다. 실패하면 에러를 던진다 */
+  savePortfolio: (file: File | null) => Promise<void>;
 };
 
 const AppContext = createContext<AppState | null>(null);
@@ -187,6 +189,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           setError(message(e));
           return false;
         }
+      },
+      savePortfolio: async (file) => {
+        const body = new FormData();
+        if (file) body.append("file", file);
+        setMe(await request<Me>(file ? "PUT" : "DELETE", "/api/spec/portfolio", file ? body : undefined));
       },
     }),
     [user, me, board, loadError, error, analyzing, analyze, loadBoard, loadMe, put, hasSpec],

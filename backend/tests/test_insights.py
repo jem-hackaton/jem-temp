@@ -8,12 +8,12 @@ import app.jobs.insights as insights
 import app.jobs.interview as interview
 import app.jobs.plan as plan
 from app.jobs.store import get_store
-from app.schemas import (Analysis, Card, CardSource, Documents, Evidence, Plan, Posting, Project, Requirement,
+from app.schemas import (Analysis, Card, CardSource, Documents, Evidence, Plan, Posting, Requirement,
                          SavedPosting, Spec, Writing)
 
 A = {"X-User-Id": "00000000-0000-4000-8000-00000000000a"}
 USER = A["X-User-Id"]
-APP = "프로젝트: 학식 알리미 (팀장), Java"
+APP = "활동: 학식 알리미 (동아리)"
 
 
 def req(text, status="gap", evidence=()):
@@ -42,9 +42,9 @@ def store(monkeypatch):
     s.put_saved(USER, saved("a", req("SQL"), req("Docker"), req("Java", "met", [APP])))
     s.put_saved(USER, saved("b", req("DB 활용"), req("협업", "met", ["활동: 봉사 동아리"]), req("Git", "met", ["기술: Git"])))
     s.put_plan(USER, Plan(cards=[card("sql", ("a", "SQL"), ("b", "DB 활용")), card("docker", ("a", "Docker"), hours=2)]))
-    s.put_spec(USER, Spec(name=None, school=None, major=None, grade=None, gpa=None, desired_roles=[], skills=[], experiences=["봉사 동아리"],
-                          projects=[Project(name="학식 알리미", role="팀장", stack=["Java"], outcomes=[])], certificates=[], awards=[],
-                          languages=[], links=[]))
+    s.put_spec(USER, Spec.model_validate({"activities": [
+        {"kind": kind, "name": name, "start": None, "end": None, "description": None}
+        for kind, name in (("동아리", "학식 알리미"), (None, "봉사 동아리"))]}))
     yield s
     get_store.cache_clear()
 

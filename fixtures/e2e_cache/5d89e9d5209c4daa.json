@@ -1,21 +1,21 @@
 {
- "summary": "Java와 Spring Boot를 활용한 백엔드 프로젝트 경험, API 성능 개선 성과가 강점이에요. REST API 경험을 명확히 정리하고 Docker·AWS EC2·JUnit 경험을 보완해 보세요.",
+ "summary": "Spring Boot 백엔드 프로젝트와 응답시간 개선 경험은 강점이에요. REST API 개발 경험과 Docker·AWS EC2·JUnit 사용 경험을 보완하고, 프로젝트에서 Java를 실제로 사용한 사례도 명확히 정리해 보세요.",
  "requirements": [
   {
-   "text": "Java 개발 경험",
+   "text": "Java 활용 능력",
    "kind": "required",
    "status": "met",
    "evidence_ids": [
-    "S4"
+    "S5"
    ]
   },
   {
-   "text": "Spring Boot 개발 경험",
+   "text": "Spring Boot 활용 능력",
    "kind": "required",
    "status": "met",
    "evidence_ids": [
-    "S5",
-    "S11"
+    "S6",
+    "S13"
    ]
   },
   {
@@ -25,7 +25,13 @@
    "evidence_ids": []
   },
   {
-   "text": "Docker 이미지 제작 및 컨테이너 실행 경험",
+   "text": "Docker 애플리케이션 이미지 생성 경험",
+   "kind": "required",
+   "status": "gap",
+   "evidence_ids": []
+  },
+  {
+   "text": "Docker 컨테이너 실행 경험",
    "kind": "required",
    "status": "gap",
    "evidence_ids": []
@@ -48,7 +54,6 @@
   "팀에서 의견이 달랐을 때 협업한 경험을 써 주세요. (700자)"
  ],
  "schedule": [
-  "지원 마감: 2027-01-15",
   "면접: 2027-01-25"
  ]
 }

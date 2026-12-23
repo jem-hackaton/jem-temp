@@ -1,7 +1,7 @@
 [
  {
   "type": "session",
-  "session_id": "d51aca793999411a8a44960a552c1fc5"
+  "session_id": "0fa2a778098b4a109c2ffadab4a0f112"
  },
  {
   "type": "step",
@@ -15,7 +15,7 @@
   "step_id": "t2",
   "label": "문서 제출",
   "status": "done",
-  "detail": "제출 완료 (접수번호 0E27448C)"
+  "detail": "제출 완료 (접수번호 0D964E14)"
  },
  {
   "type": "step",

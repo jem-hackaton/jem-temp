@@ -24,9 +24,11 @@ test("A사 등록 → 3개 완료 → B사 등록 → 재사용 적용 → 불�
   for (const s of me.saved) await request.delete(`${API}/saved/${s.posting.id}`); // 다시 돌려도 처음부터
   await signIn(page);
 
+  await request.delete(`${API}/spec/portfolio`); // 포트폴리오가 있으면 녹화본과 입력이 달라진다
   await page.goto("/spec");
+  if (me.spec) await page.getByRole("button", { name: "수정하기" }).click();
   await page.getByRole("button", { name: "예시로 채우기" }).click();
-  await page.getByRole("button", { name: "스펙 저장" }).click();
+  await page.getByRole("button", { name: "저장하고 마치기" }).click();
   await expect(page.getByText("저장했어요.")).toBeVisible();
 
   await register(page, demo.postings[0].label, 1);
