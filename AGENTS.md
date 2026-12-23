@@ -117,7 +117,7 @@
   - `GET /api/insights`: 공고, 준비 카드, 경험, 자소서, 지원 기록을 이어서 찾은 것 (LLM 없이 계산, ADR 0018)
   - `PATCH /api/saved/{id}` `{rejected}` 또는 `{stages}`: 전형 단계(1차, 2차, n차)별 결과. 한 단계라도 불합격이면 `rejected`, 모두 합격이면 `passed`로 서버가 정한다. `GET /api/saved/{id}/recycle`: 남은 준비 시간. `POST` 같은 주소 → 그 준비로 갈 수 있는 공고와 추가 시간
   - `/api/plan/cards/{id}/study`: `GET` 공부 루틴, `POST` 전체 공부법과 날짜별 할 일 만들기, `PATCH .../{n}/tasks/{i}` `{done}` 할 일 체크, `PATCH .../{n}` `{done}` 할 일 목록이 없는 예전 루틴의 하루 끝내기 (ADR 0029). 학습 사이트는 `fixtures/study_sites.json`에서만 고른다
-  - `/api/crew` (ADR 0030): `GET` 내 크루(없으면 null), `POST` `{name, member_name}` 만들기, `GET /invite/{code}` 초대 확인, `POST /join` `{code, member_name}`, `DELETE /me` 나가기, `PUT /me/share` `{progress, postings, spec, essays}` 공개 설정, `POST /cheer` `{news_id, on}`, `GET /members/{id}` 크루원이 공개한 내용. 공개 범위는 `app/jobs/crew.py`에서만 거르고, 새로 보여 줄 것도 여기에 넣는다
+  - `/api/crew` (ADR 0031): `GET` 내 크루(없으면 null), `POST` `{name, member_name}` 만들기, `GET /invite/{code}` 초대 확인, `POST /join` `{code, member_name}`, `DELETE /me` 나가기, `PUT /me/share` `{progress, postings, spec, essays}` 공개 설정, `POST /cheer` `{news_id, on}`, `GET /members/{id}` 크루원이 공개한 내용. 공개 범위는 `app/jobs/crew.py`에서만 거르고, 새로 보여 줄 것도 여기에 넣는다
 - `GET /.well-known/poppy.json`: 개인 AI 에이전트용 공개 문서(Poppy 1.0). 공고 조회만 공개하고 사용자별 API는 넣지 않는다
 - SSE 이벤트 `type`: `session` | `step` | `text` | `text_reset` | `notice` | `approval_request` | `done` | `error`
   - `text_reset {chars}`: 방금 보낸 텍스트의 마지막 `chars` 글자(UTF-16 길이)를 지우라는 신호 (서버가 같은 턴을 재시도할 때)

@@ -428,7 +428,7 @@ export type StudyGuide = {
 };
 export type StudyView = { card: PlanCard; study: { started_on: string; guide?: StudyGuide | null; days: StudyDay[] } | null };
 
-// ---- 개취뽀: 크루 (ADR 0030) ----
+// ---- 개취뽀: 크루 (ADR 0031) ----
 
 /** 크루원에게 보여 줄 것. essays는 자소서를 보여 줄 공고 id */
 export type CrewShare = { progress: boolean; postings: boolean; spec: boolean; essays: string[] };

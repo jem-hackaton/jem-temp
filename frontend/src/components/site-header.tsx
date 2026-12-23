@@ -22,6 +22,7 @@ export function SiteHeader() {
     { href: "/status", label: "지원 현황" },
     { href: "/crew", label: "크루" },
   ];
+  const intro = pathname === "/"; // 소개에서는 시작하기에 집중하도록 메뉴를 숨긴다
   const nav = useRef<HTMLElement>(null);
 
   // 좁은 화면에서는 메뉴를 옆으로 민다. 지금 화면의 메뉴가 가려지지 않게 가운데로 옮긴다
@@ -38,7 +39,7 @@ export function SiteHeader() {
           <Image src="/icon.svg" alt="" width={30} height={30} className="rounded-lg" />
           취뽀챌린저
         </Link>
-        <nav ref={nav} aria-label="주 메뉴" className="glass relative order-last flex w-full min-w-0 gap-0.5 overflow-x-auto rounded-full p-1 [scrollbar-width:none] md:order-none md:w-auto">
+        {!intro && <nav ref={nav} aria-label="주 메뉴" className="glass relative order-last flex w-full min-w-0 gap-0.5 overflow-x-auto rounded-full p-1 [scrollbar-width:none] md:order-none md:w-auto">
         {items.map(({ href, label, count }) => (
             <Link
               key={href}
@@ -53,8 +54,8 @@ export function SiteHeader() {
               {!!count && <span className={cn("tabular-nums", pathname === href ? "text-primary not-dark:text-white" : "text-brand")}>{count}</span>}
             </Link>
           ))}
-        </nav>
-        <div className="flex gap-2 lg:justify-self-end">
+        </nav>}
+        <div className="flex gap-2 lg:col-start-3 lg:justify-self-end">
           <ThemeToggle />
           {user === null && (
             <Button className="h-11 px-6" onClick={login}>
