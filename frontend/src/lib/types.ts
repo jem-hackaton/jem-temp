@@ -277,7 +277,7 @@ export type PlanView = {
   lines: Line[];
   prices: Price[]; // 불합격했거나 마감이 지난 공고는 빠진다
   budget: Budget;
-  optimization: Optimization | null;
+  optimization?: Optimization | null;
 };
 
 // ---- 개취뽀: 자소서 도우미 ----
