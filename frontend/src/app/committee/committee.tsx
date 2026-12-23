@@ -1,8 +1,9 @@
 "use client";
 
+import { Check, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import rings from "@/art/rings.webp";
 import { Page } from "@/components/page";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -21,6 +22,40 @@ const STEPS = {
   whatif: "남은 준비를 하나씩 끝냈다고 보고 3번씩 다시 심사하고 있어요.",
 };
 type Step = keyof typeof STEPS;
+const STEP_NAMES: Record<Step, string> = { pool: "지원자 만들기", judge: "심사와 토론", whatif: "준비 효과 시험" };
+const ORDER = Object.keys(STEPS) as Step[];
+
+/** 심사는 AI를 여러 번 불러 오래 걸리므로, 지금 단계와 지난 시간을 보여 준다 */
+function Loading({ step }: { step: Step }) {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const current = ORDER.indexOf(step);
+  return (
+    <section aria-label="심사 진행" className="panel p-5 text-center sm:p-8">
+      <LoaderCircle aria-hidden className="mx-auto size-12 animate-spin text-primary motion-reduce:animate-none" />
+      <p role="status" className="mt-4 text-lg font-semibold break-keep">
+        {STEPS[step]}
+      </p>
+      <p className="mt-1 text-sm break-keep text-muted-foreground tabular-nums">{seconds}초 지났어요. 이 화면을 닫지 말고 기다려 주세요.</p>
+      <ol className="mt-6 grid gap-2 text-left sm:grid-cols-3">
+        {ORDER.map((key, i) => (
+          <li key={key} aria-current={i === current ? "step" : undefined} className={cn("rounded-2xl bg-tint p-4", i === current && "ring-2 ring-primary")}>
+            <span className="flex items-center gap-2 text-sm font-semibold">
+              {i < current ? <Check aria-label="완료" className="size-4 text-primary" /> : <span className="tabular-nums">{i + 1}</span>}
+              {STEP_NAMES[key]}
+            </span>
+            <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-muted">
+              <span className={cn("block h-full rounded-full bg-primary", i < current ? "w-full" : i === current ? "w-2/3 animate-pulse motion-reduce:animate-none" : "w-0")} />
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "알 수 없는 오류가 났어요.");
 const label = (r: Ranked) => (r.me ? "내 지원서" : `가상 지원자 ${r.number}번`);
@@ -267,9 +302,7 @@ function Room({ item, userId }: { item: SavedPosting; userId: string }) {
           <p className="mt-4 text-sm break-keep text-muted-foreground">내 스펙과 이 공고에 써 둔 자소서로 심사해요. 결과는 실제 합격률이 아닌 가상 순위예요.</p>
         </section>
       )}
-      <p role="status" className="panel p-5 text-lg break-keep empty:hidden sm:p-8">
-        {step && STEPS[step]}
-      </p>
+      {step && <Loading step={step} />}
       {error && (
         <p role="alert" className="text-urgent">
           {error}
@@ -335,6 +368,7 @@ export function Committee() {
           </p>
           {item && me.spec ? (
             <Button className="mt-4" disabled={comparing} onClick={() => void analyze(item.posting.id)}>
+              {comparing && <LoaderCircle aria-hidden className="animate-spin motion-reduce:animate-none" />}
               {comparing ? "비교하는 중" : "내 스펙과 비교하기"}
             </Button>
           ) : (
