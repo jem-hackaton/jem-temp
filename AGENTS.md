@@ -115,6 +115,7 @@
   - 백엔드를 `DEMO_MODE=replay` + `fixtures/e2e_cache`로 자동 실행한다 (API 키 불필요).
   - 시나리오 문구를 바꾸면 `backend/scripts/make_e2e_cache.py`를 고치고 다시 실행해 녹화본을 재생성한다.
 - 합치기 전에 둘 다 통과시킨다.
+- CI(`.github/workflows/ci.yml`)는 push와 PR마다 4개 작업(backend pytest / frontend 타입·린트 / frontend 빌드 / e2e)을 병렬로 돌린다. 문서(`docs/`, `*.md`)만 바꾸면 돌지 않는다. 실패하면 작업 이름으로 어느 쪽 문제인지 바로 안다.
 
 ## 데모 모드 (`DEMO_MODE`)
 
