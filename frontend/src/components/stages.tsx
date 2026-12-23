@@ -19,14 +19,6 @@ interface Props {
   onChange: (stages: Stage[]) => void;
 }
 
-/** 지금 상태를 한 줄로: 몇 차에서 결과를 기다리는지, 붙었는지, 떨어졌는지 */
-export function stageStatus(stages: Stage[]): string {
-  const lost = stages.findIndex((s) => s.result === "rejected");
-  if (lost >= 0) return `${lost + 1}차 ${stages[lost].name} 불합격`;
-  const now = stages.findIndex((s) => s.result === null);
-  return now < 0 ? "최종 합격" : `${now + 1}차 ${stages[now].name} 결과 대기`;
-}
-
 function Editor({ name, stages, busy, onSave, onClose }: Omit<Props, "onChange"> & { onSave: (stages: Stage[]) => void; onClose: () => void }) {
   const [draft, setDraft] = useState(() => stages.map((s, key) => ({ ...s, key })));
   const names = draft.map((s) => s.name.trim());
@@ -84,6 +76,29 @@ function Editor({ name, stages, busy, onSave, onClose }: Omit<Props, "onChange">
   );
 }
 
+/** 한 단계의 합격과 불합격 버튼. 다시 누르면 취소한다 */
+export function ResultButtons({ name, stages, index, busy, onChange }: Props & { index: number }) {
+  const { name: stage, result } = stages[index];
+  return (
+    <span className="flex shrink-0 gap-1.5">
+      {RESULTS.map(({ value, label }) => (
+        <Button
+          key={value}
+          size="sm"
+          className="h-10 min-w-12 px-3 sm:h-9"
+          variant={result === value ? "default" : "outline"}
+          aria-label={`${name} ${index + 1}차 ${stage} ${label}`}
+          aria-pressed={result === value}
+          disabled={busy}
+          onClick={() => onChange(stages.map((x, n) => (n === index ? { ...x, result: result === value ? null : value } : x)))}
+        >
+          {label}
+        </Button>
+      ))}
+    </span>
+  );
+}
+
 /** 1차, 2차, n차 전형 결과. 앞 단계에 합격해야 다음 단계의 버튼이 나온다 */
 export function Stages({ name, stages, busy, onChange }: Props) {
   const [editing, setEditing] = useState(false);
@@ -102,38 +117,25 @@ export function Stages({ name, stages, busy, onChange }: Props) {
       />
     );
   return (
-    <div className="mt-3 flex flex-wrap items-stretch gap-2">
-      <ol aria-label={`${name} 전형`} className="flex flex-wrap gap-2 max-sm:w-full max-sm:flex-col">
+    <div className="mt-3 min-w-0">
+      <ol aria-label={`${name} 전형`} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {stages.map((s, i) => {
           const open = reached < 0 || i <= reached;
           return (
             <li
               key={i}
               className={cn(
-                "flex min-h-12 items-center justify-between gap-3 rounded-2xl border px-4 py-1.5",
+                "relative flex min-w-0 items-center justify-between gap-2 rounded-2xl border p-3 max-sm:not-last:after:absolute max-sm:not-last:after:top-full max-sm:not-last:after:left-7 max-sm:not-last:after:h-3 max-sm:not-last:after:border-l sm:flex-col sm:items-start sm:gap-3",
                 open ? "bg-card" : "border-dashed text-muted-foreground",
-                s.result === "passed" && "border-primary bg-tint",
+                s.result === "passed" && "border-primary/40 bg-tint",
+                s.result === "rejected" && "border-urgent/40",
               )}
             >
-              <span className="break-keep">
-                <span className="font-semibold tabular-nums">{i + 1}차</span> {s.name}
+              <span className="flex min-w-0 items-center gap-2 text-sm break-keep wrap-anywhere">
+                <span className={cn("grid size-8 shrink-0 place-items-center rounded-full bg-tint text-xs font-semibold tabular-nums", s.result === "passed" && "bg-primary text-primary-foreground", s.result === "rejected" && "text-urgent")}>{i + 1}차</span> {s.name}
               </span>
               {open ? (
-                <span className="flex shrink-0 gap-1">
-                  {RESULTS.map(({ value, label }) => (
-                    <Button
-                      key={value}
-                      size="sm"
-                      variant={s.result === value ? "default" : "outline"}
-                      aria-label={`${name} ${i + 1}차 ${s.name} ${label}`}
-                      aria-pressed={s.result === value}
-                      disabled={busy}
-                      onClick={() => onChange(stages.map((x, n) => (n === i ? { ...x, result: s.result === value ? null : value } : x)))}
-                    >
-                      {label}
-                    </Button>
-                  ))}
-                </span>
+                <ResultButtons name={name} stages={stages} index={i} busy={busy} onChange={onChange} />
               ) : (
                 <span className="text-sm">대기</span>
               )}
@@ -141,7 +143,7 @@ export function Stages({ name, stages, busy, onChange }: Props) {
           );
         })}
       </ol>
-      <Button size="sm" variant="ghost" className="self-center" aria-label={`${name} 단계 고치기`} disabled={busy} onClick={() => setEditing(true)}>
+      <Button size="sm" variant="ghost" className="mt-2 h-10 text-muted-foreground" aria-label={`${name} 단계 고치기`} disabled={busy} onClick={() => setEditing(true)}>
         단계 고치기
       </Button>
     </div>

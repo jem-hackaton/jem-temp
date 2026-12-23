@@ -7,14 +7,17 @@ import Link from "next/link";
 import { useState } from "react";
 import { Dday } from "@/components/dday";
 import { Receipt } from "@/components/price";
-import { RecordForm, resultLabel } from "@/components/record-form";
+import { RecordForm } from "@/components/record-form";
 import { RecyclePanel } from "@/components/recycle-panel";
 import { ScoreRing } from "@/components/score-mark";
+import { Stages } from "@/components/stages";
+import { TransferPanel } from "@/components/transfer-panel";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useApp } from "@/hooks/use-app";
 import { deadlineLabel, interviewHref, prepareHref, safeUrl, TYPE_LABELS } from "@/lib/postings";
-import type { Analysis, Price, Requirement, SavedPosting } from "@/lib/types";
+import { stageStatus } from "@/lib/stages";
+import type { Analysis, Line, Price, Requirement, SavedPosting, Stage } from "@/lib/types";
 
 const KIND_LABELS: Record<Requirement["kind"], string> = {
   required: "필수",
@@ -127,21 +130,45 @@ function Requirements({ postingId, analysis, busy }: { postingId: string; analys
 }
 
 /** 담은 공고 하나의 모든 내용. 목록에서 공고를 누르면 열린다 */
-export function PostingDialog({ item, price, counting, onClose }: { item: SavedPosting; price?: Price; counting: boolean; onClose: () => void }) {
-  const { me, analyze, analyzing, unsave, setResult, error, clearError } = useApp();
+export function PostingDialog({
+  item,
+  price,
+  counting,
+  line,
+  prices,
+  names,
+  planBusy,
+  planError,
+  onTransfer,
+  onClose,
+}: {
+  item: SavedPosting;
+  price?: Price;
+  counting: boolean;
+  line?: Line;
+  prices: Price[];
+  names: Map<string, string>;
+  planBusy: boolean;
+  planError: string | null;
+  onTransfer: (to: string) => void;
+  onClose: () => void;
+}) {
+  const { me, analyze, analyzing, unsave, setResult, error: appError, clearError } = useApp();
   const { posting, rejected } = item;
   const analysis = rejected ? null : item.analysis;
-  // rejected: 방금 불합격을 눌러서 이어서 열렸다
-  const [recording, setRecording] = useState<"edit" | "rejected" | null>(null);
+  const [recording, setRecording] = useState(false);
+  const [saving, setSaving] = useState(false);
   const busy = analyzing.has(posting.id);
   const needsAnalysis = !!me?.spec && !rejected && (!analysis || analysis.stale);
   const link = safeUrl(posting.apply_url) ?? safeUrl(posting.url);
   const schedule = analysis?.schedule ?? [];
   const hasSide = !rejected && (!!price || counting || schedule.length > 0);
 
-  async function toggleRejected() {
-    await setResult(posting.id, { rejected: !rejected });
-    if (!rejected) setRecording("rejected");
+  // 단계를 통째로 보내므로, 저장이 끝나기 전에 또 누르면 앞의 변경을 덮어쓴다
+  async function change(stages: Stage[]) {
+    setSaving(true);
+    await setResult(posting.id, { stages });
+    setSaving(false);
   }
 
   return (
@@ -155,8 +182,8 @@ export function PostingDialog({ item, price, counting, onClose }: { item: SavedP
               <p className="text-sm text-muted-foreground">
                 {TYPE_LABELS[posting.type]} <span className="font-medium text-foreground">{posting.org}</span>
                 <span className="ml-2 font-medium text-foreground sm:hidden">{deadlineLabel(posting.deadline)}</span>
-                {(rejected || item.passed || item.record?.result) && (
-                  <strong className="ml-2 rounded-full bg-paper px-2.5 py-1 text-xs text-ink">{resultLabel(item)}</strong>
+                {(rejected || item.passed) && (
+                  <strong className="ml-2 inline-block rounded-full bg-paper px-2.5 py-1 text-xs text-ink">{stageStatus(item.stages)}</strong>
                 )}
               </p>
               <Dialog.Title className="mt-1 text-xl leading-snug font-semibold tracking-[-0.015em] break-keep wrap-anywhere sm:text-2xl">{posting.title}</Dialog.Title>
@@ -170,9 +197,14 @@ export function PostingDialog({ item, price, counting, onClose }: { item: SavedP
           </header>
 
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 sm:px-8 sm:py-6">
-            {error && (
+            {planError && (
+              <p role="alert" className="mb-5 text-sm text-urgent">
+                {planError}
+              </p>
+            )}
+            {appError && (
               <div role="alert" className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-urgent px-4 py-2 text-sm">
-                <p>{error}</p>
+                <p>{appError}</p>
                 <Button size="sm" variant="outline" onClick={clearError}>
                   확인
                 </Button>
@@ -180,46 +212,57 @@ export function PostingDialog({ item, price, counting, onClose }: { item: SavedP
             )}
             {recording ? (
               <>
-                <h3 className="section-title">{recording === "rejected" && rejected ? "불합격으로 표시했어요. 기록도 남겨 둘까요?" : "지원 기록"}</h3>
-                <RecordForm item={item} onDone={() => setRecording(null)} />
+                <h3 className="section-title">지원 기록</h3>
+                <RecordForm item={item} onDone={() => setRecording(false)} />
               </>
-            ) : rejected ? (
-              <RecyclePanel postingId={posting.id} />
             ) : (
-              <div className={hasSide ? "grid gap-8 md:grid-cols-[minmax(0,1fr)_20rem]" : undefined}>
-                <div className="min-w-0 space-y-6">
-                  {analysis ? (
-                    <Requirements postingId={posting.id} analysis={analysis} busy={busy} />
-                  ) : (
-                    <p className="break-keep text-foreground/75">
-                      {me?.spec ? "내 스펙과 비교하면 무엇을 준비할지 알려 드려요." : "자소서와 면접을 이 공고에 맞춰 준비할 수 있어요."}
-                    </p>
-                  )}
-                </div>
-                {hasSide && (
-                  <div className="space-y-6">
-                    {price ? (
-                      <Receipt price={price} name={posting.org ?? posting.title} analyzed={!!analysis} />
-                    ) : (
-                      counting && (
-                        <p role="status" className="text-sm text-muted-foreground">
-                          예상 시간을 계산하는 중이에요.
+              <>
+                <section aria-label="전형 결과" className="mb-6 min-w-0 border-b pb-4">
+                  <h3 className="section-title">전형 결과</h3>
+                  <Stages name={posting.org ?? posting.title} stages={item.stages} busy={busy || saving} onChange={change} />
+                </section>
+                {rejected ? (
+                  <div className="min-w-0 space-y-6">
+                    {line && <TransferPanel line={line} prices={prices} names={names} busy={planBusy} onTransfer={onTransfer} />}
+                    <RecyclePanel postingId={posting.id} />
+                  </div>
+                ) : (
+                  <div className={hasSide ? "grid gap-8 md:grid-cols-[minmax(0,1fr)_20rem]" : undefined}>
+                    <div className="min-w-0 space-y-6">
+                      {analysis ? (
+                        <Requirements postingId={posting.id} analysis={analysis} busy={busy} />
+                      ) : (
+                        <p className="break-keep text-foreground/75">
+                          {me?.spec ? "내 스펙과 비교하면 무엇을 준비할지 알려 드려요." : "자소서와 면접을 이 공고에 맞춰 준비할 수 있어요."}
                         </p>
-                      )
-                    )}
-                    {schedule.length > 0 && (
-                      <section>
-                        <h3 className="section-title">전형 일정</h3>
-                        <ul className="mt-2 space-y-1.5 break-keep">
-                          {schedule.map((s, i) => (
-                            <li key={i}>{s}</li>
-                          ))}
-                        </ul>
-                      </section>
+                      )}
+                    </div>
+                    {hasSide && (
+                      <div className="space-y-6">
+                        {price ? (
+                          <Receipt price={price} name={posting.org ?? posting.title} analyzed={!!analysis} />
+                        ) : (
+                          counting && (
+                            <p role="status" className="text-sm text-muted-foreground">
+                              예상 시간을 계산하는 중이에요.
+                            </p>
+                          )
+                        )}
+                        {schedule.length > 0 && (
+                          <section>
+                            <h3 className="section-title">전형 일정</h3>
+                            <ul className="mt-2 space-y-1.5 break-keep">
+                              {schedule.map((s, i) => (
+                                <li key={i}>{s}</li>
+                              ))}
+                            </ul>
+                          </section>
+                        )}
+                      </div>
                     )}
                   </div>
                 )}
-              </div>
+              </>
             )}
           </div>
 
@@ -258,11 +301,8 @@ export function PostingDialog({ item, price, counting, onClose }: { item: SavedP
                           공고 열기
                         </Menu.LinkItem>
                       )}
-                      <Menu.Item className={menuItem} disabled={busy} onClick={() => setRecording("edit")}>
+                      <Menu.Item className={menuItem} disabled={busy} onClick={() => setRecording(true)}>
                         지원 기록
-                      </Menu.Item>
-                      <Menu.Item className={menuItem} disabled={busy} onClick={toggleRejected}>
-                        {rejected ? "불합격 취소" : "불합격"}
                       </Menu.Item>
                       <Menu.Item
                         className={menuItem}

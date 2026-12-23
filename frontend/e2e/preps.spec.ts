@@ -18,7 +18,7 @@ const card = (id: string, title: string, over: Partial<PlanCard>): PlanCard => (
 });
 
 async function mock(page: Page, calls: string[]) {
-  const saved: SavedPosting = { posting: POSTINGS[0], saved_at: "2026-12-23", source_text: null, analysis: null, stages: [], rejected: false, passed: false, record: null };
+  const saved: SavedPosting = { posting: POSTINGS[0], saved_at: "2026-12-23", source_text: null, analysis: null, stages: [{ name: "서류", result: null }, { name: "면접", result: null }], rejected: false, passed: false, record: null };
   const me: Me = { spec: null, saved: [saved], storage: "supabase" };
   const cards = [card("c1", "Docker 익히기", {}), card("common:essay", "자소서 공통 문항 쓰기", { kind: "essay", common_for: ["1"] })];
   await signIn(page);

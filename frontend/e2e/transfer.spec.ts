@@ -47,9 +47,9 @@ test("A사 등록 → 3개 완료 → B사 등록 → 재사용 적용 → 불�
   // 화면은 저장보다 먼저 바뀌므로, 넘어가기 전에 저장을 기다린다
   await expect.poll(async () => (await plan()).cards.filter((c) => c.status === "done").length).toBe(3);
 
-  // 지원 현황에서 제안을 보고 적용한다. 적용하기 전에는 일정이 그대로다
+  // 일정에서 제안을 보고 적용한다. 적용하기 전에는 일정이 그대로다
   await register(page, demo.postings[1].label, 2);
-  await page.goto("/status");
+  await page.goto("/plan");
   const offers = page.getByRole("region", { name: "재사용 제안" });
   await expect(offers.getByText("이미 완료", { exact: true })).toBeVisible();
   await expect(offers.getByText("보완 필요", { exact: true }).first()).toBeVisible();
@@ -63,21 +63,26 @@ test("A사 등록 → 3개 완료 → B사 등록 → 재사용 적용 → 불�
     await expect(page.getByRole("button", { name: /재사용 적용/ })).toHaveCount(left - 1);
   }
   const n = b.remaining - same;
-  const map = page.getByRole("group", { name: "노선도" });
-  await expect(map.getByText(`다온커머스까지 ${n}정거장`).filter({ visible: true })).toBeVisible();
 
   // 메인은 담은 공고가 있어도 소개 화면이다
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("하나로 잇는 취업 준비");
   await page.getByRole("button", { name: "시작하기" }).click(); // 담은 공고가 있으면 일정으로 간다
   await expect(page).toHaveURL(/\/plan$/);
-  await page.getByRole("link", { name: "지원 현황", exact: true }).click();
+  await expect(page.getByRole("link", { name: "지원 현황" })).toHaveCount(0);
+  await page.getByRole("link", { name: /^담은 공고/ }).first().click();
 
   // 1차에 합격해야 2차 결과를 적을 수 있고, 단계를 더할 수 있다. 어느 단계든 떨어지면 그 회사는 불합격이다
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   await expect(button("누리페이 2차 면접 불합격")).toHaveCount(0);
   await button("누리페이 1차 서류 합격").click();
   await expect(page.getByText("2차 면접 결과 대기")).toBeVisible();
+  await expect(page.getByLabel("지원 요약")).toHaveText("지원 1곳, 서류 합격 1곳, 면접 대기 1곳");
+  await page.getByRole("group", { name: "지원 상태" }).getByRole("button", { name: "결과 대기 1" }).click();
+  await expect(page.getByRole("list", { name: "담은 공고" }).getByRole("heading")).toHaveCount(1);
+
+  // 단계를 고치고 환승하는 것은 공고를 눌러 여는 창에서 한다
+  await page.getByRole("list", { name: "담은 공고" }).getByRole("heading").getByRole("button").click();
   await button("누리페이 단계 고치기").click();
   await button("단계 추가").click();
   await page.getByLabel("누리페이 3차 이름").fill("임원 면접");
@@ -85,8 +90,7 @@ test("A사 등록 → 3개 완료 → B사 등록 → 재사용 적용 → 불�
   await button("누리페이 2차 면접 합격").click();
   await button("누리페이 3차 임원 면접 불합격").click();
   await expect(page.getByText("3차 임원 면접 불합격").first()).toBeVisible();
-  await expect(map.getByText("누리페이 불합격").filter({ visible: true })).toBeVisible();
-  await expect(page.getByText(`다온커머스로 환승하면 ${n}정거장`)).toBeVisible();
+  await expect(page.getByText(`다온커머스로 환승하면 준비 ${n}개 남음`)).toBeVisible();
   await page.getByRole("button", { name: "다온커머스로 환승하기" }).click();
   await expect(page.getByText("다온커머스로 환승했어요.", { exact: false })).toBeVisible();
 
@@ -104,7 +108,8 @@ test("A사 등록 → 3개 완료 → B사 등록 → 재사용 적용 → 불�
 
   // 좁은 화면에서도 가로로 넘치지 않는다
   await page.setViewportSize({ width: 375, height: 800 });
-  await page.goto("/status");
-  await expect(map).toBeVisible();
+  await page.goto("/saved");
+  await page.getByRole("list", { name: "담은 공고" }).getByRole("heading").filter({ hasText: /누리페이|백엔드/ }).last().getByRole("button").click();
+  await expect(page.getByText("다온커머스로 환승했어요.", { exact: false })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

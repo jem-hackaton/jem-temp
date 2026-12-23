@@ -116,7 +116,8 @@ async function mockApi(page: Page) {
       return json({ postings: POSTINGS, sources: [{ name: "동아리", count: 0, live: false }] });
     if (path === "/api/me") return json(me);
     if (req.method() === "PATCH" && path.startsWith("/api/saved/")) {
-      me.saved[0].rejected = req.postDataJSON().rejected;
+      me.saved[0].stages = req.postDataJSON().stages;
+      me.saved[0].rejected = me.saved[0].stages.some((x) => x.result === "rejected");
       return json(me.saved[0]);
     }
     if (path.endsWith("/record")) {
@@ -258,7 +259,7 @@ async function mockApi(page: Page) {
     }
     if (path === "/api/saved") {
       const found = POSTINGS.find((p) => p.id === req.postDataJSON().posting_id)!;
-      const saved: SavedPosting = { posting: found, saved_at: "2026-12-23", source_text: null, analysis: null, stages: [], rejected: false, passed: false, record: null };
+      const saved: SavedPosting = { posting: found, saved_at: "2026-12-23", source_text: null, analysis: null, stages: [{ name: "서류", result: null }, { name: "면접", result: null }], rejected: false, passed: false, record: null };
       me.saved.push(saved);
       return json(saved);
     }
@@ -415,11 +416,11 @@ test("자소서 문항 추가 → 수정해도 쓰던 글 유지 → 삭제", as
 });
 
 
-test("담은 공고 → 정렬을 바꾸고, 끝난 공고는 접어 둔다", async ({ page }) => {
+test("담은 공고 → 정렬을 바꾸고, 지원 상태로 거르고, 결과를 묻는다", async ({ page }) => {
   await mockApi(page);
   const item = (id: string, due: string, score: number, over: Partial<SavedPosting> = {}): SavedPosting => ({
     posting: { ...POSTINGS[0], id, title: id, deadline: due },
-    saved_at: "2026-12-23", source_text: null, stages: [], rejected: false, passed: false, record: null,
+    saved_at: "2026-12-23", source_text: null, stages: [{ name: "서류", result: null }, { name: "면접", result: null }], rejected: false, passed: false, record: null,
     analysis: { summary: "", requirements: [], essay_questions: [], schedule: [], score, basis: "original", stale: false },
     ...over,
   });
@@ -428,19 +429,35 @@ test("담은 공고 → 정렬을 바꾸고, 끝난 공고는 접어 둔다", as
     item("잘 맞는 공고", deadline(20), 80),
     item("결과 기다리는 공고", deadline(-3), 50, { stages: [{ name: "서류", result: "passed" }, { name: "면접", result: null }] }),
     item("지나간 공고", deadline(-1), 90),
-    item("떨어진 공고", deadline(5), 90, { rejected: true }),
+    item("떨어진 공고", deadline(5), 90, { stages: [{ name: "서류", result: "rejected" }], rejected: true }),
+    item("붙은 공고", deadline(-9), 10, { stages: [{ name: "서류", result: "passed" }], passed: true }),
   ];
   await page.route("**/api/me", (r) => r.fulfill({ json: { spec: SPEC, saved, storage: "supabase" } satisfies Me }));
   await page.goto("/saved");
-  const titles = page.getByRole("list", { name: "진행 중인 공고" }).getByRole("heading");
-  await expect(titles).toHaveText(["급한 공고", "잘 맞는 공고", "결과 기다리는 공고"]); // 마감 3일 이내는 점수가 낮아도 맨 위
+  const list = page.getByRole("list", { name: "담은 공고" });
+  const titles = list.getByRole("heading");
+  // 마감 3일 이내는 점수가 낮아도 맨 위, 불합격은 점수가 높아도 맨 뒤
+  await expect(titles).toHaveText(["급한 공고", "지나간 공고", "잘 맞는 공고", "결과 기다리는 공고", "붙은 공고", "떨어진 공고"]);
   await page.getByRole("button", { name: "마감 빠른 순" }).click();
-  await expect(titles).toHaveText(["급한 공고", "결과 기다리는 공고", "잘 맞는 공고"]);
+  await expect(titles).toHaveText(["급한 공고", "붙은 공고", "결과 기다리는 공고", "지나간 공고", "잘 맞는 공고", "떨어진 공고"]);
+  await expect(page.getByLabel("지원 요약")).toHaveText("지원 3곳, 서류 합격 1곳, 면접 대기 1곳, 최종 합격 1곳, 불합격 1곳");
 
-  const done = page.getByRole("list", { name: "끝난 공고" });
-  await expect(done).toBeHidden();
-  await page.getByText("끝난 공고 2개").click();
-  await expect(done.getByRole("heading")).toHaveText(["지나간 공고", "떨어진 공고"]);
+  // 마감이 지났는데 결과가 없는 공고에만 묻는다
+  await expect(page.getByText("서류 결과가 나왔나요?")).toHaveCount(1);
+  await expect(list.getByRole("listitem").filter({ hasText: "지나간 공고" })).toContainText("서류 결과가 나왔나요?");
+
+  const pick = (name: string) => page.getByRole("group", { name: "지원 상태" }).getByRole("button", { name, exact: true }).click();
+  await pick("준비 중 2");
+  await expect(titles).toHaveText(["급한 공고", "잘 맞는 공고"]);
+  await pick("결과 대기 2");
+  await expect(titles).toHaveText(["결과 기다리는 공고", "지나간 공고"]);
+  await pick("합격 1");
+  await expect(titles).toHaveText(["붙은 공고"]);
+  await pick("끝난 공고 1");
+  await expect(titles).toHaveText(["떨어진 공고"]);
+  await page.setViewportSize({ width: 375, height: 800 });
+  await pick("전체 6");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
 
 test("불합격 → 남은 준비 → 조금만 더하면 되는 공고 담기", async ({ page }) => {
@@ -449,9 +466,7 @@ test("불합격 → 남은 준비 → 조금만 더하면 되는 공고 담기",
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("link", { name: /담은 공고/ }).click();
   await page.getByRole("button", { name: "서버 인턴", exact: true }).click();
-  await more(page, "불합격");
-  await expect(page.getByLabel("결과", { exact: true })).toHaveValue("failed"); // 바로 기록을 남길 수 있다
-  await page.getByRole("form", { name: "지원 기록" }).getByRole("button", { name: "닫기" }).click();
+  await page.getByRole("button", { name: "회사 1차 서류 불합격" }).click();
 
   const panel = page.getByRole("region", { name: "남은 준비" });
   await expect(panel).toContainText("여기에 쓴 21시간 중 16시간은 남아 있어요.");
@@ -460,23 +475,20 @@ test("불합격 → 남은 준비 → 조금만 더하면 되는 공고 담기",
   await panel.getByRole("button", { name: "프론트엔드 채용 담기" }).click();
   await expect(panel.getByRole("link", { name: "일정 보기" })).toBeVisible();
 
-  await more(page, "불합격 취소");
+  await page.getByRole("button", { name: "회사 1차 서류 불합격" }).click(); // 다시 누르면 취소된다
   await expect(panel).toBeHidden();
 });
 
-test("지원 기록 → 단계, 면접 질문, 자소서를 남기고 다시 열어 고친다", async ({ page }) => {
+test("지원 기록 → 면접 질문, 자소서를 남기고 다시 열어 고친다", async ({ page }) => {
   await mockApi(page);
   await page.goto("/postings");
   await page.getByRole("button", { name: "프론트엔드 채용 담기" }).click();
   await page.goto("/saved");
   await page.getByRole("button", { name: "프론트엔드 채용", exact: true }).click();
   await more(page, "지원 기록");
-  await page.getByLabel("결과", { exact: true }).selectOption({ label: "불합격" });
-  await page.getByLabel("전형").selectOption({ label: "면접" });
   await page.getByLabel("실제로 받은 면접 질문").fill("인덱스란?\n협업 경험은?");
   await page.getByLabel("제출한 자기소개서").fill("동아리에서 배웠습니다.");
   await page.getByRole("button", { name: "기록 저장" }).click();
-  await expect(page.getByRole("dialog").getByText("면접 불합격", { exact: true })).toBeVisible();
   await more(page, "지원 기록");
   await expect(page.getByLabel("실제로 받은 면접 질문")).toHaveValue("인덱스란?\n협업 경험은?");
 });
