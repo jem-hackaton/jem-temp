@@ -37,6 +37,8 @@ const card = (id: string, title: string, over: Partial<PlanCard>): PlanCard => (
   due: day(3),
   saved_hours: 0,
   exam: null,
+  reuse: null,
+  transferred: false,
   ...over,
 });
 const CARDS = [
@@ -67,7 +69,7 @@ async function mock(page: Page, { deny = false, noScript = false, failAt = Infin
     storage: "supabase",
     saved: POSTINGS.map((p) => ({ posting: p, saved_at: "2026-12-23", source_text: null, analysis: null, rejected: false })),
   };
-  const plan: PlanView = { cards: CARDS, focus: [], warnings: [], saved_hours: 0, needs_sync: false };
+  const plan: PlanView = { cards: CARDS, focus: [], warnings: [], saved_hours: 0, needs_sync: false, lines: [] };
   await signIn(page);
   await page.route(API, (route) => {
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });

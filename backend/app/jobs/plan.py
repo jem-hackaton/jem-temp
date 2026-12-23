@@ -19,8 +19,8 @@ from app.config import FIXTURES_DIR
 from app.jobs.analysis import UNTRUSTED
 from app.jobs.sources import today
 from app.llm.client import generate_structured
-from app.schemas import (Card, CardKind, CardSource, CardView, ExamId, ExamInfo, Focus, Plan, PlanView,
-                         SavedPosting)
+from app.schemas import (Card, CardKind, CardSource, CardView, ExamId, ExamInfo, Focus, Line, Plan, PlanView,
+                         SavedPosting, Station, TransferOption)
 
 HOURS_PER_DAY = 4
 MERGEABLE = {"study", "cert", "essay"}
@@ -84,7 +84,7 @@ class DraftPlan(BaseModel):
 async def draft_tasks(plan: Plan, items: list[Item], saved: list[SavedPosting]) -> DraftPlan:
     titles = {s.posting.id: f"{s.posting.org or ''} {s.posting.title}" for s in saved}
     existing = [{"id": f"C{n}", "title": c.title, "kind": c.kind, "해결하는 항목": [x.text for x in c.sources]}
-                for n, c in enumerate(plan.cards) if c.kind in MERGEABLE and c.sources]
+                for n, c in enumerate(plan.cards) if c.kind in MERGEABLE and c.sources and c.status != "done"]  # 완료한 카드는 reuse.py가 제안만 한다
     todo = [{"id": f"I{n}", "종류": "자소서 문항" if i.is_question else "부족한 요건", "내용": i.source.text,
              "공고": titles[i.source.posting_id]} for n, i in enumerate(items)]
     return await generate_structured(
@@ -165,7 +165,7 @@ def tidy(plan: Plan, saved: list[SavedPosting]) -> Plan:
     fixed = [c.model_copy(update={"status": status.get(c.id, "todo")}) for s in saved for c in fixed_cards(s)]
     cards = merged + fixed
     ids = {c.id for c in cards}
-    return Plan(cards=cards, studies={k: v for k, v in plan.studies.items() if k in ids})
+    return Plan(cards=cards, studies={k: v for k, v in plan.studies.items() if k in ids}, transfers=plan.transfers)
 
 
 # ---------- 날짜, 우선순위, 충돌 (코드) ----------
@@ -306,9 +306,45 @@ def _warnings(cards: list[CardView], saved: list[SavedPosting]) -> list[str]:
     return out
 
 
+def _lines(plan: Plan, cards: list[CardView], saved: list[SavedPosting]) -> list[Line]:
+    """공고마다 노선 하나. 역은 끝낸 것부터, 그다음은 마감이 빠른 순서다."""
+    due = {c.id: c.due or "9999" for c in cards}
+    riders = {c.id: set(postings_of(c)) for c in plan.cards}
+    for c in plan.cards:  # 보완 카드의 공고는 바탕이 된 완료 카드도 지나간다
+        if c.reuse and c.reuse.applied and c.reuse.card_id in riders:
+            riders[c.reuse.card_id] |= riders[c.id]
+    ordered = sorted(plan.cards, key=lambda c: (c.status != "done", due.get(c.id, "9999"), c.title))
+    on = {s.posting.id: [c for c in ordered if s.posting.id in riders[c.id]] for s in saved}
+    left = {i: sum(c.status != "done" for c in on[i]) for i in on}
+    active = [s.posting.id for s in saved if not s.rejected and not (s.posting.deadline and s.posting.deadline < today())]
+
+    def options(posting_id: str) -> list[TransferOption]:
+        kept = [c for c in on[posting_id] if c.status == "done"]
+        found = [TransferOption(posting_id=i, remaining=left[i], reused=[c.title for c in kept if i in riders[c.id]]) for i in active]
+        return sorted((o for o in found if o.reused), key=lambda o: o.remaining)
+
+    out = []
+    for s in sorted(saved, key=lambda s: s.saved_at):  # 담은 순서
+        i = s.posting.id
+        to = plan.transfers.get(i) if s.rejected else None
+        out.append(Line(posting_id=i, rejected=s.rejected, remaining=left[i], transferred_to=to if to in active else None,
+                        stations=[Station(card_id=c.id, title=c.title, done=c.status == "done") for c in on[i]],
+                        transfers=options(i) if s.rejected else []))
+    return out
+
+
 def build_view(plan: Plan, saved: list[SavedPosting]) -> PlanView:
     by_id = {s.posting.id: s for s in saved}
-    views = (_view(c, by_id) for c in tidy(plan, saved).cards)
+    tidied = tidy(plan, saved)
+    done = {c.id for c in tidied.cards if c.status == "done"}
+    for c in tidied.cards:  # 완료를 취소했거나 새 카드도 끝냈으면 더는 제안하지 않는다
+        if c.reuse and not c.reuse.applied and (c.reuse.card_id not in done or c.id in done):
+            c.reuse = None
+    views = (_view(c, by_id) for c in tidied.cards)
     cards = sorted((c for c in views if c), key=lambda c: (c.due or "9999", c.title))
+    lines = _lines(tidied, cards, saved)
+    arrived = {line.transferred_to for line in lines}
+    for c in cards:
+        c.transferred = c.status != "done" and bool(arrived & set(c.posting_ids))
     return PlanView(cards=cards, focus=_focus(cards, by_id), warnings=_warnings(cards, [s for s in saved if not s.rejected]),
-                    saved_hours=sum(c.saved_hours for c in cards), needs_sync=bool(new_items(plan, saved)))
+                    saved_hours=sum(c.saved_hours for c in cards), needs_sync=bool(new_items(plan, saved)), lines=lines)

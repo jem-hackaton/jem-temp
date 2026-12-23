@@ -194,6 +194,17 @@ class CardSource(BaseModel):
     text: str
 
 
+class Reuse(BaseModel):
+    """이미 완료한 카드로 해결된다는 제안. 적용하기 전에는 카드의 내용과 시간이 바뀌지 않는다."""
+    card_id: str  # 완료한 카드
+    match: Literal["same", "partial"]
+    reason: str
+    title: str  # partial: 적용하면 남는 보완 카드. same: 완료한 카드 이름
+    hours: int
+    steps: list[str]
+    applied: bool = False  # True면 이 카드는 보완 카드다
+
+
 class Card(BaseModel):
     id: str
     kind: CardKind
@@ -203,6 +214,7 @@ class Card(BaseModel):
     status: CardStatus = "todo"
     sources: list[CardSource] = []
     exam_id: ExamId | None = None
+    reuse: Reuse | None = None
 
 
 class Problem(BaseModel):
@@ -246,6 +258,7 @@ class Plan(BaseModel):
     """저장하는 것. 날짜와 우선순위는 볼 때마다 계산한다."""
     cards: list[Card] = []
     studies: dict[str, Study] = {}  # 카드 id -> 공부 루틴
+    transfers: dict[str, str] = {}  # 불합격한 공고 id -> 환승한 공고 id
 
 
 class ExamInfo(BaseModel):
@@ -265,11 +278,34 @@ class CardView(Card):
     due: str | None  # 마감일이 없는 공고면 null
     saved_hours: int  # 공고마다 따로 준비할 때보다 아낀 시간
     exam: ExamInfo | None
+    transferred: bool = False  # 불합격한 공고에서 환승해 온 공고의 남은 준비
 
 
 class Focus(BaseModel):
     card_id: str
     reason: str
+
+
+class Station(BaseModel):
+    card_id: str
+    title: str
+    done: bool
+
+
+class TransferOption(BaseModel):
+    posting_id: str
+    remaining: int  # 환승하면 남는 카드 수
+    reused: list[str]  # 이미 끝내서 다시 쓰는 준비
+
+
+class Line(BaseModel):
+    """노선도에서 공고 하나. 여러 노선에 같은 card_id가 있으면 환승역이다."""
+    posting_id: str
+    rejected: bool
+    stations: list[Station]
+    remaining: int
+    transfers: list[TransferOption]  # 불합격했을 때 갈아탈 수 있는 공고
+    transferred_to: str | None
 
 
 class PlanView(BaseModel):
@@ -278,10 +314,20 @@ class PlanView(BaseModel):
     warnings: list[str]
     saved_hours: int
     needs_sync: bool  # 아직 카드로 만들지 않은 요건이 있음
+    lines: list[Line]
 
 
 class CardUpdate(BaseModel):
     status: CardStatus
+
+
+class ReuseDecision(BaseModel):
+    apply: bool  # False면 제안을 지우고 새로 준비한다
+
+
+class TransferRequest(BaseModel):
+    from_id: str
+    to_id: str
 
 
 class StudyView(BaseModel):

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { CalendarExport } from "@/components/calendar-export";
 import { Page } from "@/components/page";
+import { ReusePanel } from "@/components/reuse-panel";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
 import { usePlan } from "@/hooks/use-plan";
@@ -113,6 +114,12 @@ function PlanCardItem({
         </p>
       ) : (
         names[0] && <p className="mt-1 truncate text-muted-foreground">{names[0].short}</p>
+      )}
+      {!done && (card.reuse?.applied || card.transferred) && (
+        <p className="mt-2 flex gap-1.5 text-xs font-semibold">
+          {card.reuse?.applied && <span className="rounded-full bg-secondary px-2.5 py-1">보완 필요</span>}
+          {card.transferred && <span className="rounded-full bg-secondary px-2.5 py-1">환승</span>}
+        </p>
       )}
       {!done && card.exam && <Exam exam={card.exam} />}
       {STUDY_KINDS.includes(card.kind) && (
@@ -291,7 +298,7 @@ function Summary({ plan, postings }: { plan: PlanView; postings: Map<string, Pos
 
 export default function PlanPage() {
   const { me, analyzing, loadError } = useApp();
-  const { plan, cards, error, syncing, move, reload } = usePlan();
+  const { plan, cards, error, syncing, move, decideReuse, reload } = usePlan();
   const postings = new Map(me?.saved.map((s) => [s.posting.id, s.posting]));
   const working = syncing || analyzing.size > 0;
 
@@ -336,6 +343,9 @@ export default function PlanPage() {
                 하면 공고마다 부족한 준비도 일정에 넣어 드려요.
               </p>
             )}
+            <div className="mb-10 empty:hidden">
+              <ReusePanel cards={cards} postings={postings} onDecide={decideReuse} />
+            </div>
             <Summary plan={plan} postings={postings} />
             <CalendarExport cards={cards} postings={postings} />
             <div className="mt-6 grid items-start gap-4 md:grid-cols-3">

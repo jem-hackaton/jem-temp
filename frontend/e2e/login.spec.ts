@@ -16,7 +16,7 @@ const POSTING: Posting = {
 async function mock(page: Page, google = { cancel: false }) {
   const tokens: (string | undefined)[] = []; // 사용자별 API에 보낸 Authorization
   const me: Me = { spec: null, saved: [], storage: "supabase" };
-  const plan: PlanView = { cards: [], focus: [], warnings: [], saved_hours: 0, needs_sync: false };
+  const plan: PlanView = { cards: [], focus: [], warnings: [], saved_hours: 0, needs_sync: false, lines: [] };
   await page.route(API, (route) => {
     const req = route.request();
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });

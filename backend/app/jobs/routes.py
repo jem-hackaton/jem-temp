@@ -15,13 +15,13 @@ from typing import TypeVar
 from fastapi import APIRouter, HTTPException
 
 from app.auth import UserId
-from app.jobs import analysis, interview, plan, recycle, study, writing
+from app.jobs import analysis, interview, plan, recycle, reuse, study, writing
 from app.jobs.sources import KST, load_postings
 from app.jobs.store import get_store
 from app.schemas import (AnalyzeRequest, Card, CardUpdate, DocumentsView, ImportRequest, InterviewRequest,
                          InterviewView, Me, NextPosting, Plan, PlanView, Posting, PostingList, QuizRequest,
-                         Recycle, SavedPosting, SavedUpdate, SaveRequest, Spec, SpecParseRequest, StudyView,
-                         Version, Writing, WritingRequest)
+                         Recycle, ReuseDecision, SavedPosting, SavedUpdate, SaveRequest, Spec, SpecParseRequest, StudyView,
+                         TransferRequest, Version, Writing, WritingRequest)
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api")
@@ -157,10 +157,18 @@ async def sync_plan(user: UserId) -> PlanView:
         before, saved = await _load_plan(user)
         items = plan.new_items(before, saved)
         draft = await _ai(plan.draft_tasks(before, items, saved)) if items else None
+        known, found = {c.id for c in before.cards}, {}
+        if draft:
+            preview = before.model_copy(deep=True)
+            plan.apply_tasks(preview, items, draft, before)
+            found = await _ai(reuse.find_reuse([c for c in preview.cards if c.id not in known], before, saved))
         async with _write_locks[user]:
             current, saved = await _load_plan(user)  # LLM을 기다리는 동안 옮긴 카드와 뺀 공고를 반영한다
             if draft:
                 plan.apply_tasks(current, items, draft, before)
+                for c in current.cards:
+                    if c.id not in known and c.sources:
+                        c.reuse = found.get((c.sources[0].posting_id, c.sources[0].text))
             current = plan.tidy(current, saved)
             await asyncio.to_thread(get_store().put_plan, user, current)
         return plan.build_view(current, saved)
@@ -177,6 +185,37 @@ async def move_card(card_id: str, req: CardUpdate, user: UserId) -> PlanView:
                 raise HTTPException(404, "카드를 찾을 수 없어요. 일정을 새로 고쳐 주세요.")
             current.cards.append(card)
         card.status = req.status
+        await asyncio.to_thread(get_store().put_plan, user, current)
+    return plan.build_view(current, saved)
+
+
+@router.post("/plan/cards/{card_id}/reuse")
+async def decide_reuse(card_id: str, req: ReuseDecision, user: UserId) -> PlanView:
+    """완료한 카드를 다시 쓰자는 제안을 적용하거나, 거절하고 새로 준비한다."""
+    async with _write_locks[user]:
+        current, saved = await _load_plan(user)
+        offered = {c.id for c in plan.build_view(current, saved).cards if c.reuse and not c.reuse.applied}
+        card = next((c for c in current.cards if c.id == card_id), None)
+        if card is None or card_id not in offered:
+            raise HTTPException(409, "이미 처리했거나 더는 적용할 수 없는 제안이에요. 일정을 새로 고쳐 주세요.")
+        if req.apply:
+            reuse.apply_reuse(current, card)
+        else:
+            card.reuse = None
+        await asyncio.to_thread(get_store().put_plan, user, current)
+    return plan.build_view(current, saved)
+
+
+@router.post("/plan/transfer")
+async def transfer(req: TransferRequest, user: UserId) -> PlanView:
+    """불합격한 공고에서 갈아탄다. 갈아탈 공고의 카드 중 일정에 없는 것만 채우고, 끝낸 카드는 다시 넣지 않는다."""
+    await sync_plan(user)
+    async with _write_locks[user]:
+        current, saved = await _load_plan(user)
+        line = next((x for x in plan.build_view(current, saved).lines if x.posting_id == req.from_id), None)
+        if line is None or req.to_id not in {o.posting_id for o in line.transfers}:
+            raise HTTPException(409, "지금은 이 공고로 환승할 수 없어요. 노선도를 새로 고쳐 주세요.")
+        current.transfers[req.from_id] = req.to_id
         await asyncio.to_thread(get_store().put_plan, user, current)
     return plan.build_view(current, saved)
 

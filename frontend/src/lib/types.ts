@@ -110,6 +110,17 @@ export type ExamInfo = {
   url: string;
 };
 
+/** 이미 완료한 카드로 해결된다는 제안. applied가 true면 이 카드는 보완 카드다 */
+export type Reuse = {
+  card_id: string; // 완료한 카드
+  match: "same" | "partial";
+  reason: string;
+  title: string;
+  hours: number;
+  steps: string[];
+  applied: boolean;
+};
+
 export type PlanCard = {
   id: string;
   kind: CardKind;
@@ -124,6 +135,18 @@ export type PlanCard = {
   due: string | null; // 마감일이 없는 공고면 null
   saved_hours: number;
   exam: ExamInfo | null;
+  reuse: Reuse | null;
+  transferred: boolean; // 불합격한 공고에서 환승해 온 공고의 남은 준비
+};
+
+/** 노선도에서 공고 하나. 여러 노선에 같은 card_id가 있으면 환승역이다 */
+export type Line = {
+  posting_id: string;
+  rejected: boolean;
+  stations: { card_id: string; title: string; done: boolean }[];
+  remaining: number;
+  transfers: { posting_id: string; remaining: number; reused: string[] }[];
+  transferred_to: string | null;
 };
 
 export type PlanView = {
@@ -132,6 +155,7 @@ export type PlanView = {
   warnings: string[];
   saved_hours: number;
   needs_sync: boolean; // 아직 카드로 만들지 않은 요건이 있음
+  lines: Line[];
 };
 
 // ---- 개취뽀: 이력서·자소서 도우미 ----
