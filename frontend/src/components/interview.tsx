@@ -421,60 +421,62 @@ export function InterviewRoom({
           <p className="text-lg font-medium tabular-nums">{answering ? `답변 중 ${clock}` : "AI 면접관"}</p>
         </div>
       )}
-      <div hidden={mode === "voice" || !!draft} className="relative mx-auto max-w-3xl overflow-hidden rounded-2xl bg-secondary">
-        {/* 거울처럼 보이게 좌우만 뒤집는다. 분석은 원본 영상으로 한다 */}
-        <video ref={videoRef} muted playsInline aria-label="내 모습" className="aspect-[4/3] w-full -scale-x-100 object-cover" />
-        {mode === "video" && devices === "on" && (
-          <div className="dark absolute top-3 right-3 rounded-full bg-black/55">
-            <VoiceOrb analyser={voice.analyser} active={asking} className="size-20 sm:size-28" />
-          </div>
+      <div className="@container mx-auto max-w-3xl space-y-5">
+        <div hidden={mode === "voice"} className="relative overflow-hidden rounded-2xl bg-secondary">
+          {/* 거울처럼 보이게 좌우만 뒤집는다. 분석은 원본 영상으로 한다 */}
+          <video ref={videoRef} muted playsInline aria-label="내 모습" className="aspect-[4/3] w-full -scale-x-100 object-cover" />
+          {mode === "video" && devices === "on" && (
+            <div className="dark absolute top-3 right-3 rounded-full bg-black/55">
+              <VoiceOrb analyser={voice.analyser} active={asking} className="size-20 sm:size-28" />
+            </div>
+          )}
+          {answering && mode === "video" && (
+            <div className="absolute inset-x-3 bottom-3 mx-auto flex w-fit max-w-full items-center gap-4 rounded-full bg-background/85 px-5 py-2 text-sm font-medium tabular-nums">
+              <p className="flex shrink-0 items-center gap-2">
+                <span aria-hidden className="size-2.5 animate-pulse rounded-full bg-urgent" />
+                답변 중 {clock}
+              </p>
+              {bars("h-10 w-36 min-w-0 sm:w-64")}
+            </div>
+          )}
+        </div>
+        {draft && (
+          <AnswerReview
+            text={draft.answer}
+            seconds={draft.signals.seconds}
+            large={mode === "voice"}
+            busy={!!busy}
+            onSubmit={submitAnswer}
+            onRetry={startAnswer}
+          />
         )}
-        {answering && mode === "video" && (
-          <div className="absolute inset-x-3 bottom-3 mx-auto flex w-fit max-w-full items-center gap-4 rounded-full bg-background/85 px-5 py-2 text-sm font-medium tabular-nums">
-            <p className="flex shrink-0 items-center gap-2">
-              <span aria-hidden className="size-2.5 animate-pulse rounded-full bg-urgent" />
-              답변 중 {clock}
-            </p>
-            {bars("h-10 w-36 min-w-0 sm:w-64")}
+        {devices === "on" && inProgress && !draft && (
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {waitingForMe &&
+              (answering ? (
+                <Button size="lg" className={answerButton} onClick={() => void finishAnswer()}>
+                  답변 끝내기
+                </Button>
+              ) : (
+                // 소리가 나오기 전에 누르면 질문을 듣지 못하므로 기다린다. 읽는 중에는 눌러서 바로 답할 수 있다
+                <Button size="lg" className={answerButton} onClick={startAnswer} disabled={!!busy || voice.state === "loading"}>
+                  답변 시작하기
+                </Button>
+              ))}
+            {!waitingForMe && (
+              // 마지막 답은 저장됐지만 평가가 실패한 경우
+              <Button size="lg" onClick={() => run("finish")} disabled={!!busy}>
+                평가받기
+              </Button>
+            )}
+            {waitingForMe && answered && !answering && (
+              <Button variant="ghost" onClick={() => run("finish")} disabled={!!busy}>
+                여기서 끝내고 평가받기
+              </Button>
+            )}
           </div>
         )}
       </div>
-      {draft && (
-        <AnswerReview
-          text={draft.answer}
-          seconds={draft.signals.seconds}
-          large={mode === "voice"}
-          busy={!!busy}
-          onSubmit={submitAnswer}
-          onRetry={startAnswer}
-        />
-      )}
-      {devices === "on" && inProgress && !draft && (
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          {waitingForMe &&
-            (answering ? (
-              <Button size="lg" className={answerButton} onClick={() => void finishAnswer()}>
-                답변 끝내기
-              </Button>
-            ) : (
-              // 소리가 나오기 전에 누르면 질문을 듣지 못하므로 기다린다. 읽는 중에는 눌러서 바로 답할 수 있다
-              <Button size="lg" className={answerButton} onClick={startAnswer} disabled={!!busy || voice.state === "loading"}>
-                답변 시작하기
-              </Button>
-            ))}
-          {!waitingForMe && (
-            // 마지막 답은 저장됐지만 평가가 실패한 경우
-            <Button size="lg" onClick={() => run("finish")} disabled={!!busy}>
-              평가받기
-            </Button>
-          )}
-          {waitingForMe && answered && !answering && (
-            <Button variant="ghost" onClick={() => run("finish")} disabled={!!busy}>
-              여기서 끝내고 평가받기
-            </Button>
-          )}
-        </div>
-      )}
     </section>
   );
 

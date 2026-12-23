@@ -87,7 +87,12 @@ test.describe("AI 면접", () => {
     const room = page.getByRole("region", { name: "면접장" });
     await expect(room.getByRole("heading", { name: "왜 Redis를 썼나요?" })).toBeVisible({ timeout: 30_000 });
     await expect(room.getByLabel("내 모습")).toBeVisible();
+    // 답변을 확인하는 동안에도 웹캠은 같은 자리에 그대로 있다
+    const webcam = () => room.getByLabel("내 모습").evaluate((v: HTMLVideoElement) => [v.offsetWidth, v.offsetHeight, Math.round(v.getBoundingClientRect().top + window.scrollY)]);
+    const before = await webcam();
     await say(page, "잘못 알아들은 말");
+    await expect(room.getByLabel("내 모습")).toBeVisible();
+    expect(await webcam()).toEqual(before);
     expect(sentAnswers).toEqual([]); // 확인하기 전에는 보내지 않는다
     await say(page, "음 조회가 느려서 어 캐시를 넣었습니다", "다시 답변하기");
     await submit(page);
