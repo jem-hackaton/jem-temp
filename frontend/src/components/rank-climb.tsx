@@ -169,12 +169,12 @@ export function RankClimb({ ranking, effects }: { ranking: Ranked[]; effects: Ef
             {[...effects].sort(byValue).map((effect, index) => (
               <m.button key={index} type="button" aria-pressed={active === effect} onClick={() => void choose(effect)}
                 whileTap={reduced ? undefined : { scale: 0.98 }} transition={SPRING}
-                className={`min-h-10 min-w-0 rounded-xl border px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring lg:flex-1 lg:basis-[21%] ${active === effect ? "border-transparent bg-paper text-ink" : "border-border bg-tint hover:border-foreground/30"}`}>
+                className={`min-h-10 min-w-0 rounded-xl border px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring lg:flex-1 lg:basis-[21%] ${active === effect ? "border-transparent bg-primary text-white dark:bg-paper dark:text-ink" : "border-border bg-tint hover:border-foreground/30"}`}>
                 <span className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
                   <span className="text-sm font-semibold break-keep">{effect.title}</span>
                   <span className="shrink-0 text-xs tabular-nums">{effect.hours}시간</span>
                 </span>
-                <span className={`mt-1 block text-xs tabular-nums ${active === effect ? "text-ink/70" : "text-muted-foreground"}`}>
+                <span className={`mt-1 block text-xs tabular-nums ${active === effect ? "text-white/85 dark:text-ink/70" : "text-muted-foreground"}`}>
                   서류 {effect.rank}위{effect.rank === baseRank ? " 그대로" : ""}
                   {effect.best !== effect.worst && ` · 범위 ${effect.best}~${effect.worst}위`}
                 </span>

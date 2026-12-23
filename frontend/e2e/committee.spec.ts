@@ -112,6 +112,7 @@ test("자소서 확인 → 서류 순위와 준비 효과 → 선택한 면접 �
   await docker.click();
   await expect(climb.getByRole("status")).toHaveText("7위 · 11계단 올라요");
   await expect(climb.getByText("면접까지 합친 최종 순위")).toHaveCount(0);
+  await climb.screenshot({ path: test.info().outputPath("climb.png") });
   await docker.click();
   await expect(docker).toHaveAttribute("aria-pressed", "false");
   await page.getByLabel("궁금한 조건").fill("Docker를 배웠다면?");
