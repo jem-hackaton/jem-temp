@@ -94,6 +94,8 @@
 | DB | Supabase | 프론트는 publishable key, 백엔드는 secret key |
 | LLM | `LLM_PROVIDER=openai`(기본): `gpt-6-luna` (env `OPENAI_MODEL`, Responses API) / `anthropic`: `claude-opus-5-5` (env `CLAUDE_MODEL`) | |
 
+- **배포 기준**: `jem-hackaton/jem-temp`(공개)의 `main`에 합치면 Render(`backend/`)와 Vercel(`frontend/`)이 자동 배포한다. 다른 레포(jem-solo, eunji)에 push해도 배포되지 않는다. 커밋은 GitHub 계정에 연결된 이메일로 한다 (ADR 0012).
+
 ## API 계약 (공통 데이터 타입)
 
 - 원본: `backend/app/schemas.py` ↔ `frontend/src/lib/types.ts`. 바꾸면 양쪽을 같이 고친다.
@@ -155,6 +157,9 @@
 - **Git Bash에서 `curl -d '{"message":"한글"}'` 하면 `There was an error parsing the body`** → 셸 인코딩 때문에 한글이 깨짐 → JSON을 파일로 저장하고 `--data-binary @body.json`으로 보낸다.
 - **`backend/.env`에 `DEMO_CACHE_DIR=`를 빈 값으로 두면 녹화본이 현재 폴더에 쌓임** → 빈 문자열이 경로로 해석됨 → 쓰지 않을 때는 줄을 주석 처리한다.
 - **`frontend/.env.example`이 커밋되지 않음** → create-next-app의 `.gitignore`가 `.env*`를 무시 → `!.env.example` 예외 추가 (이미 처리됨).
+- **Vercel 무료(Hobby)에서 jem-temp를 가져와도 배포가 안 됨 / 팀원 커밋이 배포 안 됨** → Hobby는 GitHub 조직의 비공개 레포를 배포하지 못하고, 비공개 레포에선 Vercel 계정 주인이 커밋한 것만 배포함 → 레포를 공개로 바꿨다 (ADR 0012). 다시 비공개로 바꾸면 이 문제가 돌아온다.
+- **Render 서비스의 연결 레포만 바꿨더니 환경 변수가 `render.yaml`과 다름** → `render.yaml`은 Blueprint로 만든 서비스에만 적용되고, 대시보드에서 만든 서비스는 읽지 않음 → 환경 변수는 Render 대시보드 Environment에서 `render.yaml` 목록과 대조해 직접 넣는다.
+- **배포한 사이트에서 공고가 안 뜨거나(CORS) Google 로그인·캘린더 등록이 실패** → 새 배포 주소가 어디에도 등록되지 않음 → Vercel 주소를 Render `CORS_ORIGINS`(미리보기는 `CORS_ORIGIN_REGEX`), Supabase Authentication → URL Configuration(Site URL, Redirect URLs `https://<주소>/**`), Google OAuth 클라이언트의 승인된 JavaScript 출처에 모두 넣는다.
 
 ### 백엔드 / LLM API
 
