@@ -487,6 +487,7 @@ class Plan(BaseModel):
     daily_hours: int = 4  # 하루에 준비할 수 있는 시간
     overrides: dict[str, int] = {}  # 카드 id -> 사용자가 고친 예상 시간
     records: dict[str, TimeRecord] = {}  # 카드 id -> 실제 걸린 시간
+    done_at: dict[str, str] = {}  # 카드 id -> 끝낸 시각. 크루 소식의 순서에 쓴다
 
     @field_validator("cards", mode="before")
     @classmethod
@@ -870,3 +871,115 @@ class WritingRequest(BaseModel):
     action: Literal["draft", "evaluate", "improve", "restore"]
     text: str = Field(default="", max_length=10000)
     note: str = Field(default="", max_length=3000)
+
+
+# ---- 개취뽀: 크루 (ADR 0030) ----
+
+CrewName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)]
+MemberName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=10)]
+
+
+class CrewShare(BaseModel):
+    """크루원에게 보여 줄 것. 처음에는 진행률만 보인다."""
+    progress: bool = True  # 끄면 내 시간은 열차에도 더하지 않는다
+    postings: bool = False  # 지원 중인 공고와 끝낸 준비의 이름
+    spec: bool = False
+    essays: list[str] = []  # 자소서를 보여 줄 공고 id
+
+
+class Crew(BaseModel):
+    """저장하는 것."""
+    id: str
+    code: str  # 초대 링크에 넣는 값
+    name: str
+
+
+class Membership(BaseModel):
+    """저장하는 것. 한 사람은 크루 하나에만 속한다."""
+    user_id: str  # 화면에 보내지 않는다
+    crew_id: str
+    id: str  # 크루원끼리 서로를 가리키는 값
+    name: str
+    joined_at: str
+    share: CrewShare = CrewShare()
+    essays_at: dict[str, str] = {}  # 자소서를 공개한 공고 id -> 그때의 saved_at. 뺐다가 다시 담은 공고는 비공개로 돌아간다
+    cheers: list[str] = []  # 내가 응원한 소식
+
+
+class CrewCreate(BaseModel):
+    name: CrewName
+    member_name: MemberName
+
+
+class CrewJoin(BaseModel):
+    code: str = Field(max_length=40)
+    member_name: MemberName
+
+
+class CrewInvite(BaseModel):
+    name: str
+    members: list[str]
+    full: bool
+
+
+class CheerRequest(BaseModel):
+    news_id: str = Field(max_length=40)
+    on: bool
+
+
+class CrewProgress(BaseModel):
+    done: int
+    total: int
+    hours: int  # 끝낸 준비의 예상 시간
+
+
+class CrewMember(BaseModel):
+    id: str
+    name: str
+    me: bool
+    progress: CrewProgress | None  # 비공개면 null
+
+
+class CrewNews(BaseModel):
+    """크루원이 끝낸 준비."""
+    id: str
+    name: str
+    me: bool
+    kind: CardKind
+    title: str | None  # 공고와 준비 이름을 공개하지 않았으면 null
+    hours: int
+    cheers: list[str]  # 응원한 사람 이름
+    cheered: bool
+
+
+class CrewView(BaseModel):
+    name: str
+    code: str
+    hours: int  # 열차가 온 거리
+    station_hours: int
+    members: list[CrewMember]
+    news: list[CrewNews]
+    share: CrewShare  # 내 공개 설정
+
+
+class CrewPosting(BaseModel):
+    title: str
+    org: str | None
+    deadline: str | None
+
+
+class CrewAnswer(BaseModel):
+    question: str
+    text: str
+
+
+class CrewEssay(BaseModel):
+    posting: str
+    answers: list[CrewAnswer]
+
+
+class CrewMemberDetail(BaseModel):
+    """공개한 것만 담는다. 비공개면 null."""
+    postings: list[CrewPosting] | None
+    spec: list[str] | None
+    essays: list[CrewEssay]
