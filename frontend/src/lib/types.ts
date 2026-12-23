@@ -96,7 +96,7 @@ export type Me = { spec: Spec | null; saved: SavedPosting[]; storage: "supabase"
 
 // ---- 개취뽀: 준비 일정 (칸반) ----
 
-export type CardKind = "study" | "cert" | "essay" | "resume" | "work" | "test" | "interview" | "submit";
+export type CardKind = "study" | "cert" | "essay" | "work" | "test" | "interview" | "submit";
 export type CardStatus = "todo" | "doing" | "done";
 
 export type ExamInfo = {
@@ -134,7 +134,7 @@ export type PlanView = {
   needs_sync: boolean; // 아직 카드로 만들지 않은 요건이 있음
 };
 
-// ---- 개취뽀: 이력서·자소서 도우미 ----
+// ---- 개취뽀: 자소서 도우미 ----
 
 export type Criterion = { name: string; score: number; reason: string; suggestion: string };
 export type Evaluation = {
@@ -151,14 +151,13 @@ export type Writing = Version & {
 };
 export type EssayQuestion = { text: string; limit: number | null };
 export type DocumentsView = {
-  resume: Writing | null;
   essays: Record<string, Writing>;
   interview: Interview | null;
   questions: EssayQuestion[];
   questions_basis: "original" | "common"; // common: 공고에 문항이 없어 흔한 문항을 씀
 };
 export type WritingRequest = {
-  question: string | null; // null이면 이력서
+  question: string;
   action: "draft" | "evaluate" | "improve" | "restore";
   text?: string;
   note?: string;

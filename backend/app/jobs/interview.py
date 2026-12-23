@@ -23,8 +23,6 @@ def view(interview: Interview | None) -> InterviewView | None:
 
 def _applicant(spec: Spec, docs: Documents) -> str:
     text = "지원자 스펙:\n" + "\n".join(spec_items(spec).values())
-    if docs.resume:
-        text += f"\n\n지원자 이력서:\n{docs.resume.text}"
     for q, w in docs.essays.items():
         text += f"\n\n지원자 자기소개서 ({q}):\n{w.text}"
     return f"<자료>\n{text}\n</자료>"
@@ -42,7 +40,7 @@ class DraftQuestions(BaseModel):
 
 
 async def start(saved: SavedPosting, spec: Spec, docs: Documents) -> Interview:
-    third = "자소서 확인 1개(자기소개서나 이력서의 표현을 인용해 사실과 깊이를 확인)" if docs.essays or docs.resume else "기술 1개 추가"
+    third = "자소서 확인 1개(자기소개서의 표현을 인용해 사실과 깊이를 확인)" if docs.essays else "기술 1개 추가"
     draft = await generate_structured(
         posting_text(saved) + "\n\n" + _applicant(spec, docs), DraftQuestions,
         system=f"이 공고의 면접관으로서 질문 {QUESTIONS}개를 만든다. 구성은 순서대로 기술 2개(지원자의 프로젝트에서 실제로 쓴 기술을 "

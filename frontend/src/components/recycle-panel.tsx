@@ -128,7 +128,7 @@ export function RecyclePanel({ postingId }: { postingId: string }) {
             </ul>
           </div>
           <p className="text-sm break-keep text-muted-foreground">
-            공부와 자격증은 그대로, 이력서와 자소서, 면접 준비는 회사에 맞게 고쳐야 해서 절반만 셌어요.
+            공부와 자격증은 그대로, 자소서와 면접 준비는 회사에 맞게 고쳐야 해서 절반만 셌어요.
           </p>
           {!next && (
             <Button onClick={find} disabled={busy}>

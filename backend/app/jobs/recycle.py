@@ -17,11 +17,10 @@ from app.llm.client import generate_structured
 from app.schemas import (Card, CardKind, KeptWork, NextPosting, NextTask, Plan, Posting, Recycle, SavedPosting, Spec)
 
 # 다음 지원에 다시 쓸 수 있는 비율 (가정). 글과 면접은 회사에 맞게 고쳐야 하므로 절반만 센다
-REUSE: dict[CardKind, float] = {"study": 1, "cert": 1, "test": 1, "essay": 0.5, "resume": 0.5, "interview": 0.5,
-                                "work": 0, "submit": 0}
+REUSE: dict[CardKind, float] = {"study": 1, "cert": 1, "test": 1, "essay": 0.5, "interview": 0.5, "work": 0, "submit": 0}
 CANDIDATES = 12
 RESULTS = 3
-MIN_HOURS = 9  # 글과 면접 준비만 해도 드는 시간. 이만큼도 안 남은 공고는 보지 않는다
+MIN_HOURS = 7  # 글과 면접 준비만 해도 드는 시간. 이만큼도 안 남은 공고는 보지 않는다
 EMPLOYMENT = {"job", "intern", "intern_conversion", "intern_experience"}
 
 
@@ -124,7 +123,7 @@ async def next_postings(plan: Plan, saved: list[SavedPosting], rejected: SavedPo
             if p is None or not any(c.id in my_ids for c in reused):
                 continue
             todo = [NextTask(title=n.title, hours=min(max(n.hours, 2), 12)) for n in d.needs if n.done_id not in assets]
-            for c in fixed_cards(SavedPosting(posting=p, saved_at="")):  # 한 번 써 본 이력서와 면접 준비는 고치기만 한다
+            for c in fixed_cards(SavedPosting(posting=p, saved_at="")):  # 한 번 써 본 자소서와 면접 준비는 고치기만 한다
                 hours = math.ceil(c.hours * (1 - REUSE[c.kind])) if c.kind in written else c.hours
                 if hours:
                     todo.append(NextTask(title=c.title, hours=hours))

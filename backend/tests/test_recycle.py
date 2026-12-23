@@ -41,7 +41,7 @@ def isolated(monkeypatch):
     store.put_saved(USER, saved("b", ["Docker"]))
     store.put_plan(USER, Plan(cards=[
         card("docker", ["a", "b"], "Docker"), card("aws", ["a"], "AWS", status="todo"),
-        Card(id="resume:a", kind="resume", title="이력서", hours=3, steps=[], status="done"),
+        Card(id="essay:a", kind="essay", title="자소서", hours=5, steps=[], status="done"),
         Card(id="submit:a", kind="submit", title="제출", hours=1, steps=[], status="done")]))
     yield
     get_store.cache_clear()
@@ -53,7 +53,7 @@ def reject(client, value=True):
 
 def test_only_finished_reusable_work_is_kept(client):
     r = client.get("/api/saved/a/recycle", headers=A).json()
-    assert (r["spent_hours"], r["kept_hours"]) == (12, 9)  # 도커 8 + 이력서 3의 절반, 제출은 0
+    assert (r["spent_hours"], r["kept_hours"]) == (14, 10)  # 도커 8 + 자소서 5의 절반, 제출은 0
     assert r["works"][0] == {"title": "docker", "hours": 8, "kept": 8}
 
 
@@ -62,7 +62,7 @@ def test_rejected_posting_leaves_the_schedule_but_finished_work_stays(client):
     v = client.get("/api/plan", headers=A).json()
     ids = {c["id"] for c in v["cards"]}
     assert "aws" not in ids and "interview:a" not in ids
-    assert {"docker", "resume:a", "submit:a", "submit:b"} <= ids
+    assert {"docker", "essay:a", "submit:a", "submit:b"} <= ids
     assert v["warnings"] == [] and not v["needs_sync"]
     reject(client, False)  # 잘못 눌렀으면 되돌린다
     assert "aws" in {c["id"] for c in client.get("/api/plan", headers=A).json()["cards"]}
@@ -70,7 +70,7 @@ def test_rejected_posting_leaves_the_schedule_but_finished_work_stays(client):
 
 def test_next_postings_count_only_extra_hours(client, monkeypatch):
     board = [posting("n1", tags=["docker"]), posting("n2", tags=["docker"]), posting("n3", type="contest", tags=["docker"]),
-             posting("n4", tags=["회계"]), posting("n5", deadline="2027-01-02", tags=["docker"]),
+             posting("n4", tags=["회계"]), posting("n5", deadline="2027-01-01", tags=["docker"]),
              posting("n6", deadline="2027-01-03", tags=["docker"])]
 
     async def load():
@@ -82,7 +82,7 @@ def test_next_postings_count_only_extra_hours(client, monkeypatch):
         need = {"title": "k8s 익히기", "hours": 6}
         both = [{"title": "도커", "hours": 8, "done_id": "D0"}, {**need, "done_id": "D9"}]
         return DraftNexts.model_validate({"postings": [
-            {"posting_id": "P0", "needs": both},  # n6: 마감까지 12시간뿐이라 20시간을 못 채운다
+            {"posting_id": "P0", "needs": both},  # n6: 마감까지 12시간뿐이라 16시간을 못 채운다
             {"posting_id": "P1", "needs": [{**need, "done_id": None}]},  # n1: 다시 쓰는 준비가 없다
             {"posting_id": "P2", "needs": both}]})
     monkeypatch.setattr(routes, "load_postings", load)
@@ -90,9 +90,9 @@ def test_next_postings_count_only_extra_hours(client, monkeypatch):
     reject(client)
     got = client.post("/api/saved/a/recycle", headers=A).json()
     assert [(n["posting"]["id"], n["saved"], n["reused"]) for n in got] == [("b", True, ["docker"]), ("n2", False, ["docker"])]
-    # k8s 6 + 이력서 2(고치기) + 자소서 5 + 면접 6 + 제출 1
-    assert got[1]["extra_hours"] == 20
-    assert got[0]["extra_hours"] == 3 + 5 + 6 + 1
+    # k8s 6 + 자소서 3(고치기) + 면접 6 + 제출 1
+    assert got[1]["extra_hours"] == 16
+    assert got[0]["extra_hours"] == 5 + 6 + 1
 
 
 def test_nothing_finished_means_nothing_to_reuse(client):

@@ -1,4 +1,4 @@
-"""이력서·자소서: 근거 확인, 채점, 개선과 되돌리기, 비슷한 문항 재사용."""
+"""자소서: 근거 확인, 채점, 개선과 되돌리기, 비슷한 문항 재사용."""
 
 import pytest
 
@@ -101,18 +101,18 @@ def test_questions_fall_back_to_common_ones(client):
     assert v["questions_basis"] == "common" and len(v["questions"]) == 2
 
 
-def test_resume_is_separate_and_deleted_with_posting(client, monkeypatch):
+def test_essays_are_deleted_with_posting(client, monkeypatch):
     fake_llm(monkeypatch)
-    post(client, "draft", None)
-    v = client.get(URL, headers=A).json()
-    assert v["resume"] and v["essays"] == {}
+    post(client, "draft")
+    assert client.get(URL, headers=A).json()["essays"]
     client.delete("/api/saved/a", headers=A)
     get_store().put_saved(USER, saved())
-    assert client.get(URL, headers=A).json()["resume"] is None
+    assert client.get(URL, headers=A).json()["essays"] == {}
 
 
 def test_rejects_bad_requests(client):
     assert post(client, "draft", "없는 문항").status_code == 404
+    assert post(client, "draft", None).status_code == 422
     assert post(client, "evaluate", text=" ").status_code == 422
     assert client.get(URL, headers=B).status_code == 404
     get_store().specs.clear()

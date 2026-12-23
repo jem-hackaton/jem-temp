@@ -2,7 +2,7 @@
 
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class AgentRunRequest(BaseModel):
@@ -183,7 +183,7 @@ class AnalyzeRequest(BaseModel):
 
 # ---- 개취뽀: 준비 일정 (칸반) ----
 
-CardKind = Literal["study", "cert", "essay", "resume", "work", "test", "interview", "submit"]
+CardKind = Literal["study", "cert", "essay", "work", "test", "interview", "submit"]
 CardStatus = Literal["todo", "doing", "done"]
 ExamId = Literal["ntq-engineer", "sqld", "adsp", "toeic"]  # fixtures/exam_schedules.json 의 id
 
@@ -246,6 +246,12 @@ class Plan(BaseModel):
     """저장하는 것. 날짜와 우선순위는 볼 때마다 계산한다."""
     cards: list[Card] = []
     studies: dict[str, Study] = {}  # 카드 id -> 공부 루틴
+
+    @field_validator("cards", mode="before")
+    @classmethod
+    def _drop_resume_cards(cls, cards):
+        """이력서 카드를 없애기 전에 저장한 일정도 읽는다 (ADR 0015)."""
+        return [c for c in cards if not (isinstance(c, dict) and c.get("kind") == "resume")]
 
 
 class ExamInfo(BaseModel):
@@ -324,7 +330,7 @@ class Recycle(BaseModel):
     works: list[KeptWork]
 
 
-# ---- 개취뽀: 이력서·자소서 도우미 ----
+# ---- 개취뽀: 자소서 도우미 ----
 
 class Criterion(BaseModel):
     name: str
@@ -424,13 +430,11 @@ class InterviewRequest(BaseModel):
 
 class Documents(BaseModel):
     """공고 하나에 저장하는 글."""
-    resume: Writing | None = None
     essays: dict[str, Writing] = {}  # 문항 -> 답
     interview: Interview | None = None
 
 
 class DocumentsView(BaseModel):
-    resume: Writing | None
     essays: dict[str, Writing]
     interview: InterviewView | None
     questions: list[EssayQuestion]
@@ -438,7 +442,7 @@ class DocumentsView(BaseModel):
 
 
 class WritingRequest(BaseModel):
-    question: str | None = None  # None이면 이력서
+    question: str
     action: Literal["draft", "evaluate", "improve", "restore"]
     text: str = Field(default="", max_length=10000)
     note: str = Field(default="", max_length=3000)

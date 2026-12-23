@@ -74,7 +74,7 @@ function EvidenceList({ evidence, text }: { evidence: Evidence[]; text: string }
   );
 }
 
-/** 이력서나 자소서 문항 하나를 쓰고 평가받는 편집기. question이 null이면 이력서 */
+/** 자소서 문항 하나를 쓰고 평가받는 편집기 */
 export function WritingEditor({
   postingId,
   question,
@@ -83,7 +83,7 @@ export function WritingEditor({
   onSaved,
 }: {
   postingId: string;
-  question: string | null;
+  question: string;
   limit: number | null;
   writing: Writing | null;
   onSaved: (w: Writing) => void;
@@ -124,12 +124,12 @@ export function WritingEditor({
         )}
         <div>
           <Textarea
-            aria-label={question ?? "이력서"}
+            aria-label={question}
             value={text}
             maxLength={10000}
             disabled={!!busy}
             onChange={(e) => setText(e.target.value)}
-            placeholder={question ? "직접 쓰거나, 초안을 받아 고치세요." : "초안을 받으면 내 스펙을 이 공고에 맞는 순서로 정리해요."}
+            placeholder="직접 쓰거나, 초안을 받아 고치세요."
             className="min-h-80 rounded-[1.75rem] p-5 leading-relaxed sm:p-8 md:text-lg md:leading-relaxed"
           />
           <p

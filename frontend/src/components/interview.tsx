@@ -254,7 +254,7 @@ export function InterviewRoom({
   const status = (
     <>
       <p role="status" className="min-h-5 text-sm text-muted-foreground">
-        {busy === "start" && "공고와 내 이력서, 자소서를 읽고 질문을 준비하고 있어요."}
+        {busy === "start" && "공고와 내 스펙, 자소서를 읽고 질문을 준비하고 있어요."}
         {busy === "answer" && (interview?.remaining ? "답변을 듣고 있어요." : "답변을 듣고 있어요. 마지막 답변이면 평가까지 10초쯤 걸려요.")}
         {busy === "finish" && "면접을 평가하고 있어요. 10초쯤 걸려요."}
       </p>
@@ -270,7 +270,7 @@ export function InterviewRoom({
     return (
       <div className="max-w-3xl space-y-6 rounded-[1.75rem] bg-tint p-5 text-lg sm:p-10">
         <p className="break-keep">
-          AI 면접관이 이 공고와 내 스펙, 여기서 쓴 이력서와 자소서를 읽고 질문 4개를 해요. 답이 모호하면 꼬리 질문이
+          AI 면접관이 이 공고와 내 스펙, 여기서 쓴 자소서를 읽고 질문 4개를 해요. 답이 모호하면 꼬리 질문이
           이어지고, 끝나면 답변마다 점수와 모범 답안을 보여 드려요. 웹캠을 켜면 시선과 자세, 말로 답하면 말 속도와 군말도
           알려 드려요.
         </p>
