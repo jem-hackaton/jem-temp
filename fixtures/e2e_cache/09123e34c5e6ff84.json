@@ -1,0 +1,27 @@
+[
+ {
+  "type": "session",
+  "session_id": "d51aca793999411a8a44960a552c1fc5"
+ },
+ {
+  "type": "step",
+  "step_id": "think-5",
+  "label": "생각 중",
+  "status": "running",
+  "detail": null
+ },
+ {
+  "type": "text",
+  "delta": "다음 학기 개시일부터 적용돼요."
+ },
+ {
+  "type": "step",
+  "step_id": "think-5",
+  "label": "생각 중",
+  "status": "done",
+  "detail": null
+ },
+ {
+  "type": "done"
+ }
+]

@@ -12,7 +12,7 @@ import { useAgent } from "@/hooks/use-agent";
 const SUGGESTIONS = ["휴학하려면 뭐가 필요해?", "성적 장학금 받을 수 있어?", "휴학 신청서 작성해서 제출해줘"];
 
 export default function Home() {
-  const { turns, steps, approval, busy, error, send, decide, reset } = useAgent();
+  const { turns, steps, approval, busy, error, notice, retryable, send, decide, retry, reset } = useAgent();
 
   return (
     <main className="mx-auto grid w-full max-w-5xl flex-1 gap-6 p-6 md:grid-cols-[1fr_280px]">
@@ -25,6 +25,7 @@ export default function Home() {
         </header>
 
         <div className="flex-1 space-y-3">
+          {notice && <p className="text-center text-xs text-muted-foreground">{notice}</p>}
           {turns.map((t, i) => (
             <div key={i} className={t.role === "user" ? "flex justify-end" : "flex justify-start"}>
               <p
@@ -39,7 +40,16 @@ export default function Home() {
             </div>
           ))}
           {approval && <ApprovalCard request={approval} onDecide={decide} />}
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          {error && (
+            <div className="flex items-center gap-2 text-sm text-destructive">
+              <p>{retryable ? `${error} 다시 시도해 주세요.` : error}</p>
+              {retryable && (
+                <Button variant="outline" size="sm" onClick={retry} disabled={busy}>
+                  다시 보내기
+                </Button>
+              )}
+            </div>
+          )}
         </div>
 
         <ChatInput onSend={send} disabled={busy || !!approval} suggestions={turns.length === 0 ? SUGGESTIONS : []} />

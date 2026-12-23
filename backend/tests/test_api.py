@@ -17,8 +17,16 @@ def test_cors_allows_local_frontend(client):
     assert r.headers["access-control-allow-origin"] == "http://localhost:3000"
 
 
-def test_reset_clears_sessions(client):
+def test_reset_clears_only_given_session(client):
     import app.agent.loop as loop
-    loop.SESSIONS["x"] = object()
-    assert client.post("/api/reset").json() == {"ok": True}
-    assert loop.SESSIONS == {}
+    loop.SESSIONS["mine"] = object()
+    loop.SESSIONS["other"] = object()
+    assert client.post("/api/reset", json={"session_id": "mine"}).json() == {"ok": True}
+    assert list(loop.SESSIONS) == ["other"]  # 다른 사용자 세션은 남는다
+
+
+def test_reset_without_session_is_noop(client):
+    import app.agent.loop as loop
+    loop.SESSIONS["other"] = object()
+    assert client.post("/api/reset", json={}).json() == {"ok": True}
+    assert list(loop.SESSIONS) == ["other"]

@@ -2,6 +2,16 @@ import type { AgentEvent } from "./types";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
+/** 서버가 done/error/approval_request 없이 스트림을 닫았을 때 (네트워크 끊김, 서버 재시작 등) */
+export class StreamCutError extends Error {
+  constructor() {
+    super("연결이 끊겼어요.");
+    this.name = "StreamCutError";
+  }
+}
+
+const TERMINAL: ReadonlySet<AgentEvent["type"]> = new Set(["done", "error", "approval_request"]);
+
 /** POST + SSE 스트림을 읽어 이벤트마다 콜백 호출 (EventSource는 POST를 못 써서 fetch로 직접 파싱) */
 export async function streamEvents(
   path: string,
@@ -19,6 +29,7 @@ export async function streamEvents(
 
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
+  let finished = false;
   for (;;) {
     const { value, done } = await reader.read();
     if (done) break;
@@ -32,9 +43,14 @@ export async function streamEvents(
         .filter((l) => l.startsWith("data:"))
         .map((l) => l.slice(5).trimStart())
         .join("\n");
-      if (data) onEvent(JSON.parse(data) as AgentEvent);
+      if (data) {
+        const ev = JSON.parse(data) as AgentEvent;
+        if (TERMINAL.has(ev.type)) finished = true;
+        onEvent(ev);
+      }
     }
   }
+  if (!finished) throw new StreamCutError();
 }
 
 export async function postJson<T>(path: string, body?: unknown): Promise<T> {

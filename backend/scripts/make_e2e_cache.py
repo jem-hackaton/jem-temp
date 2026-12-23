@@ -20,7 +20,8 @@ import app.agent.loop as loop  # noqa: E402
 from app.main import app  # noqa: E402
 from conftest import FakeClaude, sse, text, tool_use, turn  # noqa: E402
 
-MESSAGE = "휴학 신청서 작성해서 제출해줘"  # frontend/e2e/agent.spec.ts 와 동일해야 함
+MESSAGE = "휴학 신청서 작성해서 제출해줘"  # frontend/e2e/agent.spec.ts 의 SCENARIO 와 동일해야 함
+FOLLOW_UP = "언제부터 휴학이 적용돼?"  # agent.spec.ts 의 FOLLOW_UP 과 동일해야 함
 
 for f in CACHE.glob("*.json"):
     f.unlink()
@@ -30,9 +31,13 @@ fake = FakeClaude([
          tool_use("t1", "get_profile", {}),
          tool_use("t2", "submit_document", {"title": "일반휴학 신청서", "content": "김세종 / 컴퓨터공학과 3학년"})),
     turn(text("휴학 신청서 제출이 완료됐어요.")),
+    turn(text("다음 학기 개시일부터 적용돼요.")),
 ])
 loop.get_client = lambda: fake
 client = TestClient(app)
 sid = sse(client, "/api/agent/run", {"message": MESSAGE})[-1]["session_id"]
 sse(client, "/api/agent/approve", {"session_id": sid, "approved": True})
+sse(client, "/api/agent/run", {"message": FOLLOW_UP, "session_id": sid})
+assert not fake.turns, "모든 턴이 소비돼야 함"
+assert "제출이 완료" in str(fake.calls[-1]["messages"]), "후속 질문에 앞 대화가 포함돼야 함"
 print("written:", sorted(p.name for p in CACHE.glob("*.json")))

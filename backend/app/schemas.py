@@ -7,6 +7,11 @@ from pydantic import BaseModel, Field
 
 class AgentRunRequest(BaseModel):
     message: str = Field(min_length=1)
+    session_id: str | None = None  # 이전 응답의 session 이벤트 값. 있으면 같은 대화를 이어간다
+
+
+class ResetRequest(BaseModel):
+    session_id: str | None = None  # 이 세션만 지운다 (다른 사용자 세션은 건드리지 않음)
 
 
 class ApprovalDecision(BaseModel):
@@ -35,6 +40,18 @@ class TextEvent(BaseModel):
     delta: str
 
 
+class TextResetEvent(BaseModel):
+    """직전에 보낸 텍스트 중 마지막 chars 글자(UTF-16 길이)를 지우라는 신호. 같은 턴을 재시도할 때 보낸다."""
+    type: Literal["text_reset"] = "text_reset"
+    chars: int
+
+
+class NoticeEvent(BaseModel):
+    """에러는 아니지만 사용자에게 알릴 것 (예: 이전 대화가 만료돼 새로 시작함)."""
+    type: Literal["notice"] = "notice"
+    message: str
+
+
 class ApprovalRequestEvent(BaseModel):
     type: Literal["approval_request"] = "approval_request"
     session_id: str
@@ -53,6 +70,7 @@ class ErrorEvent(BaseModel):
 
 
 AgentEvent = Annotated[
-    SessionEvent | StepEvent | TextEvent | ApprovalRequestEvent | DoneEvent | ErrorEvent,
+    SessionEvent | StepEvent | TextEvent | TextResetEvent | NoticeEvent
+    | ApprovalRequestEvent | DoneEvent | ErrorEvent,
     Field(discriminator="type"),
 ]

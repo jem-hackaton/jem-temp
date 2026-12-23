@@ -6,6 +6,8 @@ export type AgentEvent =
   | { type: "session"; session_id: string }
   | { type: "step"; step_id: string; label: string; status: StepStatus; detail: string | null }
   | { type: "text"; delta: string }
+  | { type: "text_reset"; chars: number } // 마지막 chars 글자를 지움 (서버가 같은 턴을 재시도할 때)
+  | { type: "notice"; message: string }
   | {
       type: "approval_request";
       session_id: string;

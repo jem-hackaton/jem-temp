@@ -6,7 +6,7 @@ from fastapi.sse import EventSourceResponse
 
 from app.agent import loop
 from app.config import get_settings
-from app.schemas import AgentRunRequest, ApprovalDecision
+from app.schemas import AgentRunRequest, ApprovalDecision, ResetRequest
 
 settings = get_settings()
 app = FastAPI(title="Hackathon API")
@@ -27,7 +27,7 @@ async def health() -> dict:
 
 @app.post("/api/agent/run", response_class=EventSourceResponse)
 async def agent_run(req: AgentRunRequest) -> AsyncIterable[dict]:
-    async for ev in loop.start(req.message):
+    async for ev in loop.start(req.message, req.session_id):
         yield ev
 
 
@@ -38,6 +38,6 @@ async def agent_approve(req: ApprovalDecision) -> AsyncIterable[dict]:
 
 
 @app.post("/api/reset")
-async def reset() -> dict:
-    loop.SESSIONS.clear()
+async def reset(req: ResetRequest) -> dict:
+    loop.reset(req.session_id)
     return {"ok": True}

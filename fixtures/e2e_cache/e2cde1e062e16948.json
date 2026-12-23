@@ -1,7 +1,7 @@
 [
  {
   "type": "session",
-  "session_id": "e4cfe14e5d204eb08555c5eac7611cb5"
+  "session_id": "d51aca793999411a8a44960a552c1fc5"
  },
  {
   "type": "step",
@@ -37,7 +37,7 @@
  },
  {
   "type": "approval_request",
-  "session_id": "e4cfe14e5d204eb08555c5eac7611cb5",
+  "session_id": "d51aca793999411a8a44960a552c1fc5",
   "tool": "submit_document",
   "title": "'일반휴학 신청서' 제출",
   "payload": {

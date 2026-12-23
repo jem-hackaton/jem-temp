@@ -2,6 +2,7 @@
 
 흐름: run(message) -> [Claude <-> 도구]* -> 승인 필요 도구면 approval_request 후 멈춤
       -> approve(decision) -> 이어서 진행 -> done
+      -> run(message, session_id) 로 같은 대화를 이어간다
 세션은 메모리에만 저장된다 (서버 재시작/Render sleep 시 사라짐 - 데모용으로 충분).
 """
 
@@ -17,8 +18,8 @@ from pydantic import ValidationError
 from app.agent.tools import TOOLS, tool_definitions
 from app.config import get_settings
 from app.llm.client import FALLBACK_BETA, cache_key, cached_events, get_client
-from app.schemas import (ApprovalRequestEvent, DoneEvent, ErrorEvent, SessionEvent,
-                         StepEvent, TextEvent)
+from app.schemas import (ApprovalRequestEvent, DoneEvent, ErrorEvent, NoticeEvent,
+                         SessionEvent, StepEvent, TextEvent, TextResetEvent)
 
 SYSTEM_PROMPT = """너는 세종대학교 학생을 돕는 AI 에이전트다.
 필요하면 도구로 학생 정보와 자료를 확인한 뒤 답한다. 추측하지 말고 자료에 근거해 답하고,
@@ -50,12 +51,49 @@ def _rebind(ev: dict, session_id: str) -> dict:
     return {**ev, "session_id": session_id} if "session_id" in ev else ev
 
 
-async def start(message: str) -> AsyncIterator[dict]:
-    s = Session(id=uuid.uuid4().hex, trail=[message])
+def _utf16_len(text: str) -> int:
+    # 프론트(JS) 문자열 길이와 맞추기 위해 UTF-16 코드 유닛 수로 센다
+    return len(text.encode("utf-16-le")) // 2
+
+
+def _has_dangling_tool_use(s: Session) -> bool:
+    """마지막 assistant 메시지의 tool_use에 결과가 안 붙은 채 끝났는지 (에러로 중단된 경우)."""
+    if not s.messages or s.messages[-1]["role"] != "assistant":
+        return False
+    content = s.messages[-1]["content"]
+    return isinstance(content, list) and any(getattr(b, "type", None) == "tool_use" for b in content)
+
+
+async def start(message: str, session_id: str | None = None) -> AsyncIterator[dict]:
+    s = SESSIONS.get(session_id) if session_id else None
+    if s is not None and s.pending:
+        yield _ev(ErrorEvent(message="승인 대기 중인 작업이 있습니다. 먼저 승인하거나 거절하세요."))
+        return
+
+    notice = None
+    if session_id and s is None:
+        notice = "이전 대화가 만료돼 새 대화로 시작했어요."
+    elif s is not None and _has_dangling_tool_use(s):
+        notice = "이전 대화를 이어갈 수 없어 새 대화로 시작했어요."
+        SESSIONS.pop(s.id, None)
+        s = None
+
+    if s is None:
+        s = Session(id=uuid.uuid4().hex, trail=[message])
+        SESSIONS[s.id] = s
+    else:
+        s.trail.append(message)
     s.messages.append({"role": "user", "content": message})
-    SESSIONS[s.id] = s
+
+    if notice:
+        yield _ev(NoticeEvent(message=notice))
     async for ev in cached_events(cache_key(s.trail), lambda: _run(s)):
         yield _rebind(ev, s.id)
+
+
+def reset(session_id: str | None) -> None:
+    if session_id:
+        SESSIONS.pop(session_id, None)
 
 
 async def resume(session_id: str, approved: bool, feedback: str | None) -> AsyncIterator[dict]:
@@ -131,6 +169,7 @@ async def _loop(s: Session) -> AsyncIterator[dict]:
         for turn in range(MAX_TURNS):
             step_id = f"think-{len(s.messages)}"
             yield _ev(StepEvent(step_id=step_id, label="생각 중", status="running"))
+            streamed = 0  # 이번 시도에서 화면에 보낸 글자 수 (재시도 시 지우기용)
             try:
                 async with client.beta.messages.stream(
                     model=settings.claude_model,
@@ -144,6 +183,7 @@ async def _loop(s: Session) -> AsyncIterator[dict]:
                 ) as stream:
                     async for event in stream:
                         if event.type == "text":
+                            streamed += _utf16_len(event.text)
                             yield _ev(TextEvent(delta=event.text))
                     response = await stream.get_final_message()
                 json_retries = 0
@@ -151,6 +191,8 @@ async def _loop(s: Session) -> AsyncIterator[dict]:
                 json_retries += 1
                 if json_retries > 2:
                     raise
+                if streamed:
+                    yield _ev(TextResetEvent(chars=streamed))  # 같은 턴을 다시 받으므로 앞 텍스트 제거
                 continue
             yield _ev(StepEvent(step_id=step_id, label="생각 중", status="done"))
 

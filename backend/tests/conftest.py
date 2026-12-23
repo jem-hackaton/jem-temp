@@ -35,11 +35,12 @@ def tool_use(id: str, name: str, input: dict):
     return NS(type="tool_use", id=id, name=name, input=input)
 
 
-def turn(*blocks, stop_reason: str | None = None):
-    """Claude 응답 1턴. stop_reason을 생략하면 tool_use 유무로 정한다."""
+def turn(*blocks, stop_reason: str | None = None, fail_json: bool = False):
+    """Claude 응답 1턴. stop_reason을 생략하면 tool_use 유무로 정한다.
+    fail_json=True 면 텍스트를 흘려보낸 뒤 SDK가 도구 입력 JSON을 못 읽은 상황(ValueError)을 흉내 낸다."""
     if stop_reason is None:
         stop_reason = "tool_use" if any(b.type == "tool_use" for b in blocks) else "end_turn"
-    return NS(stop_reason=stop_reason, content=list(blocks))
+    return NS(stop_reason=stop_reason, content=list(blocks), fail_json=fail_json)
 
 
 class FakeClaude:
@@ -71,6 +72,8 @@ class _FakeStream:
             for b in self.message.content:
                 if b.type == "text":
                     yield NS(type="text", text=b.text)
+            if self.message.fail_json:
+                raise ValueError("Unable to parse tool parameter JSON")
         return gen()
 
     async def get_final_message(self):
