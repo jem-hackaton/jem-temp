@@ -67,7 +67,7 @@ test("A사 등록 → 3개 완료 → B사 등록 → 재사용 적용 → 불�
   // 메인은 담은 공고가 있어도 소개 화면이다
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("하나로 잇는 취업 준비");
-  await page.getByRole("button", { name: "시작하기" }).click(); // 담은 공고가 있으면 일정으로 간다
+  await page.getByRole("button", { name: "시작하기" }).first().click(); // 담은 공고가 있으면 일정으로 간다
   await expect(page).toHaveURL(/\/plan$/);
   await expect(page.getByRole("link", { name: "지원 현황" })).toHaveCount(0);
   await page.getByRole("link", { name: /^담은 공고/ }).first().click();

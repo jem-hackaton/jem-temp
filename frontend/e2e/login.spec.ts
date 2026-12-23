@@ -49,7 +49,7 @@ test("로그인하지 않으면 공고 목록만 보이고, 담기를 누르면 
   const tokens = await mock(page);
   await page.goto("/postings");
   await expect(page.getByRole("heading", { name: "서버 개발자" })).toBeVisible();
-  for (const path of ["/saved", "/plan", "/spec", "/friends", "/agent", "/prepare", "/study"]) {
+  for (const path of ["/saved", "/plan", "/spec", "/crew", "/agent", "/prepare", "/study"]) {
     await page.goto(path);
     await expect(page.getByRole("button", { name: "Google로 로그인" })).toBeVisible();
   }

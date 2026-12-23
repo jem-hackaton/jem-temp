@@ -430,3 +430,41 @@ export type StudyGuide = {
   stuck: string;
 };
 export type StudyView = { card: PlanCard; study: { started_on: string; guide?: StudyGuide | null; days: StudyDay[] } | null };
+
+// ---- 개취뽀: 크루 (ADR 0036) ----
+
+/** 크루원에게 보여 줄 것. essays는 자소서를 보여 줄 공고 id */
+export type CrewShare = { progress: boolean; postings: boolean; spec: boolean; essays: string[] };
+export type CrewMember = {
+  id: string;
+  name: string;
+  me: boolean;
+  progress: { done: number; total: number; hours: number } | null; // 비공개면 null
+};
+/** 크루원이 끝낸 준비 */
+export type CrewNews = {
+  id: string;
+  name: string;
+  me: boolean;
+  kind: CardKind;
+  title: string | null; // 준비 이름을 공개하지 않았으면 null
+  hours: number;
+  cheers: string[]; // 응원한 사람 이름
+  cheered: boolean;
+};
+export type CrewView = {
+  name: string;
+  code: string; // 초대 링크에 넣는 값
+  hours: number; // 열차가 온 거리
+  station_hours: number;
+  members: CrewMember[];
+  news: CrewNews[];
+  share: CrewShare; // 내 공개 설정
+};
+export type CrewInvite = { name: string; members: string[]; full: boolean };
+/** 공개한 것만 들어 있다. 비공개면 null */
+export type CrewMemberDetail = {
+  postings: { title: string; org: string | null; deadline: string | null }[] | null;
+  spec: string[] | null;
+  essays: { posting: string; answers: { question: string; text: string }[] }[];
+};

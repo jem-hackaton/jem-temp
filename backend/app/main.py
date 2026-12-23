@@ -11,6 +11,7 @@ from app.agent import loop
 from app.auth import UserId
 from app.config import get_settings
 from app.jobs.committee_routes import router as committee_router
+from app.jobs.crew_routes import router as crew_router
 from app.jobs.routes import router as jobs_router
 from app.poppy import router as poppy_router
 from app.schemas import AgentRunRequest, ApprovalDecision, ResetRequest
@@ -28,6 +29,7 @@ app.add_middleware(
 )
 app.include_router(jobs_router)
 app.include_router(committee_router)
+app.include_router(crew_router)
 app.include_router(poppy_router)
 
 
