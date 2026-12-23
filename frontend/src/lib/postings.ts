@@ -23,9 +23,9 @@ export function ddayLabel(days: number | null): string {
   return days === 0 ? "오늘" : `D-${days}`;
 }
 
-export type PrepareTab = "resume" | "essay";
+export type PrepareTab = "resume" | "essay" | "interview";
 
-/** 공고별 이력서·자소서 도우미 주소 */
+/** 공고별 이력서·자소서·면접 도우미 주소 */
 export function prepareHref(postingId: string, tab: PrepareTab, question?: string): string {
   const params = new URLSearchParams({ posting: postingId, tab });
   if (question) params.set("q", question);

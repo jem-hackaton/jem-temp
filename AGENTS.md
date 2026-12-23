@@ -105,6 +105,7 @@
   - `POST /api/saved` `{posting_id}`, `POST /api/saved/import` `{text, url?}`, `POST /api/saved/{id}/analyze` `{text?}`, `DELETE /api/saved/{id}`
   - `GET /api/plan`: 준비 일정(카드, 먼저 할 일, 주의). `POST /api/plan/sync`: 새 요건을 기존 카드와 합침(LLM). `PATCH /api/plan/cards/{id}` `{status}`: 카드 옮기기
   - `GET /api/saved/{id}/documents`: 이력서, 문항별 자소서. `POST` 같은 주소 `{question, action, text, note}` → 글 하나(`question`이 null이면 이력서, `action`은 `draft`/`evaluate`/`improve`/`restore`)
+  - `POST /api/saved/{id}/interview` `{action, answer}` (`start`/`answer`/`finish`) → 면접 진행 상태. 평가는 끝난 뒤에만 나온다
 - SSE 이벤트 `type`: `session` | `step` | `text` | `text_reset` | `notice` | `approval_request` | `done` | `error`
   - `text_reset {chars}`: 방금 보낸 텍스트의 마지막 `chars` 글자(UTF-16 길이)를 지우라는 신호 (서버가 같은 턴을 재시도할 때)
   - 스트림은 `done` / `error` / `approval_request` 중 하나로 끝나야 한다. 없이 끊기면 프론트는 "다시 보내기"를 보여준다.

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import type { DocumentsView, Me, PlanCard, PlanView, Posting, SavedPosting, Spec, Writing } from "../src/lib/types";
+import type { DocumentsView, Interview, Me, PlanCard, PlanView, Posting, SavedPosting, Spec, Writing } from "../src/lib/types";
 
 // 외부 공고 출처와 LLM에 의존하지 않도록 API 응답을 흉내 낸다. 실제 API는 backend/tests/test_jobs.py 에서 확인한다
 const API = "http://localhost:8000/api/**";
@@ -62,6 +62,7 @@ async function mockApi(page: Page) {
   const docs: DocumentsView = {
     resume: null,
     essays: {},
+    interview: null,
     questions: [{ text: "협업 경험(700자)", limit: 700 }],
     questions_basis: "original",
   };
@@ -80,6 +81,21 @@ async function mockApi(page: Page) {
     if (path === "/api/postings")
       return json({ postings: POSTINGS, sources: [{ name: "동아리", count: 0, live: false }] });
     if (path === "/api/me") return json(me);
+    if (path.endsWith("/interview")) {
+      const { action, answer } = req.postDataJSON();
+      const turn = (kind: Interview["turns"][number]["kind"], question: string) => ({ kind, question, answer: null, feedback: null });
+      if (action === "start") docs.interview = { turns: [turn("기술", "왜 Redis를 썼나요?")], remaining: 0, report: null };
+      const now = docs.interview!;
+      if (action === "answer") {
+        now.turns.at(-1)!.answer = answer;
+        if (now.turns.length === 1) now.turns.push(turn("꼬리 질문", "만료 시간은 어떻게 정했나요?"));
+        else {
+          now.turns.forEach((t) => (t.feedback = { score: 70, good: "좋아요.", improve: "수치를 넣으세요.", example: "모범 답안입니다." }));
+          now.report = { score: 70, summary: "잘했어요.", strengths: ["구체적이에요."], improvements: [] };
+        }
+      }
+      return json(now);
+    }
     if (path.endsWith("/documents")) {
       if (req.method() === "GET") return json(docs);
       const { action, question, text, note } = req.postDataJSON();
@@ -208,10 +224,11 @@ test("자소서 초안 → 평가 → 질문에 답해 개선 → 점수 변화"
   await page.goto("/");
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("link", { name: /담은 공고/ }).click();
-  await page.getByRole("link", { name: "이력서·자소서 쓰기" }).click();
+  await page.getByRole("link", { name: "이력서·자소서·면접 준비" }).click();
   await page.getByRole("link", { name: "자기소개서" }).click();
 
   const answer = page.getByRole("textbox", { name: "협업 경험(700자)" });
+  await expect(answer).toBeVisible();
   await page.getByRole("button", { name: "초안 쓰기" }).click();
   await expect(answer).toHaveValue(/API 형식을 맞췄습니다/);
   await expect(page.getByText("내 생각과 맞는지 확인할 문장 1개")).toBeVisible();
@@ -227,6 +244,28 @@ test("자소서 초안 → 평가 → 질문에 답해 개선 → 점수 변화"
 
   await page.reload();
   await expect(answer).toHaveValue("오류가 6건에서 1건으로 줄었습니다.");
+});
+
+test("AI 면접 → 꼬리 질문 → 답변별 피드백", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "서버 인턴 담기" }).click();
+  await page.getByRole("link", { name: /담은 공고/ }).click();
+  await page.getByRole("link", { name: "이력서·자소서·면접 준비" }).click();
+  await page.getByRole("link", { name: "AI 면접" }).click();
+  await page.getByRole("button", { name: "면접 시작" }).click();
+
+  await expect(page.getByText("왜 Redis를 썼나요?")).toBeVisible();
+  await page.getByLabel("내 답변").fill("조회가 느려서요.");
+  await page.getByRole("button", { name: "답변하기" }).click();
+  await expect(page.getByText("만료 시간은 어떻게 정했나요?")).toBeVisible();
+  await expect(page.getByLabel("내 답변")).toHaveValue("");
+  await page.getByLabel("내 답변").fill("자정으로 정했습니다.");
+  await page.getByRole("button", { name: "답변하기" }).click();
+
+  await expect(page.getByRole("region", { name: "면접 결과" })).toContainText("70점");
+  await page.getByText("모범 답안 보기").first().click();
+  await expect(page.getByText("모범 답안입니다.").first()).toBeVisible();
 });
 
 test("유형과 검색어로 공고를 거른다", async ({ page }) => {

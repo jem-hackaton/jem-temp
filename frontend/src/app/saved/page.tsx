@@ -123,7 +123,7 @@ function SavedItem({ item }: { item: SavedPosting }) {
               </Button>
             )}
             <Link className="px-1 text-sm underline underline-offset-4" href={prepareHref(posting.id, "resume")}>
-              이력서·자소서 쓰기
+              이력서·자소서·면접 준비
             </Link>
             {link && (
               <a className="px-1 text-sm underline underline-offset-4" href={link} target="_blank" rel="noreferrer">
