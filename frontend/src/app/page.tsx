@@ -32,7 +32,7 @@ export default function LandingPage() {
             취업 준비가 일정이 돼요
           </h1>
           <p className="mt-7 max-w-xl text-lg break-keep">
-            개취뽀는 여러 공고의 준비를 한 일정으로 합쳐요. 같은 공부를 두 번 계획하지 않고, 자소서와 면접까지 이어서 준비하세요.
+            취뽀챌린저는 여러 공고의 준비를 한 일정으로 합쳐요. 같은 공부를 두 번 계획하지 않고, 자소서와 면접까지 이어서 준비하세요.
           </p>
           <div className="mt-9 flex flex-wrap justify-center gap-3">
             {/* 로그인하지 않았으면 /spec에서 로그인부터 안내한다 */}

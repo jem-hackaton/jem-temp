@@ -9,7 +9,7 @@ import "./globals.css";
 const hahmlet = Hahmlet({ variable: "--font-hahmlet", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "개취뽀",
+  title: "취뽀챌린저",
   description: "공고를 담으면 무엇을 준비할지 알려 주는 취업 준비 도우미",
 };
 

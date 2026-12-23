@@ -16,7 +16,7 @@ from app.schemas import AgentRunRequest, ApprovalDecision, ResetRequest
 
 log = logging.getLogger(__name__)
 settings = get_settings()
-app = FastAPI(title="개취뽀 API")
+app = FastAPI(title="취뽀챌린저 API")
 
 app.add_middleware(
     CORSMiddleware,

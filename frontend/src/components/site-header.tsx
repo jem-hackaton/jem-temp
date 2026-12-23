@@ -23,7 +23,7 @@ export function SiteHeader() {
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 *:drop-shadow-[0_1px_5px_rgb(12_42_67/0.14)] md:flex-nowrap">
         <Link href="/" className="flex h-11 shrink-0 items-center gap-2 rounded-full bg-card pr-5 pl-1.5 text-xl font-extrabold tracking-tight">
           <Image src="/icon.svg" alt="" width={32} height={32} className="rounded-full" />
-          개취뽀
+          취뽀챌린저
         </Link>
         <nav aria-label="주 메뉴" className="order-last isolate flex w-full gap-2 md:order-none md:ml-auto md:w-auto">
           {items.map(({ href, label, count }) => (
