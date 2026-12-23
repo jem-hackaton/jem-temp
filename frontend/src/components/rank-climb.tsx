@@ -127,7 +127,7 @@ export function RankClimb({ ranking, effects }: { ranking: Ranked[]; effects: Ef
     <section aria-label="순위 변화" className="panel p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h2 className="section-title">준비 하나, 달라지는 순위</h2>
-        <span className="text-xs text-muted-foreground">모의 심사 · {ranking.length}명</span>
+        <span className="text-xs text-muted-foreground">취업 시뮬레이션 · {ranking.length}명</span>
       </div>
       <div className="grid grid-cols-[100px_minmax(0,1fr)] gap-x-3 lg:grid-cols-1">
         <div ref={stage} aria-hidden="true" className="relative row-span-2 w-full lg:order-2 lg:row-span-1" style={{ height: horizontal ? 158 : (queue.length - 1) * 14 + 58 }}>

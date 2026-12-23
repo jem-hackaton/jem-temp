@@ -538,11 +538,11 @@ export function Committee() {
   return (
     <Page
       art="chairs"
-      title="모의 심사"
+      title="취업 시뮬레이션"
       above={item && `${item.posting.org ?? ""} ${item.posting.title}`}
       lead="지원하기 전에 가상 채용위원회의 심사를 받고, 무엇부터 준비할지 정해요."
     >
-      {user === null && <p className="py-12 text-center text-muted-foreground">로그인하면 모의 심사를 받을 수 있어요.</p>}
+      {user === null && <p className="py-12 text-center text-muted-foreground">로그인하면 취업 시뮬레이션을 해 볼 수 있어요.</p>}
       {user && !me && !loadError && <p className="py-12 text-center text-muted-foreground">불러오는 중이에요.</p>}
       {me && !item && me.saved.length > 0 && (
         <section className="panel p-5 sm:p-8">

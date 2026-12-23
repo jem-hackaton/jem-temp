@@ -7,7 +7,7 @@ import { useApp } from "@/hooks/use-app";
 import { deadlineLabel, prepareHref } from "@/lib/postings";
 import { cn } from "@/lib/utils";
 
-/** 메뉴에서 바로 들어와 면접 볼 공고를 고르는 화면. 면접은 지원 준비 화면(/prepare)에서 한다 */
+/** 메뉴에서 바로 들어와 면접 볼 공고를 고르는 화면. 면접은 자소서·면접 준비 화면(/prepare)에서 한다 */
 export default function InterviewPage() {
   const { me, loadError } = useApp();
   // 면접 질문은 공고와 내 스펙으로 만들므로 둘 다 있어야 한다

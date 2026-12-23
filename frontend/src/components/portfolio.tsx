@@ -92,7 +92,7 @@ export function PortfolioUpload({ file }: { file: Portfolio | null }) {
         />
       </label>
       <p className="text-sm break-keep text-muted-foreground">
-        1개, {MAX_MB}MB까지. PDF의 글자는 공고 분석, 자소서, 면접, 모의 심사에 쓰려고 AI에 보내요. 이메일과 전화번호는 가리고, 앞부분
+        1개, {MAX_MB}MB까지. PDF의 글자는 공고 분석, 자소서, 면접, 취업 시뮬레이션에 쓰려고 AI에 보내요. 이메일과 전화번호는 가리고, 앞부분
         8,000자까지만 써요.
       </p>
       {busy && <p role="status">파일을 처리하는 중이에요.</p>}
