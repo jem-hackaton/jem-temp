@@ -243,3 +243,58 @@ class PlanView(BaseModel):
 
 class CardUpdate(BaseModel):
     status: CardStatus
+
+
+# ---- 개취뽀: 이력서·자소서 도우미 ----
+
+class Criterion(BaseModel):
+    name: str
+    score: int  # 0~25
+    reason: str
+    suggestion: str
+
+
+class Evaluation(BaseModel):
+    score: int  # 0~100, 항목 점수의 합
+    criteria: list[Criterion]
+    questions: list[str]  # 답을 메모에 적으면 글이 좋아지는 질문
+
+
+class Evidence(BaseModel):
+    sentence: str
+    sources: list[str]  # 근거가 된 내 스펙 항목. 비어 있으면 본인이 확인해야 하는 문장
+
+
+class Version(BaseModel):
+    text: str
+    evidence: list[Evidence] = []
+    evaluation: Evaluation | None = None
+
+
+class Writing(Version):
+    note: str = ""  # 이 글에 쓰라고 사용자가 적은 경험
+    adapted_from: str | None = None  # 비슷한 문항의 답을 바꿔 썼으면 그 공고 이름
+    previous: Version | None = None  # 개선을 반영하기 전 글
+
+
+class EssayQuestion(BaseModel):
+    text: str
+    limit: int | None  # 글자 수 제한
+
+
+class Documents(BaseModel):
+    """공고 하나에 저장하는 글."""
+    resume: Writing | None = None
+    essays: dict[str, Writing] = {}  # 문항 -> 답
+
+
+class DocumentsView(Documents):
+    questions: list[EssayQuestion]
+    questions_basis: Literal["original", "common"]  # common: 공고에 문항이 없어 흔한 문항을 씀
+
+
+class WritingRequest(BaseModel):
+    question: str | None = None  # None이면 이력서
+    action: Literal["draft", "evaluate", "improve", "restore"]
+    text: str = Field(default="", max_length=10000)
+    note: str = Field(default="", max_length=3000)

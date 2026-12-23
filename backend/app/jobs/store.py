@@ -6,7 +6,7 @@ from typing import Protocol
 
 from app.config import get_settings
 from app.db import get_db
-from app.schemas import Plan, SavedPosting, Spec
+from app.schemas import Documents, Plan, SavedPosting, Spec
 
 
 class Store(Protocol):
@@ -20,6 +20,8 @@ class Store(Protocol):
     def delete_saved(self, user: str, posting_id: str) -> None: ...
     def get_plan(self, user: str) -> Plan: ...
     def put_plan(self, user: str, plan: Plan) -> None: ...
+    def get_documents(self, user: str, posting_id: str) -> Documents: ...
+    def put_documents(self, user: str, posting_id: str, docs: Documents) -> None: ...
 
 
 class MemoryStore:
@@ -29,6 +31,7 @@ class MemoryStore:
         self.specs: dict[str, Spec] = {}
         self.saved: dict[str, dict[str, SavedPosting]] = defaultdict(dict)
         self.plans: dict[str, Plan] = {}
+        self.documents: dict[tuple[str, str], Documents] = {}
 
     def get_spec(self, user):
         return self.specs.get(user)
@@ -47,12 +50,19 @@ class MemoryStore:
 
     def delete_saved(self, user, posting_id):
         self.saved[user].pop(posting_id, None)
+        self.documents.pop((user, posting_id), None)
 
     def get_plan(self, user):
         return self.plans.get(user, Plan()).model_copy(deep=True)
 
     def put_plan(self, user, plan):
         self.plans[user] = plan
+
+    def get_documents(self, user, posting_id):
+        return self.documents.get((user, posting_id), Documents()).model_copy(deep=True)
+
+    def put_documents(self, user, posting_id, docs):
+        self.documents[user, posting_id] = docs
 
 
 class SupabaseStore:
@@ -83,7 +93,8 @@ class SupabaseStore:
             on_conflict="user_id,posting_id").execute()
 
     def delete_saved(self, user, posting_id):
-        get_db().table("saved_postings").delete().eq("user_id", user).eq("posting_id", posting_id).execute()
+        for table in ("documents", "saved_postings"):
+            get_db().table(table).delete().eq("user_id", user).eq("posting_id", posting_id).execute()
 
     def get_plan(self, user):
         rows = get_db().table("plans").select("data").eq("user_id", user).execute().data
@@ -91,6 +102,16 @@ class SupabaseStore:
 
     def put_plan(self, user, plan):
         get_db().table("plans").upsert({"user_id": user, "data": plan.model_dump()}).execute()
+
+    def get_documents(self, user, posting_id):
+        rows = (get_db().table("documents").select("data").eq("user_id", user).eq("posting_id", posting_id)
+                .execute().data)
+        return Documents.model_validate(rows[0]["data"]) if rows else Documents()
+
+    def put_documents(self, user, posting_id, docs):
+        get_db().table("documents").upsert(
+            {"user_id": user, "posting_id": posting_id, "data": docs.model_dump()},
+            on_conflict="user_id,posting_id").execute()
 
 
 @lru_cache
