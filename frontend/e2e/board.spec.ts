@@ -49,6 +49,7 @@ const planCard = (id: string, title: string, over: Partial<PlanCard>): PlanCard 
   status: "todo",
   sources: [],
   exam_id: null,
+  recommended: false,
   posting_ids: [],
   start: deadline(0),
   due: deadline(1),
@@ -59,7 +60,7 @@ const planCard = (id: string, title: string, over: Partial<PlanCard>): PlanCard 
 
 async function mockApi(page: Page) {
   const me: Me = { spec: null, saved: [], storage: "supabase" };
-  const plan: PlanView = { cards: [], focus: [], warnings: [], saved_hours: 0, needs_sync: true };
+  const plan: PlanView = { cards: [], focus: [], today: [], warnings: [], saved_hours: 0, needs_sync: true };
   const study: StudyView = { card: planCard("c1", "Docker 익히기", {}), study: null };
   const docs: DocumentsView = {
     resume: null,
@@ -159,7 +160,7 @@ async function mockApi(page: Page) {
       const day = study.study?.days[0];
       if (req.method() === "POST") {
         if (path.endsWith("/study"))
-          study.study = { started_on: deadline(0), days: [{ title: "이미지와 컨테이너", tasks: ["실행하기"], lesson: null, answers: null, done: false }] };
+          study.study = { started_on: deadline(0), days: [{ title: "이미지와 컨테이너", tasks: ["실행하기"], sites: [], lesson: null, answers: null, done: false }] };
         else if (path.endsWith("/quiz")) {
           day!.answers = req.postDataJSON().answers;
           day!.done = day!.answers![0] === 1;
