@@ -11,6 +11,7 @@ import { request } from "@/lib/api";
 import { buildPreps } from "@/lib/preps";
 import { daysLeft, matchedKeywords, TYPE_LABELS } from "@/lib/postings";
 import { desiredRoles, ROLES, type Role, rolesOf } from "@/lib/roles";
+import { similarTo, type Similar } from "@/lib/similar";
 import type { PlanCard, PlanView, Posting, PostingType, SavedPosting } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { PostingModal } from "./posting-modal";
@@ -90,15 +91,17 @@ function OpenPosting({
   list,
   find,
   overlapsFor,
+  similarFor,
   ready,
-  onMove,
+  onShow,
   onClose,
 }: {
   list: Posting[]; // 지금 목록 (이전·다음 순서)
   find: (id: string) => Posting | undefined;
   overlapsFor: (posting: Posting) => Overlap[];
+  similarFor: (posting: Posting) => Similar[];
   ready: boolean;
-  onMove: (index: number) => void;
+  onShow: (id: string) => void;
   onClose: () => void;
 }) {
   const id = useSearchParams().get("posting");
@@ -118,7 +121,9 @@ function OpenPosting({
       posting={posting}
       overlaps={overlapsFor(posting)}
       position={index < 0 ? null : { index, total: list.length }}
-      onMove={(step) => onMove(index + step)}
+      similar={Object.keys(posting.details).length > 0 ? [] : similarFor(posting)}
+      onMove={(step) => onShow(list[index + step].id)}
+      onShow={onShow}
       onClose={onClose}
     />
   );
@@ -218,9 +223,10 @@ export default function BoardPage() {
     else window.history.replaceState(null, "", postingUrl(null));
     pushed.current = false;
   }
-  function movePosting(index: number) {
-    window.history.replaceState(null, "", postingUrl(shown[index].posting.id));
-    setPage(Math.floor(index / PAGE_SIZE) + 1); // 닫았을 때 마지막에 본 공고가 목록에 보이게 한다
+  function showPosting(id: string) {
+    window.history.replaceState(null, "", postingUrl(id));
+    const index = shown.findIndex((p) => p.posting.id === id);
+    if (index >= 0) setPage(Math.floor(index / PAGE_SIZE) + 1); // 닫았을 때 마지막에 본 공고가 목록에 보이게 한다
   }
   const overlapsFor = (p: Posting) => overlapsOf(matchedKeywords(p, spec), preps.of(p.id), saved.some((s) => s.posting.id === p.id));
 
@@ -343,8 +349,9 @@ export default function BoardPage() {
           list={shown.map((p) => p.posting)}
           find={(id) => everything.find((p) => p.id === id)}
           overlapsFor={overlapsFor}
+          similarFor={(p) => similarTo(p, board?.postings ?? [], preps)}
           ready={!!board && (user === null || !!me)}
-          onMove={movePosting}
+          onShow={showPosting}
           onClose={closePosting}
         />
       </Suspense>
