@@ -102,7 +102,7 @@ test("소개 화면에서 시작하기를 누르면 로그인한 뒤 스펙 등�
   for (const width of [375, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("취업 준비가 일정이 돼요");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("하나로 잇는 취업 준비");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
   await page.getByRole("link", { name: "시작하기" }).click();
