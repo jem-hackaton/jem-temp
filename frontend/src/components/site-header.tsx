@@ -16,7 +16,7 @@ export function SiteHeader() {
     { href: "/spec", label: "내 스펙" },
     { href: "/postings", label: "공고" },
     { href: "/saved", label: "담은 공고", count: me?.saved.length },
-    { href: "/plan", label: "일정" },
+    { href: "/plan", label: "일정 관리" },
     { href: "/committee", label: "모의 심사" },
     { href: "/interview", label: "AI 면접" },
     { href: "/status", label: "지원 현황" },
