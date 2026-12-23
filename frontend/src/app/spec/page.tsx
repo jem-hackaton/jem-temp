@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import papers from "@/art/papers.webp";
 import { Page } from "@/components/page";
 import { SpecForm } from "@/components/spec-form";
 import { SpecView } from "@/components/spec-view";
@@ -23,7 +22,7 @@ export default function SpecPage() {
 
   return (
     <Page
-      art={papers}
+      art="idcard"
       title="내 스펙"
       lead="한 번만 등록해 두면 모든 공고와 비교할 때 써요."
       action={

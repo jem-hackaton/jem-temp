@@ -3,8 +3,6 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import mic from "@/art/mic.webp";
-import papers from "@/art/papers.webp";
 import { InterviewRoom } from "@/components/interview";
 import { Page } from "@/components/page";
 import { QuestionForm } from "@/components/question-form";
@@ -67,10 +65,10 @@ function PreparePosting({
     );
   }, [id, found]);
 
-  if (!me) return <Page art={papers} title="지원 준비" lead="불러오는 중이에요." />;
+  if (!me) return <Page art="papers" title="지원 준비" lead="불러오는 중이에요." />;
   if (!posting)
     return (
-      <Page art={papers} title="지원 준비" lead="담은 공고에서 준비할 공고를 골라 주세요.">
+      <Page art="papers" title="지원 준비" lead="담은 공고에서 준비할 공고를 골라 주세요.">
         <Link href="/saved" className="font-medium text-brand underline underline-offset-4">
           담은 공고 보기
         </Link>
@@ -111,7 +109,7 @@ function PreparePosting({
 
   return (
     <Page
-      art={active === "interview" ? mic : papers}
+      art={active === "interview" ? "mic" : "papers"}
       title={posting.title}
       above={
         <p className="flex flex-wrap items-center gap-3 text-lg">
@@ -181,8 +179,8 @@ function PreparePosting({
                     replace
                     aria-current={q === current ? "true" : undefined}
                     className={cn(
-                      "flex h-full gap-3 rounded-2xl border border-foreground/8 bg-foreground/5 px-5 py-4 break-keep hover:bg-foreground/10",
-                      q === current && "border-ring bg-primary/25 font-semibold hover:bg-primary/25",
+                      "flex h-full gap-3 rounded-2xl border border-foreground/8 bg-tint dark:bg-foreground/5 px-5 py-4 break-keep hover:bg-foreground/10",
+                      q === current && "border-ring bg-primary/25 dark:bg-primary/25 font-semibold hover:bg-primary/25",
                     )}
                   >
                     <span className="tabular-nums">{i + 1}.</span>

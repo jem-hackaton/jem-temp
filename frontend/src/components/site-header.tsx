@@ -20,7 +20,7 @@ export function SiteHeader() {
     { href: "/status", label: "지원 현황" },
   ];
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-0 z-20 dark:bg-linear-to-b dark:from-background/80 dark:to-transparent pt-3 pb-5 *:pointer-events-auto">
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-20 bg-linear-to-b from-background/85 to-transparent dark:from-background/80 pt-3 pb-5 *:pointer-events-auto">
       <div className="wrap">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 md:flex-nowrap lg:grid lg:grid-cols-[1fr_auto_1fr]">
         <Link href="/" className="flex h-11 w-fit shrink-0 items-center gap-2 rounded-full bg-(--glass) pr-4 pl-2 text-xl font-extrabold tracking-tight dark:bg-transparent dark:px-0">

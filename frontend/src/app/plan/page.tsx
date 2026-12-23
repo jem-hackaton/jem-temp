@@ -315,7 +315,7 @@ function FocusCard({
     : helper && target && prepareHref(target, helper.tab, card.sources.find((s) => s.posting_id === target)?.text);
   return (
     <section aria-label="먼저 할 일" className="feature relative isolate flex min-h-72 flex-col justify-between gap-8 overflow-hidden break-keep">
-      <Image src={cubes} alt="" fill sizes="(min-width: 1024px) 50rem, 100vw" className="-z-10 mask-[linear-gradient(to_right,transparent_25%,#000)] object-cover opacity-90 mix-blend-luminosity max-sm:opacity-30" />
+      <Image src={cubes} alt="" fill sizes="(min-width: 1024px) 50rem, 100vw" className="-z-10 mask-[linear-gradient(to_right,transparent_25%,#000)] object-cover opacity-90 mix-blend-luminosity max-sm:opacity-30 not-dark:opacity-20 not-dark:mix-blend-screen" />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h2 className="font-medium text-white/80">지금 먼저 할 일</h2>
@@ -549,7 +549,7 @@ export default function PlanPage() {
 
   return (
     <Page
-      art={cubes}
+      art="cubes"
       title="준비 일정"
       lead={
         <p role="status">
