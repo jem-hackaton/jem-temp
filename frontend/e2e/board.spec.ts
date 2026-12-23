@@ -633,6 +633,15 @@ const fakeVoice = (lang: string) => {
 };
 const spoken = (page: Page) => page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken);
 
+/** 면접장의 원이나 막대가 하나만 있고, 실제로 움직이는지 */
+async function expectMoving(page: Page) {
+  const canvas = page.getByRole("region", { name: "면접장" }).locator("canvas");
+  await expect(canvas).toHaveCount(1);
+  const shot = () => canvas.evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  const before = await shot();
+  await expect.poll(shot).not.toBe(before);
+}
+
 async function openInterview(page: Page) {
   await mockApi(page);
   await page.goto("/postings");
@@ -747,10 +756,12 @@ test.describe("AI 면접", () => {
     await expect(page.getByRole("button", { name: "답변 시작하기" })).toBeDisabled(); // 소리가 나오기 전에는 기다린다
     await expect(page.getByText("면접관이 질문하고 있어요.")).toBeVisible();
     await expect(again).toBeEnabled(); // 끝까지 읽었다
+    await expectMoving(page); // 면접관 원
     await again.click();
     await expect(page.getByText("면접관이 질문하고 있어요.")).toBeVisible();
     await page.getByRole("button", { name: "답변 시작하기" }).click(); // 읽는 중에 답하면 바로 멈춘다
     await expect(page.getByText("면접관이 질문하고 있어요.")).toBeHidden();
+    await expectMoving(page); // 가짜 마이크의 삑 소리에 막대가 움직인다
     expect(voice.calls).toBe(1);
     expect(await spoken(page)).toEqual([]); // 내장 음성은 쓰지 않는다
   });

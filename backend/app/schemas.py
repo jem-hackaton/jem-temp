@@ -229,7 +229,7 @@ class Posting(BaseModel):
     source: str
     details: dict[str, str]  # 화면에 그대로 보여 줄 항목 ("지원 자격": "...")
     custom: bool = False  # 사용자가 직접 등록한 공고
-    closed: bool = False  # 지원 페이지가 없어져 마감된 것으로 보임 (수집할 때 확인, ADR 0027)
+    closed: bool = False  # 지원 페이지가 없어져 마감된 것으로 보임 (수집할 때 확인, ADR 0029)
 
 
 class PostingSource(BaseModel):
@@ -437,9 +437,19 @@ class Lesson(BaseModel):
     sites: list[Site]  # fixtures/study_sites.json 에서만 고른다
 
 
+class StudyTask(BaseModel):
+    text: str
+    kind: str = ""  # 읽기, 따라 하기, 직접 만들기, 문제 풀기
+    method: list[str] = []  # 어떻게 하는지 2~3단계
+    minutes: int
+    done_when: str = ""  # 끝났다고 볼 수 있는 기준
+    done: bool = False
+
+
 class StudyDay(BaseModel):
     title: str
     tasks: list[str]
+    plan: list[StudyTask] = []  # 할 일별 방법과 시간. 예전에 만든 루틴에는 없다
     sites: list[Site] = []  # 학습지를 열기 전에도 보여 줄 곳
     lesson: Lesson | None = None  # 그날 공부를 열 때 만든다
     answers: list[int] | None = None  # 마지막으로 낸 퀴즈 답
@@ -451,12 +461,29 @@ class Study(BaseModel):
     days: list[StudyDay]
 
 
+class TimeRecord(BaseModel):
+    """끝낸 카드에 실제로 걸린 시간. 카드가 사라져도 보정에 쓰도록 따로 둔다."""
+    kind: CardKind
+    estimate: int  # 처음 잡은 예상 시간
+    actual: int
+
+
+class Calibration(BaseModel):
+    """카드 종류별 보정 (ADR 0027)."""
+    kind: CardKind
+    count: int  # 기록 수
+    ratio: float  # 실제/예상의 평균
+    factor: float  # 남은 카드에 곱하는 값 (1.0 쪽으로 당긴 값)
+
+
 class Plan(BaseModel):
     """저장하는 것. 날짜와 우선순위는 볼 때마다 계산한다."""
     cards: list[Card] = []
     studies: dict[str, Study] = {}  # 카드 id -> 공부 루틴
     transfers: dict[str, str] = {}  # 불합격한 공고 id -> 환승한 공고 id
     daily_hours: int = 4  # 하루에 준비할 수 있는 시간
+    overrides: dict[str, int] = {}  # 카드 id -> 사용자가 고친 예상 시간
+    records: dict[str, TimeRecord] = {}  # 카드 id -> 실제 걸린 시간
 
     @field_validator("cards", mode="before")
     @classmethod
@@ -483,6 +510,12 @@ class CardView(Card):
     saved_hours: int  # 공고마다 따로 준비할 때보다 아낀 시간
     exam: ExamInfo | None
     transferred: bool = False  # 불합격한 공고에서 환승해 온 공고의 남은 준비
+    base_hours: int = 0  # 처음 잡은 예상 시간. hours는 지금 계산에 쓰는 값
+    low: int = 0
+    high: int = 0
+    edited: bool = False  # 사용자가 직접 고침
+    calibrated: bool = False  # 내 기록으로 보정함
+    actual_hours: int | None = None
 
 
 class Focus(BaseModel):
@@ -586,6 +619,7 @@ class PlanView(BaseModel):
     prices: list[Price]  # 불합격했거나 마감이 지난 공고는 빠진다
     budget: Budget
     optimization: Optimization | None = None
+    calibrations: list[Calibration] = []  # 남은 카드에 적용한 보정
 
 
 class PlanUpdate(BaseModel):
@@ -593,7 +627,9 @@ class PlanUpdate(BaseModel):
 
 
 class CardUpdate(BaseModel):
-    status: CardStatus
+    status: CardStatus | None = None
+    hours: int | None = Field(None, ge=1, le=100)  # 직접 고친 예상 시간. null을 보내면 처음 값으로
+    actual_hours: int | None = Field(None, ge=1, le=200)  # 끝낸 카드에 실제로 걸린 시간
 
 
 class ReuseDecision(BaseModel):

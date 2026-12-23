@@ -13,6 +13,8 @@ type Recognition = {
   onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null;
   onend: (() => void) | null;
   onerror: ((e: { error: string }) => void) | null;
+  onspeechstart: (() => void) | null;
+  onspeechend: (() => void) | null;
 };
 type RecognitionClass = new () => Recognition;
 
@@ -34,6 +36,7 @@ export function useSpeech() {
   // 서버 렌더링 때는 모르므로 false, 브라우저에서 실제 지원 여부로 바뀐다
   const supported = useSyncExternalStore(noSubscribe, () => recognitionClass() !== null, () => false);
   const [listening, setListening] = useState(false);
+  const [talking, setTalking] = useState(false); // 지금 말소리가 들리는지
   const [error, setError] = useState<string | null>(null);
   const rec = useRef<Recognition | null>(null);
   const wanted = useRef(false); // 끝내기 전까지는 인식이 끊겨도 다시 켠다
@@ -70,7 +73,10 @@ export function useSpeech() {
           : "음성 인식이 멈췄어요. 이 답변을 다시 해 주세요.",
       );
     };
+    r.onspeechstart = () => setTalking(true);
+    r.onspeechend = () => setTalking(false);
     r.onend = () => {
+      setTalking(false);
       if (wanted.current) {
         r.start(); // 말을 쉬면 브라우저가 인식을 끝내므로 다시 켠다
         return;
@@ -123,5 +129,5 @@ export function useSpeech() {
     setListening(false);
   }, []);
 
-  return { supported, listening, error, start, finish, cancel };
+  return { supported, listening, talking, error, start, finish, cancel };
 }

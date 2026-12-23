@@ -35,7 +35,7 @@ def llm(monkeypatch):
     async def generate(prompt, schema, system=None):
         calls.append(schema)
         if schema is DraftStudy:
-            return DraftStudy.model_validate({"days": [{"title": f"{n}일", "tasks": ["하기"] * 6, "site_ids": ["dockerfile", "지어낸-사이트"]} for n in range(12)]})
+            return DraftStudy.model_validate({"days": [{"title": f"{n}일", "tasks": [{"text": "하기", "kind": "읽기", "method": ["가", "나"], "minutes": 200, "done_when": "설명할 수 있다"}] * 6, "site_ids": ["dockerfile", "지어낸-사이트"]} for n in range(12)]})
         q = {"question": "?", "choices": ["가", "나", "다", "라"], "answer": 1, "explanation": "이유"}
         return DraftLesson.model_validate({"summary": ["핵심"], "problems": [], "site_ids": ["docker", "지어낸-사이트"],
                                            "quiz": [{**q, "answer": 9}, q, q, q]})
@@ -103,3 +103,27 @@ def test_plan_shows_todays_part_and_hides_it_when_done(client, llm, monkeypatch)
     assert [(t["number"], t["late"]) for t in today()] == [(2, 2)]
     client.patch("/api/plan/cards/docker", json={"status": "done"}, headers=A)
     assert today() == []
+
+
+@pytest.mark.parametrize("hours,daily,expected", [(8, 4, (2, 240)), (8, 2, (4, 120)), (3, 4, (1, 180)), (100, 2, (8, 120)), (1, 8, (1, 60))])
+def test_split_follows_daily_hours(hours, daily, expected):
+    assert study.split(hours, daily) == expected
+
+
+def test_task_minutes_never_exceed_the_day(client, llm):
+    get_store().put_plan(USER, get_store().get_plan(USER).model_copy(update={"daily_hours": 2}))
+    days = client.post(URL, headers=A).json()["study"]["days"]
+    assert len(days) == 4 and all(sum(t["minutes"] for t in d["plan"]) <= 120 for d in days)
+    assert days[0]["tasks"] == [t["text"] for t in days[0]["plan"]] and days[0]["plan"][0]["done_when"]
+
+
+def test_edited_card_hours_are_split(client, llm):
+    client.patch("/api/plan/cards/docker", json={"hours": 12}, headers=A)
+    assert len(client.post(URL, headers=A).json()["study"]["days"]) == 3
+
+
+def test_old_study_without_task_plan_still_opens(client, llm):
+    old = get_store().get_plan(USER).model_dump()
+    old["studies"] = {"docker": {"started_on": "2027-01-01", "days": [{"title": "옛날", "tasks": ["하기"]}]}}
+    get_store().put_plan(USER, Plan.model_validate(old))
+    assert client.get(URL, headers=A).json()["study"]["days"][0]["plan"] == []

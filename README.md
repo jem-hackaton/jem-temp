@@ -22,7 +22,7 @@ npm run dev
 
 ## 공고 수집
 
-채용·인턴 공고의 지원 요건을 웹 검색으로 찾아 Supabase에 저장한다 (ADR 0027). 필요할 때 로컬에서 실행한다.
+채용·인턴 공고의 지원 요건을 웹 검색으로 찾아 Supabase에 저장한다 (ADR 0029). 필요할 때 로컬에서 실행한다.
 
 1. 처음 한 번 Supabase SQL Editor에서 `backend/sql/schema.sql`을 실행한다.
 2. `backend/.env`에 `OPENAI_API_KEY`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`를 넣는다. Supabase는 배포 서버와 같은 프로젝트여야 한다.

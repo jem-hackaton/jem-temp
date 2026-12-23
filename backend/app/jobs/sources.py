@@ -1,7 +1,7 @@
 """모집 중인 공고를 외부 출처에서 불러온다.
 
 출처별로 10분 동안 메모리에 캐시한다. 불러오지 못하면 직전 결과, 그것도 없으면
-마지막으로 수집해 둔 공고(ADR 0027)나 fixtures/postings.json 을 쓰고 live=False 로 알린다.
+마지막으로 수집해 둔 공고(ADR 0029)나 fixtures/postings.json 을 쓰고 live=False 로 알린다.
 수집해 둔 상세 내용과 마감 표시는 공고 번호로 합친다.
 링커리어와 자소설닷컴은 서버 요청을 거절(403)하므로 직접 수집하지 않는다.
 """
@@ -14,7 +14,7 @@ import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import httpx
 
@@ -33,6 +33,14 @@ IT_INDUSTRIES = {"001", "002"}  # 부트텐트 분류: 소프트웨어·AI개발
 
 def today() -> str:
     return datetime.now(KST).date().isoformat()
+
+
+def valid_day(day: str | None) -> str | None:
+    """달력에 있는 YYYY-MM-DD만 돌려준다. 출처가 2026-12-98 같은 마감일을 주기도 해서, 날짜를 계산하기 전에 거른다."""
+    try:
+        return day if day and date.fromisoformat(day).isoformat() == day else None
+    except ValueError:
+        return None
 
 
 def _id(prefix: str, url: str) -> str:

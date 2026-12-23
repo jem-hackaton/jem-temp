@@ -24,7 +24,7 @@ create table if not exists public.documents (
   primary key (user_id, posting_id)
 );
 
--- 수집한 공고와 웹 검색으로 찾은 상세 내용. 모든 사용자가 함께 쓴다 (ADR 0027)
+-- 수집한 공고와 웹 검색으로 찾은 상세 내용. 모든 사용자가 함께 쓴다 (ADR 0029)
 create table if not exists public.postings (
   id text primary key,
   data jsonb not null

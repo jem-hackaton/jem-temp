@@ -1,4 +1,4 @@
-"""공고를 수집해 Supabase에 저장하고, 채용·인턴의 지원 요건을 웹 검색으로 찾는다 (과금됨, 공고당 약 $0.016. ADR 0027).
+"""공고를 수집해 Supabase에 저장하고, 채용·인턴의 지원 요건을 웹 검색으로 찾는다 (과금됨, 공고당 약 $0.016. ADR 0029).
 
 실행: backend/ 에서  .venv/Scripts/python scripts/collect_postings.py   (macOS: .venv/bin/python)
   --dry-run   저장과 검색 없이 대상 개수와 예상 비용만 본다

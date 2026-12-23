@@ -14,9 +14,9 @@ import { cn } from "@/lib/utils";
 
 const PAGES = ["소개", "한 번에 준비하기", "할 수 있는 일", "모집 중인 공고"];
 
-const SERVICES: { title: string; body: string; href: string; art: ArtName }[] = [
-  { title: "공고 고르기", body: "채용, 인턴, 부트캠프, 공모전을 한곳에서 봐요. 내 스펙과 겹치는 공고부터 보여요.", href: "/postings", art: "papers" },
-  { title: "일정 짜기", body: "마감일부터 거꾸로 할 일을 나눠요. 먼저 할 일과 시간이 모자란 공고도 알려 줘요.", href: "/plan", art: "cubes" },
+const SERVICES: { title: string; body: string; href: string; art: ArtName; objectPosition?: string }[] = [
+  { title: "공고 고르기", body: "채용, 인턴, 부트캠프, 공모전을 한곳에서 봐요. 내 스펙과 겹치는 공고부터 보여요.", href: "/postings", art: "magnifier", objectPosition: "object-[75%_50%]" },
+  { title: "일정 짜기", body: "마감일부터 거꾸로 할 일을 나눠요. 먼저 할 일과 시간이 모자란 공고도 알려 줘요.", href: "/plan", art: "cubes", objectPosition: "object-[78%_50%]" },
   { title: "서류와 면접", body: "자소서를 쓰고 평가받고, AI 면접을 연습해요.", href: "/saved", art: "mic" },
   { title: "준비 다시 쓰기", body: "불합격해도 해 둔 준비로 지원할 수 있는 다른 공고를 찾아 줘요.", href: "/saved", art: "rings" },
 ];
@@ -94,7 +94,7 @@ export default function LandingPage() {
   return (
     <main ref={ref} data-pages className="flex-1 overflow-x-clip">
       <section aria-label={PAGES[0]} className={cn(page, "bg-background")}>
-        <ThemeArt art="hourglass" fill fetchPriority="high" sizes="100vw" className="-z-10 object-cover object-[55%_50%] lg:not-dark:translate-x-[8vw] lg:not-dark:mask-[linear-gradient(to_right,transparent,#000_16%)]" />
+        <ThemeArt art="hourglass" fill fetchPriority="high" sizes="100vw" className="-z-10 object-cover object-[55%_50%] lg:not-dark:translate-x-[8vw] lg:not-dark:mask-[linear-gradient(to_right,transparent,#000_16%)] lg:dark:translate-x-[20vw] lg:dark:mask-[linear-gradient(to_right,transparent,#000_16%)]" />
         <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,#f5f8ff,transparent_48%),linear-gradient(to_right,rgb(245_248_255/0.94),rgb(245_248_255/0.45)_38%,transparent_65%)] max-lg:bg-[linear-gradient(rgb(245_248_255/0.55),rgb(245_248_255/0.7)_35%,#f5f8ff_85%)] dark:bg-[linear-gradient(to_top,rgb(2_3_6/0.95),rgb(2_3_6/0.6)_22%,transparent_48%)] dark:max-lg:bg-[linear-gradient(rgb(2_3_6/0.55),rgb(2_3_6/0.35)_35%,rgb(2_3_6/0.9)_80%)]" />
         <div className="wrap flex flex-1 flex-col justify-center gap-10 lg:flex-row lg:items-center lg:justify-between">
           <div>
@@ -152,7 +152,7 @@ export default function LandingPage() {
             면접까지 이어서 해요
           </h2>
           <ul className="grid gap-4 sm:grid-cols-2 lg:h-[min(30rem,56svh)] lg:grid-cols-4">
-            {SERVICES.map(({ title, body, href, art }, i) => (
+            {SERVICES.map(({ title, body, href, art, objectPosition }, i) => (
               <li key={title} className={cn("h-64 lg:h-auto", i % 2 === 1 ? "lg:pt-10" : "lg:pb-10")}>
                 <Link
                   href={href}
@@ -162,7 +162,7 @@ export default function LandingPage() {
                     art={art}
                     fill
                     sizes="(min-width: 1024px) 30rem, 100vw"
-                    className="-z-10 object-cover transition-transform duration-700 ease-out group-hover:scale-105 motion-reduce:transition-none"
+                    className={cn("-z-10 object-cover transition-transform duration-700 ease-out group-hover:scale-105 motion-reduce:transition-none", objectPosition)}
                   />
                   <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(rgb(245_248_255/0.95),transparent_40%,rgb(245_248_255/0.8)_65%,#f5f8ff_90%)] dark:bg-[linear-gradient(rgb(2_3_6/0.7),transparent_35%,transparent_50%,rgb(2_3_6/0.94)_82%)]" />
                   <span className="flex items-start justify-between gap-3">

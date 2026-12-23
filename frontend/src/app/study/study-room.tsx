@@ -7,7 +7,7 @@ import { Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { request } from "@/lib/api";
 import { daysLeft, ddayLabel } from "@/lib/postings";
-import type { Lesson, StudyDay, StudyView } from "@/lib/types";
+import type { Lesson, StudyDay, StudyTask, StudyView } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "알 수 없는 오류가 났어요.");
@@ -146,6 +146,35 @@ function LessonView({ lesson, day, busy, onSubmit }: {
   );
 }
 
+/** 할 일과 시간만 보이고, 방법과 완료 기준은 펼쳐서 본다 */
+function TaskList({ tasks }: { tasks: StudyTask[] }) {
+  return (
+    <ol className="mt-4 space-y-2">
+      {tasks.map((t, i) => (
+        <li key={i} className="rounded-2xl bg-tint px-4 py-3 break-keep">
+          <div className="flex items-start justify-between gap-3">
+            <p className="min-w-0 flex-1 font-semibold">
+              {i + 1}. <Rich text={t.text} />
+            </p>
+            <span className="shrink-0 text-sm font-medium tabular-nums text-brand">{t.minutes}분</span>
+          </div>
+          <details className="mt-1 text-sm">
+            <summary className="cursor-pointer text-muted-foreground">{t.kind || "공부"} 방법과 완료 기준</summary>
+            <ol className="mt-2 list-decimal space-y-1 pl-5">
+              {t.method.map((step, k) => (
+                <li key={k}><Rich text={step} /></li>
+              ))}
+            </ol>
+            <p className="mt-2 font-medium">
+              완료 기준: <Rich text={t.done_when} />
+            </p>
+          </details>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export function StudyRoom() {
   const id = useSearchParams().get("card") ?? "";
   return <CardStudy key={id} id={id} />;
@@ -227,8 +256,7 @@ function CardStudy({ id }: { id: string }) {
       {!study && (
         <div className="panel max-w-3xl space-y-6 p-5 text-lg sm:p-8">
           <p className="break-keep">
-            하루 4시간씩 나눠 날짜별로 할 일을 정해 드려요. 날마다 핵심 요약과 문제, 퀴즈가 있고, 모두 끝내면 일정의 카드도
-            완료로 바뀌어요.
+            하루 준비 시간에 맞춰 날짜별로 할 일을 정해 드려요.
           </p>
           <Button onClick={() => run("내 스펙에서 이미 아는 것을 빼고 날짜를 나누고 있어요.", path)} disabled={!!busy}>
             오늘부터 시작
@@ -281,11 +309,15 @@ function CardStudy({ id }: { id: string }) {
             <section aria-label="오늘 할 일" className="border-t pt-8 first:border-t-0 first:pt-0">
               <p className="text-sm text-muted-foreground">{current + 1}일차</p>
               <h2 className="mt-1 text-3xl font-semibold tracking-[-0.022em] sm:text-4xl break-keep">{day.title}</h2>
-              <ul className="mt-4 list-disc space-y-1.5 pl-5 break-keep">
-                {day.tasks.map((t, i) => (
-                  <li key={i}><Rich text={t} /></li>
-                ))}
-              </ul>
+              {day.plan?.length ? (
+                <TaskList tasks={day.plan} />
+              ) : (
+                <ul className="mt-4 list-disc space-y-1.5 pl-5 break-keep">
+                  {day.tasks.map((t, i) => (
+                    <li key={i}><Rich text={t} /></li>
+                  ))}
+                </ul>
+              )}
               {sites.length > 0 && (
                 <div className="mt-6">
                   <h3 className="font-semibold">공부에 도움이 되는 곳</h3>
