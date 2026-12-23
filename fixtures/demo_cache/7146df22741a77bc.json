@@ -1,0 +1,159 @@
+{
+ "scores": [
+  {
+   "number": 1,
+   "score": 50,
+   "reason": "Java·Spring·REST 기초 구현, Docker·EC2·JUnit 근거 없음"
+  },
+  {
+   "number": 2,
+   "score": 68,
+   "reason": "Java·Spring·REST와 JUnit 확인, Docker·EC2 배포는 없음"
+  },
+  {
+   "number": 3,
+   "score": 62,
+   "reason": "Java·Spring·REST 구현은 확인, Docker·EC2·JUnit 미확인"
+  },
+  {
+   "number": 4,
+   "score": 52,
+   "reason": "Spring API와 로컬 Docker 실행, EC2·JUnit 경험 없음"
+  },
+  {
+   "number": 5,
+   "score": 97,
+   "reason": "Java·Spring·REST·Docker·EC2·JUnit 경험을 모두 제시"
+  },
+  {
+   "number": 6,
+   "score": 60,
+   "reason": "Java·Spring·REST 기능 구현, Docker·EC2·JUnit은 미경험"
+  },
+  {
+   "number": 7,
+   "score": 95,
+   "reason": "필수 기술과 JUnit 테스트·이미지 제작·EC2 배포 확인"
+  },
+  {
+   "number": 8,
+   "score": 98,
+   "reason": "주문·결제 API와 테스트 24개, Docker·EC2 경험 충실"
+  },
+  {
+   "number": 9,
+   "score": 46,
+   "reason": "Java·Spring과 Docker 환경 구성, REST·EC2 근거 부족"
+  },
+  {
+   "number": 10,
+   "score": 48,
+   "reason": "Java API와 JUnit은 확인, Spring·Docker·EC2 경험 없음"
+  },
+  {
+   "number": 11,
+   "score": 51,
+   "reason": "Spring API 구현은 있으나 테스트 수동, Docker·EC2 없음"
+  },
+  {
+   "number": 12,
+   "score": 66,
+   "reason": "Java·JUnit·Docker 이미지·EC2 경험, Spring·REST 미확인"
+  },
+  {
+   "number": 13,
+   "score": 93,
+   "reason": "필수 기술 전반과 경계조건 JUnit 테스트·EC2 배포 확인"
+  },
+  {
+   "number": 14,
+   "score": 58,
+   "reason": "Java·Spring·REST·Docker 실행, EC2·JUnit 경험 없음"
+  },
+  {
+   "number": 15,
+   "score": 91,
+   "reason": "송금 API에 필수 기술과 JUnit·Docker·EC2 배포 적용"
+  },
+  {
+   "number": 16,
+   "score": 57,
+   "reason": "Spring REST와 Docker 환경 구성, EC2·JUnit 경험 부족"
+  },
+  {
+   "number": 17,
+   "score": 43,
+   "reason": "Java·Spring 기초 로그인 API, 배포·JUnit 근거 없음"
+  },
+  {
+   "number": 18,
+   "score": 67,
+   "reason": "Java·Spring·REST와 검색 JUnit 확인, Docker·EC2는 없음"
+  },
+  {
+   "number": 19,
+   "score": 23,
+   "reason": "Java·JDBC 과제만 확인, Spring·REST·배포·테스트 미흡"
+  },
+  {
+   "number": 20,
+   "score": 59,
+   "reason": "Spring·Java·EC2 시범 운영, REST·Docker·JUnit 불명확"
+  },
+  {
+   "number": 21,
+   "score": 34,
+   "reason": "Java 계산기와 JUnit만 확인, 서버 개발 요건 대부분 미충족"
+  },
+  {
+   "number": 22,
+   "score": 55,
+   "reason": "Java·REST·Docker 실행 경험, Spring Boot·EC2·JUnit 없음"
+  },
+  {
+   "number": 23,
+   "score": 54,
+   "reason": "Java 결과 조회 API와 Docker 실행, Spring·EC2·JUnit 부족"
+  },
+  {
+   "number": 24,
+   "score": 56,
+   "reason": "Java 배치·Docker 이미지·EC2 실행, Spring·REST 경험 없음"
+  },
+  {
+   "number": 25,
+   "score": 92,
+   "reason": "검색·신청 API와 JUnit·Docker Compose·EC2 배포 확인"
+  },
+  {
+   "number": 26,
+   "score": 45,
+   "reason": "Spring 서비스와 성능 개선은 제시, REST·배포·JUnit 근거 없음"
+  },
+  {
+   "number": 27,
+   "score": 94,
+   "reason": "기기 API·Docker·EC2 배포와 서비스 단위 테스트 확인"
+  },
+  {
+   "number": 28,
+   "score": 61,
+   "reason": "Java·Spring REST API 구현, Docker·EC2·JUnit 경험 없음"
+  },
+  {
+   "number": 29,
+   "score": 96,
+   "reason": "예약 API부터 Docker·EC2·JUnit까지 필수 경험 충족"
+  },
+  {
+   "number": 30,
+   "score": 72,
+   "reason": "Java·Spring·REST·EC2 배포 확인, Docker·JUnit 경험 없음"
+  },
+  {
+   "number": 31,
+   "score": 78,
+   "reason": "Java·Spring·REST·JUnit과 Docker 실행, EC2 배포 미경험"
+  }
+ ]
+}

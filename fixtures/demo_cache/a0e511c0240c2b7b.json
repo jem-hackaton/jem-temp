@@ -1,0 +1,14 @@
+{
+ "scores": [
+  {
+   "number": 1,
+   "score": 61,
+   "reason": "메뉴 API 성능 개선은 강점이나 Docker는 학습 수준이고 EC2·JUnit 경험이 없어요."
+  },
+  {
+   "number": 2,
+   "score": 60,
+   "reason": "메뉴 API 성능 개선은 강점이나 Docker 제작·실행과 EC2·JUnit 경험이 없어요."
+  }
+ ]
+}

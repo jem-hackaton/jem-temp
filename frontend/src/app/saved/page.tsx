@@ -186,6 +186,11 @@ function SavedItem({ item }: { item: SavedPosting }) {
         <Link className={cn(buttonVariants({ variant: needsAnalysis || rejected ? "outline" : "default" }))} href={prepareHref(posting.id, "essay")}>
           자소서·면접 준비
         </Link>
+        {me?.spec && analysis && (
+          <Link className={buttonVariants({ variant: "outline" })} href={`/committee?posting=${encodeURIComponent(posting.id)}`}>
+            먼저 떨어져 보기
+          </Link>
+        )}
         {me?.spec && !rejected && (
           <Button variant={needsAnalysis ? "default" : "outline"} disabled={busy} onClick={() => analyze(posting.id)}>
             {busy ? "분석하는 중" : analysis ? "다시 분석" : "내 스펙과 비교"}

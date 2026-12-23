@@ -1,0 +1,14 @@
+{
+ "scores": [
+  {
+   "number": 1,
+   "score": 61,
+   "reason": "응답 개선 성과는 돋보이지만 Docker 교육만으로 제작·배포 경험을 충족하진 못해요."
+  },
+  {
+   "number": 2,
+   "score": 61,
+   "reason": "API 개선 성과는 확인되지만 Docker·EC2·JUnit 경험과 자기소개서가 없어 요건 충족이 제한적이에요."
+  }
+ ]
+}
