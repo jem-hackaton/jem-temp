@@ -15,6 +15,7 @@ type AppState = {
   save: (postingId: string) => Promise<void>;
   unsave: (postingId: string) => Promise<void>;
   analyze: (postingId: string, text?: string) => Promise<void>;
+  setRejected: (postingId: string, rejected: boolean) => Promise<void>;
   importPosting: (text: string, url: string) => Promise<boolean>;
   saveSpec: (spec: Spec) => Promise<boolean>;
 };
@@ -92,6 +93,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         try {
           await request("DELETE", `/api/saved/${id}`);
           setMe((m) => m && { ...m, saved: m.saved.filter((s) => s.posting.id !== id) });
+        } catch (e) {
+          setError(message(e));
+        }
+      },
+      setRejected: async (id, rejected) => {
+        try {
+          put(await request<SavedPosting>("PATCH", `/api/saved/${id}`, { rejected }));
         } catch (e) {
           setError(message(e));
         }

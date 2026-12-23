@@ -62,7 +62,7 @@ def items_of(saved: list[SavedPosting]) -> list[Item]:
 
 def new_items(plan: Plan, saved: list[SavedPosting]) -> list[Item]:
     known = {(x.posting_id, x.text) for c in plan.cards for x in c.sources}
-    return [i for i in items_of(saved) if (i.source.posting_id, i.source.text) not in known]
+    return [i for i in items_of([s for s in saved if not s.rejected]) if (i.source.posting_id, i.source.text) not in known]
 
 
 # ---------- 같은 준비 묶기 (LLM) ----------
@@ -115,6 +115,8 @@ def apply_tasks(plan: Plan, items: list[Item], draft: DraftPlan, existing: Plan)
         target = cards.get(shown.get(t.existing_id or "", ""))
         if target and (target.kind == "essay") == (t.kind == "essay") and target.kind in MERGEABLE:
             target.sources += sources
+            if target.kind == "essay" and target.status == "done":  # 쓴 답이 있어도 새 공고에 맞게 고쳐야 한다
+                target.status = "doing"
         else:
             plan.cards.append(Card(id=uuid.uuid4().hex[:12], kind=t.kind, title=t.title, steps=t.steps[:5],
                                    hours=min(max(t.hours, 2), 30), sources=sources,
@@ -137,7 +139,7 @@ def _stage_date(s: SavedPosting, words: str) -> str | None:
     return None
 
 
-def _fixed_cards(s: SavedPosting) -> Iterator[Card]:
+def fixed_cards(s: SavedPosting) -> Iterator[Card]:
     kind = s.posting.type
     templates = list(CONTEST_CARDS if kind == "contest" else FORM_CARDS if kind in ("bootcamp", "club") else JOB_CARDS)
     has_questions = bool(s.analysis and s.analysis.essay_questions)
@@ -160,7 +162,7 @@ def tidy(plan: Plan, saved: list[SavedPosting]) -> Plan:
         if sources:
             merged.append(c.model_copy(update={"sources": sources}))
     status = {c.id: c.status for c in plan.cards if not c.sources}
-    fixed = [c.model_copy(update={"status": status.get(c.id, "todo")}) for s in saved for c in _fixed_cards(s)]
+    fixed = [c.model_copy(update={"status": status.get(c.id, "todo")}) for s in saved for c in fixed_cards(s)]
     return Plan(cards=merged + fixed)
 
 
@@ -220,9 +222,17 @@ def next_exam(exam_id: str, deadline: str | None, hours: int) -> ExamInfo | None
     return min(rounds, key=lambda e: (e.in_time is False, e.exam_date < ready, e.exam_date), default=None)
 
 
-def _view(card: Card, saved: dict[str, SavedPosting]) -> CardView:
-    ids = list(dict.fromkeys(x.posting_id for x in card.sources)) or [card.id.split(":", 1)[1]]
-    dues = [d for i in ids if (d := _due(card, saved[i]))]
+def postings_of(card: Card) -> list[str]:
+    return list(dict.fromkeys(x.posting_id for x in card.sources)) or [card.id.split(":", 1)[1]]
+
+
+def _view(card: Card, saved: dict[str, SavedPosting]) -> CardView | None:
+    ids = postings_of(card)
+    if card.status != "done":  # 끝낸 준비에는 불합격한 공고도 남긴다
+        ids = [i for i in ids if not saved[i].rejected]
+    if not ids:
+        return None
+    dues = [d for i in ids if not saved[i].rejected and (d := _due(card, saved[i]))]
     due = min(dues) if dues else None
     exam = None
     if card.exam_id:
@@ -296,6 +306,7 @@ def _warnings(cards: list[CardView], saved: list[SavedPosting]) -> list[str]:
 
 def build_view(plan: Plan, saved: list[SavedPosting]) -> PlanView:
     by_id = {s.posting.id: s for s in saved}
-    cards = sorted((_view(c, by_id) for c in tidy(plan, saved).cards), key=lambda c: (c.due or "9999", c.title))
-    return PlanView(cards=cards, focus=_focus(cards, by_id), warnings=_warnings(cards, saved),
+    views = (_view(c, by_id) for c in tidy(plan, saved).cards)
+    cards = sorted((c for c in views if c), key=lambda c: (c.due or "9999", c.title))
+    return PlanView(cards=cards, focus=_focus(cards, by_id), warnings=_warnings(cards, [s for s in saved if not s.rejected]),
                     saved_hours=sum(c.saved_hours for c in cards), needs_sync=bool(new_items(plan, saved)))

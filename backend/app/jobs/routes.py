@@ -14,12 +14,12 @@ from typing import Annotated, TypeVar
 
 from fastapi import APIRouter, Header, HTTPException
 
-from app.jobs import analysis, interview, plan, writing
+from app.jobs import analysis, interview, plan, recycle, writing
 from app.jobs.sources import KST, load_postings
 from app.jobs.store import get_store
 from app.schemas import (AnalyzeRequest, CardUpdate, DocumentsView, ImportRequest, InterviewRequest,
-                         InterviewView, Me, PlanView, Posting, PostingList, SavedPosting, SaveRequest, Spec, SpecParseRequest,
-                         Version, Writing, WritingRequest)
+                         InterviewView, Me, NextPosting, PlanView, Posting, PostingList, Recycle,
+                         SavedPosting, SavedUpdate, SaveRequest, Spec, SpecParseRequest, Version, Writing, WritingRequest)
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api")
@@ -116,6 +116,14 @@ async def analyze(posting_id: str, req: AnalyzeRequest, user: UserId) -> SavedPo
     await _get_saved(user, posting_id)  # 분석하는 동안 공고를 뺐으면 되살리지 않는다
     saved.analysis.stale = await asyncio.to_thread(store.get_spec, user) != spec
     await asyncio.to_thread(store.put_saved, user, saved)
+    return saved
+
+
+@router.patch("/saved/{posting_id}")
+async def update_saved(posting_id: str, req: SavedUpdate, user: UserId) -> SavedPosting:
+    saved = await _get_saved(user, posting_id)
+    saved.rejected = req.rejected
+    await asyncio.to_thread(get_store().put_saved, user, saved)
     return saved
 
 
@@ -286,3 +294,21 @@ async def run_interview(posting_id: str, req: InterviewRequest, user: UserId) ->
         await _ai(interview.finish(saved, spec, docs, now))
         await store_interview(before)
     return interview.view(now)
+
+
+# ---------- 불합격한 준비 되살리기 ----------
+
+@router.get("/saved/{posting_id}/recycle")
+async def get_recycle(posting_id: str, user: UserId) -> Recycle:
+    await _get_saved(user, posting_id)
+    return recycle.recycle(*await _load_plan(user), posting_id)
+
+
+@router.post("/saved/{posting_id}/recycle")
+async def find_next(posting_id: str, user: UserId) -> list[NextPosting]:
+    """끝낸 준비를 다시 쓸 수 있는 공고를 찾는다."""
+    rejected = await _get_saved(user, posting_id)
+    current, saved = await _load_plan(user)
+    spec = await asyncio.to_thread(get_store().get_spec, user)
+    board = await load_postings()
+    return await _ai(recycle.next_postings(current, saved, rejected, spec, board.postings))

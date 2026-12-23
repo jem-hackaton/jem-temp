@@ -152,6 +152,7 @@ class SavedPosting(BaseModel):
     saved_at: str
     source_text: str | None = None  # 사용자가 붙여 넣은 공고 원문
     analysis: Analysis | None = None
+    rejected: bool = False  # 불합격. 일정에서는 빠지고 끝낸 준비만 남는다
 
 
 class Me(BaseModel):
@@ -243,6 +244,37 @@ class PlanView(BaseModel):
 
 class CardUpdate(BaseModel):
     status: CardStatus
+
+
+# ---- 개취뽀: 불합격한 준비 되살리기 ----
+
+class SavedUpdate(BaseModel):
+    rejected: bool
+
+
+class KeptWork(BaseModel):
+    title: str
+    hours: int  # 쓴 시간
+    kept: int  # 그중 다음 지원에 다시 쓸 수 있는 시간
+
+
+class NextTask(BaseModel):
+    title: str
+    hours: int
+
+
+class NextPosting(BaseModel):
+    posting: Posting
+    saved: bool  # 이미 담은 공고면 내 일정으로 계산하고, 아니면 추정한다
+    extra_hours: int
+    reused: list[str]  # 다시 쓰는 준비
+    todo: list[NextTask]
+
+
+class Recycle(BaseModel):
+    spent_hours: int
+    kept_hours: int
+    works: list[KeptWork]
 
 
 # ---- 개취뽀: 이력서·자소서 도우미 ----

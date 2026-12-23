@@ -89,6 +89,7 @@ export type SavedPosting = {
   saved_at: string;
   source_text: string | null;
   analysis: Analysis | null;
+  rejected: boolean; // 불합격. 일정에서는 빠지고 끝낸 준비만 남는다
 };
 
 export type Me = { spec: Spec | null; saved: SavedPosting[]; storage: "supabase" | "memory" };
@@ -177,3 +178,18 @@ export type Interview = {
   report: { score: number; summary: string; strengths: string[]; improvements: string[] } | null;
 };
 export type InterviewRequest = { action: "start" | "answer" | "finish"; answer?: string };
+
+// ---- 개취뽀: 불합격한 준비 되살리기 ----
+
+export type Recycle = {
+  spent_hours: number;
+  kept_hours: number;
+  works: { title: string; hours: number; kept: number }[];
+};
+export type NextPosting = {
+  posting: Posting;
+  saved: boolean; // 이미 담은 공고면 내 일정으로 계산하고, 아니면 추정한다
+  extra_hours: number;
+  reused: string[]; // 다시 쓰는 준비
+  todo: { title: string; hours: number }[];
+};

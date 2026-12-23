@@ -1,0 +1,110 @@
+"""불합격한 준비 되살리기: 남은 시간, 일정에서 빠지기, 다음 공고의 추가 시간."""
+
+import pytest
+
+import app.jobs.plan as plan
+import app.jobs.recycle as recycle
+import app.jobs.routes as routes
+from app.jobs.recycle import DraftNexts
+from app.jobs.store import get_store
+from app.schemas import (Analysis, Card, CardSource, Plan, Posting, PostingList, Requirement, SavedPosting)
+
+A = {"X-User-Id": "00000000-0000-4000-8000-00000000000a"}
+USER = A["X-User-Id"]
+
+
+def posting(id, type="job", deadline="2027-01-20", tags=()) -> Posting:
+    return Posting(id=id, type=type, org=None, title=f"공고 {id}", deadline=deadline, tags=list(tags), url=None,
+                   apply_url=None, source="테스트", details={})
+
+
+def saved(id, gaps=(), **kw) -> SavedPosting:
+    return SavedPosting(posting=posting(id, **kw), saved_at="2027-01-01", analysis=Analysis(
+        summary="", basis="original", score=None, essay_questions=[], schedule=[],
+        requirements=[Requirement(text=g, kind="required", status="gap", evidence=[]) for g in gaps]))
+
+
+def card(id, ids, text, status="done", hours=8, kind="study") -> Card:
+    return Card(id=id, kind=kind, title=id, hours=hours, steps=[], status=status,
+                sources=[CardSource(posting_id=i, text=text) for i in ids])
+
+
+@pytest.fixture(autouse=True)
+def isolated(monkeypatch):
+    monkeypatch.setenv("SUPABASE_URL", "")
+    monkeypatch.setenv("SUPABASE_SECRET_KEY", "")
+    for module in (plan, recycle):
+        monkeypatch.setattr(module, "today", lambda: "2027-01-01")
+    get_store.cache_clear()
+    store = get_store()
+    store.put_saved(USER, saved("a", ["Docker", "AWS"]))
+    store.put_saved(USER, saved("b", ["Docker"]))
+    store.put_plan(USER, Plan(cards=[
+        card("docker", ["a", "b"], "Docker"), card("aws", ["a"], "AWS", status="todo"),
+        Card(id="resume:a", kind="resume", title="이력서", hours=3, steps=[], status="done"),
+        Card(id="submit:a", kind="submit", title="제출", hours=1, steps=[], status="done")]))
+    yield
+    get_store.cache_clear()
+
+
+def reject(client, value=True):
+    return client.patch("/api/saved/a", json={"rejected": value}, headers=A).json()
+
+
+def test_only_finished_reusable_work_is_kept(client):
+    r = client.get("/api/saved/a/recycle", headers=A).json()
+    assert (r["spent_hours"], r["kept_hours"]) == (12, 9)  # 도커 8 + 이력서 3의 절반, 제출은 0
+    assert r["works"][0] == {"title": "docker", "hours": 8, "kept": 8}
+
+
+def test_rejected_posting_leaves_the_schedule_but_finished_work_stays(client):
+    assert reject(client)["rejected"]
+    v = client.get("/api/plan", headers=A).json()
+    ids = {c["id"] for c in v["cards"]}
+    assert "aws" not in ids and "interview:a" not in ids
+    assert {"docker", "resume:a", "submit:a", "submit:b"} <= ids
+    assert v["warnings"] == [] and not v["needs_sync"]
+    reject(client, False)  # 잘못 눌렀으면 되돌린다
+    assert "aws" in {c["id"] for c in client.get("/api/plan", headers=A).json()["cards"]}
+
+
+def test_next_postings_count_only_extra_hours(client, monkeypatch):
+    board = [posting("n1", tags=["docker"]), posting("n2", tags=["docker"]), posting("n3", type="contest", tags=["docker"]),
+             posting("n4", tags=["회계"]), posting("n5", deadline="2027-01-02", tags=["docker"]),
+             posting("n6", deadline="2027-01-03", tags=["docker"])]
+
+    async def load():
+        return PostingList(postings=board, sources=[])
+
+    async def generate(prompt, schema, system=None):
+        # 유형이 다르거나, 겹치는 말이 없거나, 마감이 너무 가까운 공고는 보내지 않는다
+        assert not any(f"공고 {n}" in prompt for n in ("n3", "n4", "n5"))
+        need = {"title": "k8s 익히기", "hours": 6}
+        both = [{"title": "도커", "hours": 8, "done_id": "D0"}, {**need, "done_id": "D9"}]
+        return DraftNexts.model_validate({"postings": [
+            {"posting_id": "P0", "needs": both},  # n6: 마감까지 12시간뿐이라 20시간을 못 채운다
+            {"posting_id": "P1", "needs": [{**need, "done_id": None}]},  # n1: 다시 쓰는 준비가 없다
+            {"posting_id": "P2", "needs": both}]})
+    monkeypatch.setattr(routes, "load_postings", load)
+    monkeypatch.setattr(recycle, "generate_structured", generate)
+    reject(client)
+    got = client.post("/api/saved/a/recycle", headers=A).json()
+    assert [(n["posting"]["id"], n["saved"], n["reused"]) for n in got] == [("b", True, ["docker"]), ("n2", False, ["docker"])]
+    # k8s 6 + 이력서 2(고치기) + 자소서 5 + 면접 6 + 제출 1
+    assert got[1]["extra_hours"] == 20
+    assert got[0]["extra_hours"] == 3 + 5 + 6 + 1
+
+
+def test_nothing_finished_means_nothing_to_reuse(client):
+    get_store().put_plan(USER, Plan())
+    assert client.get("/api/saved/a/recycle", headers=A).json()["spent_hours"] == 0
+    assert client.post("/api/saved/a/recycle", headers=A).json() == []
+
+
+def test_finished_essay_reopens_when_new_question_joins():
+    p = Plan(cards=[card("e", ["a"], "협업", kind="essay")])
+    item = plan.Item(source=CardSource(posting_id="b", text="협업 사례"), is_question=True)
+    draft = plan.DraftPlan.model_validate({"tasks": [{"existing_id": "C0", "title": "", "kind": "essay", "item_ids": ["I0"],
+                                                      "hours": 4, "steps": [], "exam": None}]})
+    plan.apply_tasks(p, [item], draft, p.model_copy(deep=True))
+    assert p.cards[0].status == "doing"

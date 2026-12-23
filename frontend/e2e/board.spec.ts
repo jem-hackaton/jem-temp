@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import type { DocumentsView, Interview, Me, PlanCard, PlanView, Posting, SavedPosting, Spec, Writing } from "../src/lib/types";
+import type { DocumentsView, Interview, Me, NextPosting, PlanCard, PlanView, Posting, SavedPosting, Spec, Writing } from "../src/lib/types";
 
 // 외부 공고 출처와 LLM에 의존하지 않도록 API 응답을 흉내 낸다. 실제 API는 backend/tests/test_jobs.py 에서 확인한다
 const API = "http://localhost:8000/api/**";
@@ -81,6 +81,22 @@ async function mockApi(page: Page) {
     if (path === "/api/postings")
       return json({ postings: POSTINGS, sources: [{ name: "동아리", count: 0, live: false }] });
     if (path === "/api/me") return json(me);
+    if (req.method() === "PATCH" && path.startsWith("/api/saved/")) {
+      me.saved[0].rejected = req.postDataJSON().rejected;
+      return json(me.saved[0]);
+    }
+    if (path.endsWith("/recycle")) {
+      if (req.method() === "GET")
+        return json({ spent_hours: 21, kept_hours: 16, works: [{ title: "Docker 익히기", hours: 16, kept: 16 }] });
+      const next: NextPosting = {
+        posting: POSTINGS[0],
+        saved: false,
+        extra_hours: 5,
+        reused: ["Docker 익히기"],
+        todo: [{ title: "이력서 맞추기", hours: 2 }],
+      };
+      return json([next]);
+    }
     if (path.endsWith("/interview")) {
       const { action, answer } = req.postDataJSON();
       const turn = (kind: Interview["turns"][number]["kind"], question: string) => ({ kind, question, answer: null, feedback: null });
@@ -146,7 +162,7 @@ async function mockApi(page: Page) {
     }
     if (path === "/api/saved") {
       const found = POSTINGS.find((p) => p.id === req.postDataJSON().posting_id)!;
-      const saved: SavedPosting = { posting: found, saved_at: "2026-12-23", source_text: null, analysis: null };
+      const saved: SavedPosting = { posting: found, saved_at: "2026-12-23", source_text: null, analysis: null, rejected: false };
       me.saved.push(saved);
       return json(saved);
     }
@@ -266,6 +282,24 @@ test("AI 면접 → 꼬리 질문 → 답변별 피드백", async ({ page }) => 
   await expect(page.getByRole("region", { name: "면접 결과" })).toContainText("70점");
   await page.getByText("모범 답안 보기").first().click();
   await expect(page.getByText("모범 답안입니다.").first()).toBeVisible();
+});
+
+test("불합격 → 남은 준비 → 조금만 더하면 되는 공고 담기", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "서버 인턴 담기" }).click();
+  await page.getByRole("link", { name: /담은 공고/ }).click();
+  await page.getByRole("button", { name: "불합격" }).click();
+
+  const panel = page.getByRole("region", { name: "남은 준비" });
+  await expect(panel).toContainText("여기에 쓴 21시간 중 16시간은 남아 있어요.");
+  await page.getByRole("button", { name: "이 준비로 갈 수 있는 공고 찾기" }).click();
+  await expect(panel).toContainText("+5시간");
+  await panel.getByRole("button", { name: "프론트엔드 채용 담기" }).click();
+  await expect(panel.getByRole("link", { name: "일정 보기" })).toBeVisible();
+
+  await page.getByRole("button", { name: "불합격 취소" }).click();
+  await expect(panel).toBeHidden();
 });
 
 test("유형과 검색어로 공고를 거른다", async ({ page }) => {

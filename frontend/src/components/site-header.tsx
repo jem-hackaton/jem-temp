@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 function Notice() {
   const { me } = useApp();
   const next = me?.saved
+    .filter((s) => !s.rejected)
     .map((s) => ({ posting: s.posting, days: daysLeft(s.posting.deadline) }))
     .filter((s): s is typeof s & { days: number } => s.days !== null && s.days >= 0)
     .sort((a, b) => a.days - b.days)[0];
