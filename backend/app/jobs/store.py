@@ -21,6 +21,7 @@ class Store(Protocol):
     def get_plan(self, user: str) -> Plan: ...
     def put_plan(self, user: str, plan: Plan) -> None: ...
     def get_documents(self, user: str, posting_id: str) -> Documents: ...
+    def list_documents(self, user: str) -> dict[str, Documents]: ...
     def put_documents(self, user: str, posting_id: str, docs: Documents) -> None: ...
 
 
@@ -60,6 +61,9 @@ class MemoryStore:
 
     def get_documents(self, user, posting_id):
         return self.documents.get((user, posting_id), Documents()).model_copy(deep=True)
+
+    def list_documents(self, user):
+        return {pid: d.model_copy(deep=True) for (u, pid), d in self.documents.items() if u == user}
 
     def put_documents(self, user, posting_id, docs):
         self.documents[user, posting_id] = docs.model_copy(deep=True)
@@ -107,6 +111,10 @@ class SupabaseStore:
         rows = (get_db().table("documents").select("data").eq("user_id", user).eq("posting_id", posting_id)
                 .execute().data)
         return Documents.model_validate(rows[0]["data"]) if rows else Documents()
+
+    def list_documents(self, user):
+        rows = get_db().table("documents").select("posting_id,data").eq("user_id", user).execute().data
+        return {r["posting_id"]: Documents.model_validate(r["data"]) for r in rows}
 
     def put_documents(self, user, posting_id, docs):
         get_db().table("documents").upsert(

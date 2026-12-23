@@ -15,11 +15,11 @@ from typing import TypeVar
 from fastapi import APIRouter, HTTPException
 
 from app.auth import UserId
-from app.jobs import analysis, certs, interview, plan, recycle, study, writing
+from app.jobs import analysis, certs, insights, interview, plan, recycle, study, writing
 from app.jobs.sources import KST, load_postings
 from app.jobs.store import get_store
-from app.schemas import (AnalyzeRequest, Card, CardUpdate, CertRequest, CertSuggestion, Documents, DocumentsView,
-                         EssayQuestion, EssayQuestionInput, ExamId, ImportRequest, InterviewRequest,
+from app.schemas import (AnalyzeRequest, ApplyRecord, Card, CardUpdate, CertRequest, CertSuggestion, Documents, DocumentsView,
+                         EssayQuestion, EssayQuestionInput, ExamId, ImportRequest, Insights, InterviewRequest,
                          InterviewView, Me, NextPosting, Plan, PlanView, Posting, PostingList, QuizRequest,
                          Recycle, SavedPosting, SavedUpdate, SaveRequest, Spec, SpecParseRequest, StudyView,
                          Version, Writing, WritingRequest)
@@ -125,6 +125,19 @@ async def analyze(posting_id: str, req: AnalyzeRequest, user: UserId) -> SavedPo
 async def update_saved(posting_id: str, req: SavedUpdate, user: UserId) -> SavedPosting:
     saved = await _get_saved(user, posting_id)
     saved.rejected = req.rejected
+    if saved.record and (saved.record.result == "failed") != req.rejected:
+        saved.record.result = "failed" if req.rejected else None
+    await asyncio.to_thread(get_store().put_saved, user, saved)
+    return saved
+
+
+@router.put("/saved/{posting_id}/record")
+async def put_record(posting_id: str, record: ApplyRecord, user: UserId) -> SavedPosting:
+    """실제 지원 결과, 받은 면접 질문, 제출한 자소서를 남긴다."""
+    saved = await _get_saved(user, posting_id)
+    record.interview_questions = [q.strip() for q in record.interview_questions if q.strip()]
+    saved.record = record
+    saved.rejected = record.result == "failed"
     await asyncio.to_thread(get_store().put_saved, user, saved)
     return saved
 
@@ -180,6 +193,15 @@ async def move_card(card_id: str, req: CardUpdate, user: UserId) -> PlanView:
         card.status = req.status
         await asyncio.to_thread(get_store().put_plan, user, current)
     return plan.build_view(current, saved)
+
+
+@router.get("/insights")
+async def get_insights(user: UserId) -> Insights:
+    """공고, 스펙, 자소서, 지원 결과를 이어서 찾은 것. LLM 없이 계산한다."""
+    store = get_store()
+    (current, saved), spec, docs = await asyncio.gather(
+        _load_plan(user), asyncio.to_thread(store.get_spec, user), asyncio.to_thread(store.list_documents, user))
+    return insights.find(current, saved, spec, docs)
 
 
 # ---------- 자격증 추천 ----------
@@ -422,7 +444,9 @@ async def run_interview(posting_id: str, req: InterviewRequest, user: UserId) ->
     now = docs.interview
     before = now.model_copy(deep=True) if now else None
     if req.action == "start":
-        now = await _ai(interview.start(saved, spec, docs))
+        history = await asyncio.to_thread(store.list_saved, user)
+        asked = [q for s in history if s.record for q in s.record.interview_questions][:30]
+        now = await _ai(interview.start(saved, spec, docs, asked))
     else:
         if now is None or now.report:
             raise HTTPException(409, "진행 중인 면접이 없어요. 새로 시작해 주세요.")

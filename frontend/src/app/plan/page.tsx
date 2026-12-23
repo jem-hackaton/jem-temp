@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import cubes from "@/art/cubes.webp";
 import { CalendarExport } from "@/components/calendar-export";
+import { InsightsPanel } from "@/components/insights-panel";
 import { Page } from "@/components/page";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
@@ -506,6 +507,7 @@ export default function PlanPage() {
             )}
             {plan.today.length > 0 && <TodayStudy items={plan.today} />}
             <Summary plan={plan} cards={cards} postings={postings} onMove={move} />
+            <InsightsPanel plan={plan} />
             <CalendarExport cards={cards} postings={postings} />
             <div className="mt-6 grid items-stretch gap-4 md:grid-cols-3">
               {COLUMNS.map((col) => (

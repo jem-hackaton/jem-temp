@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import type { DocumentsView, Interview, Me, NextPosting, PlanCard, PlanView, Posting, SavedPosting, Spec, StudyView, Writing } from "../src/lib/types";
+import type { DocumentsView, Insights, Interview, Me, NextPosting, PlanCard, PlanView, Posting, SavedPosting, Spec, StudyView, Writing } from "../src/lib/types";
 import { signIn } from "./login";
 
 // 외부 공고 출처와 LLM에 의존하지 않도록 API 응답을 흉내 낸다. 실제 API는 backend/tests/test_jobs.py 에서 확인한다
@@ -58,6 +58,18 @@ const planCard = (id: string, title: string, over: Partial<PlanCard>): PlanCard 
   ...over,
 });
 
+const insights: Insights = {
+  levers: [
+    { card_id: "c1", title: "Docker 익히기", hours: 8, gains: [{ posting: "프론트엔드 채용", before: 33, after: 67 }, { posting: "서버 인턴", before: null, after: null }] },
+  ],
+  experiences: [
+    { name: "봉사 동아리", used_in: [], fits: [{ posting_id: "p1", posting: "프론트엔드 채용", requirement: "협업" }] },
+    { name: "학식 알리미", used_in: ["서버 인턴"], fits: [] },
+  ],
+  failures: [{ stage: "document", count: 2 }],
+  patterns: [{ title: "SQL 익히기", done: false, failed: ["가", "나"], active: ["서버 인턴"] }],
+};
+
 const sentSignals: unknown[] = []; // 면접 답변과 함께 보낸 태도 수치
 
 async function mockApi(page: Page) {
@@ -90,6 +102,12 @@ async function mockApi(page: Page) {
       me.saved[0].rejected = req.postDataJSON().rejected;
       return json(me.saved[0]);
     }
+    if (path.endsWith("/record")) {
+      me.saved[0].record = req.postDataJSON();
+      me.saved[0].rejected = req.postDataJSON().result === "failed";
+      return json(me.saved[0]);
+    }
+    if (path === "/api/insights") return json(insights);
     if (path.endsWith("/recycle")) {
       if (req.method() === "GET")
         return json({ spent_hours: 21, kept_hours: 16, works: [{ title: "Docker 익히기", hours: 16, kept: 16 }] });
@@ -215,7 +233,7 @@ async function mockApi(page: Page) {
     }
     if (path === "/api/saved") {
       const found = POSTINGS.find((p) => p.id === req.postDataJSON().posting_id)!;
-      const saved: SavedPosting = { posting: found, saved_at: "2026-12-23", source_text: null, analysis: null, rejected: false };
+      const saved: SavedPosting = { posting: found, saved_at: "2026-12-23", source_text: null, analysis: null, rejected: false, record: null };
       me.saved.push(saved);
       return json(saved);
     }
@@ -399,6 +417,36 @@ test("불합격 → 남은 준비 → 조금만 더하면 되는 공고 담기",
 
   await page.getByRole("button", { name: "불합격 취소" }).click();
   await expect(panel).toBeHidden();
+});
+
+test("지원 기록 → 단계, 면접 질문, 자소서를 남기고 다시 열어 고친다", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/postings");
+  await page.getByRole("button", { name: "프론트엔드 채용 담기" }).click();
+  await page.goto("/saved");
+  await page.getByRole("button", { name: "지원 기록" }).click();
+  await page.getByLabel("결과", { exact: true }).selectOption({ label: "불합격" });
+  await page.getByLabel("전형").selectOption({ label: "면접" });
+  await page.getByLabel("실제로 받은 면접 질문").fill("인덱스란?\n협업 경험은?");
+  await page.getByLabel("제출한 자기소개서").fill("동아리에서 배웠습니다.");
+  await page.getByRole("button", { name: "기록 저장" }).click();
+  await expect(page.getByText("면접 불합격", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "지원 기록" }).click();
+  await expect(page.getByLabel("실제로 받은 면접 질문")).toHaveValue("인덱스란?\n협업 경험은?");
+});
+
+test("일정에서 효과가 큰 준비, 안 쓴 경험, 반복된 부족을 알려 준다", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/postings");
+  await page.getByRole("button", { name: "프론트엔드 채용 담기" }).click();
+  await page.goto("/plan");
+  const found = page.getByRole("region", { name: "내 기록에서 찾은 것" });
+  await expect(found.getByText("공고 2개의 부족한 요건이 채워져요.")).toBeVisible();
+  await expect(found.getByText("33점 → 67점")).toBeVisible();
+  await expect(found.getByRole("link", { name: "프론트엔드 채용 자소서 쓰기" })).toBeVisible();
+  await expect(found.getByText("불합격한 공고 2개에서 부족했어요.")).toBeVisible();
+  await page.setViewportSize({ width: 375, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
 
 test("공부 루틴 → 학습지 → 퀴즈를 맞히면 카드 완료", async ({ page }) => {

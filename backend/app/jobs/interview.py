@@ -39,13 +39,23 @@ class DraftQuestions(BaseModel):
     questions: list[DraftQuestion]
 
 
-async def start(saved: SavedPosting, spec: Spec, docs: Documents) -> Interview:
-    third = "자소서 확인 1개(자기소개서의 표현을 인용해 사실과 깊이를 확인)" if docs.essays else "기술 1개 추가"
+async def start(saved: SavedPosting, spec: Spec, docs: Documents, asked: list[str] | None = None) -> Interview:
+    """asked는 지원자가 지금까지 실제 면접에서 받은 질문이다."""
+    submitted = saved.record.essay.strip() if saved.record else ""
+    third = "자소서 확인 1개(자기소개서의 표현을 인용해 사실과 깊이를 확인)" if docs.essays or submitted else "기술 1개 추가"
+    prompt = posting_text(saved) + "\n\n" + _applicant(spec, docs)
+    if submitted:
+        prompt += f"\n\n실제로 제출한 자기소개서:\n<자료>\n{submitted}\n</자료>"
+    past = ""
+    if asked:
+        prompt += "\n\n실제 면접에서 받은 질문:\n<자료>\n" + "\n".join(f"- {q}" for q in asked) + "\n</자료>"
+        past = ("지원자가 실제 면접에서 받은 질문 중 이 공고에서도 나올 만한 것이 있으면, 구성은 그대로 두고 하나를 "
+                "이 공고에 맞게 바꿔 넣는다. 다른 회사 이름은 남기지 않는다. ")
     draft = await generate_structured(
-        posting_text(saved) + "\n\n" + _applicant(spec, docs), DraftQuestions,
+        prompt, DraftQuestions,
         system=f"이 공고의 면접관으로서 질문 {QUESTIONS}개를 만든다. 구성은 순서대로 기술 2개(지원자의 프로젝트에서 실제로 쓴 기술을 "
                f"공고의 업무와 연결), {third}, 인성 1개(협업이나 실패 경험)다. 한 질문에는 한 가지만 묻고, 두 문장을 넘기지 않는다. "
-               "지원자가 하지 않은 일을 한 것처럼 묻지 않는다. 면접에서 말하는 존댓말로 쓴다. " + UNTRUSTED)
+               "지원자가 하지 않은 일을 한 것처럼 묻지 않는다. 면접에서 말하는 존댓말로 쓴다. " + past + UNTRUSTED)
     if not draft.questions:
         raise ValueError("질문이 비어 있음")
     turns = [InterviewTurn(kind=q.kind, question=q.question) for q in draft.questions[:QUESTIONS]]

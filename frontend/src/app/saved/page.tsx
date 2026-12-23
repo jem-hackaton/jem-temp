@@ -5,6 +5,7 @@ import { useState } from "react";
 import papers from "@/art/papers.webp";
 import { Dday } from "@/components/dday";
 import { Page } from "@/components/page";
+import { RecordForm, resultLabel } from "@/components/record-form";
 import { RecyclePanel } from "@/components/recycle-panel";
 import { ScoreRing } from "@/components/score-mark";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -95,6 +96,7 @@ function SavedItem({ item }: { item: SavedPosting }) {
   const { posting, rejected } = item;
   const analysis = rejected ? null : item.analysis;
   const [pasting, setPasting] = useState(false);
+  const [recording, setRecording] = useState(false);
   const [text, setText] = useState("");
   const busy = analyzing.has(posting.id);
   const needsAnalysis = !!me?.spec && (!analysis || analysis.stale);
@@ -110,7 +112,9 @@ function SavedItem({ item }: { item: SavedPosting }) {
         <div>
           <p className="text-sm text-white/75">
             {TYPE_LABELS[posting.type]} <span className="font-medium text-white">{posting.org}</span>
-            {rejected && <strong className="ml-2 rounded-full bg-paper px-2.5 py-1 text-xs text-ink">불합격</strong>}
+            {(rejected || item.record?.result) && (
+              <strong className="ml-2 rounded-full bg-paper px-2.5 py-1 text-xs text-ink">{resultLabel(item)}</strong>
+            )}
           </p>
           <h2 className="mt-2 text-2xl leading-snug font-semibold tracking-[-0.03em] break-keep wrap-anywhere">{posting.title}</h2>
         </div>
@@ -174,6 +178,8 @@ function SavedItem({ item }: { item: SavedPosting }) {
         </div>
       )}
 
+      {recording && <RecordForm item={item} onDone={() => setRecording(false)} />}
+
       <div className="mt-auto pt-6">
       <div className="flex flex-wrap items-center gap-2 border-t pt-6">
         <Link className={cn(buttonVariants({ variant: needsAnalysis || rejected ? "outline" : "default" }))} href={prepareHref(posting.id, "essay")}>
@@ -190,6 +196,11 @@ function SavedItem({ item }: { item: SavedPosting }) {
           </a>
         )}
         <div className="flex gap-1 text-muted-foreground sm:ml-auto">
+          {!recording && (
+            <Button variant="ghost" onClick={() => setRecording(true)} disabled={busy}>
+              지원 기록
+            </Button>
+          )}
           <Button variant="ghost" onClick={() => setRejected(posting.id, !rejected)} disabled={busy}>
             {rejected ? "불합격 취소" : "불합격"}
           </Button>

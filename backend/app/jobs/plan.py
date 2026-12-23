@@ -52,7 +52,7 @@ def items_of(saved: list[SavedPosting]) -> list[Item]:
     out = []
     for s in saved:
         if s.analysis:
-            out += [Item(source=CardSource(posting_id=s.posting.id, text=r.text), is_question=False)
+            out += [Item(source=CardSource(posting_id=s.posting.id, text=r.text, linked=s.rejected), is_question=False)
                     for r in s.analysis.requirements if r.status == "gap"]
             out += [Item(source=CardSource(posting_id=s.posting.id, text=q), is_question=True)
                     for q in s.analysis.essay_questions]
@@ -61,7 +61,10 @@ def items_of(saved: list[SavedPosting]) -> list[Item]:
 
 def new_items(plan: Plan, saved: list[SavedPosting]) -> list[Item]:
     known = {(x.posting_id, x.text) for c in plan.cards for x in c.sources}
-    return [i for i in items_of([s for s in saved if not s.rejected]) if (i.source.posting_id, i.source.text) not in known]
+    rejected = {s.posting.id for s in saved if s.rejected}
+    # 불합격한 공고의 요건도 카드에 이어야 반복해서 부족했던 준비를 찾는다. 문항은 다시 쓸 일이 없어 뺀다
+    return [i for i in items_of(saved) if (i.source.posting_id, i.source.text) not in known
+            and not (i.is_question and i.source.posting_id in rejected)]
 
 
 # ---------- 같은 준비 묶기 (LLM) ----------
@@ -154,11 +157,14 @@ def tidy(plan: Plan, saved: list[SavedPosting]) -> Plan:
     """빠진 공고와 사라진 요건을 카드에서 빼고, 공고마다 정해진 카드를 채운다. 진행 상태는 유지한다."""
     valid = {(i.source.posting_id, i.source.text) for i in items_of(saved)}
     ids = {s.posting.id for s in saved}
+    rejected = {s.posting.id for s in saved if s.rejected}
     merged = []
     for c in plan.cards:
         if not c.sources:
             continue
-        sources = [x for x in c.sources if (x.posting_id, x.text) in valid or (c.recommended and x.posting_id in ids)]
+        # 불합격을 취소한 공고의 요건은 다시 준비할 것으로 센다
+        sources = [x if x.posting_id in rejected else x.model_copy(update={"linked": False})
+                   for x in c.sources if (x.posting_id, x.text) in valid or (c.recommended and x.posting_id in ids)]
         if sources:
             merged.append(c.model_copy(update={"sources": sources}))
     status = {c.id: c.status for c in plan.cards if not c.sources}
@@ -225,7 +231,9 @@ def next_exam(exam_id: str, deadline: str | None, hours: int) -> ExamInfo | None
 
 
 def postings_of(card: Card) -> list[str]:
-    return list(dict.fromkeys(x.posting_id for x in card.sources)) or [card.id.split(":", 1)[1]]
+    if not card.sources:
+        return [card.id.split(":", 1)[1]]
+    return list(dict.fromkeys(x.posting_id for x in card.sources if not x.linked))
 
 
 def _view(card: Card, saved: dict[str, SavedPosting]) -> CardView | None:
