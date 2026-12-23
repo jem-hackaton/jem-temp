@@ -7,6 +7,7 @@ import { Dday } from "@/components/dday";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
 import { deadlineLabel, safeUrl, TYPE_LABELS } from "@/lib/postings";
+import type { Similar } from "@/lib/similar";
 import type { Posting } from "@/lib/types";
 import { type Overlap, SaveButton } from "./save-button";
 
@@ -15,13 +16,17 @@ export function PostingModal({
   posting,
   overlaps,
   position,
+  similar,
   onMove,
+  onShow,
   onClose,
 }: {
   posting: Posting;
   overlaps: Overlap[];
   position: { index: number; total: number } | null; // 지금 목록에 없는 공고면 null
+  similar: Similar[]; // 상세 내용이 없을 때 대신 보여 줄 공고
   onMove: (step: 1 | -1) => void;
+  onShow: (id: string) => void;
   onClose: () => void;
 }) {
   const { me, error, clearError } = useApp();
@@ -112,7 +117,26 @@ export function PostingModal({
             </aside>
             <div className="min-w-0 shrink-0 sm:order-1 sm:min-h-0 sm:flex-1 sm:overflow-y-auto sm:overscroll-contain sm:pr-2">
               {Object.keys(posting.details).length === 0 && (
-                <p className="text-sm break-keep text-muted-foreground">{url ? "가져온 상세 내용이 없어요. 공고 원문에서 확인해 주세요." : "가져온 상세 내용이 없어요."}</p>
+                <p className="max-w-prose text-sm leading-6 break-keep text-muted-foreground wrap-anywhere">{url ? "가져온 상세 내용이 없어요. 공고 원문에서 확인해 주세요." : "가져온 상세 내용이 없어요."}</p>
+              )}
+              {similar.length > 0 && (
+                <section aria-label="비슷한 공고" className="mt-6">
+                  <h3 className="section-title">비슷한 공고</h3>
+                  <ul className="mt-3 grid gap-4">
+                    {similar.map(({ posting: p, reason }) => (
+                      <li key={p.id} className="relative min-w-0 rounded-2xl border border-border bg-tint p-4 transition-colors hover:border-ring/60 hover:bg-accent focus-within:bg-accent motion-reduce:transition-none sm:p-5">
+                        <p className="flex items-start gap-3 text-sm text-muted-foreground">
+                          <span className="min-w-0 flex-1 truncate">{TYPE_LABELS[p.type]} <span className="font-medium text-foreground">{p.org}</span></span>
+                          <span className="shrink-0 rounded-full border border-border px-2 text-xs leading-5 tabular-nums">{deadlineLabel(p.deadline)}</span>
+                        </p>
+                        <button type="button" onClick={() => onShow(p.id)} className="mt-2 line-clamp-2 w-full cursor-pointer text-left leading-6 font-semibold break-keep wrap-anywhere outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-3 focus-visible:after:ring-ring focus-visible:after:ring-inset">
+                          {p.title}
+                        </button>
+                        <p className="mt-2 text-sm leading-6 font-medium text-brand wrap-anywhere">{reason}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
               )}
               <dl className="divide-y divide-border text-sm leading-7 wrap-anywhere [&>div]:py-5 [&>div:first-child]:pt-0 [&_dt]:mb-2 [&_dt]:font-medium [&_dt]:text-muted-foreground [&_dd]:max-w-prose">
                 {Object.entries(posting.details).map(([k, v]) => (
