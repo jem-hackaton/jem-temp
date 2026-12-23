@@ -119,7 +119,7 @@ function SavedItem({ item, price, counting }: { item: SavedPosting; price?: Pric
               <strong className="ml-2 rounded-full bg-paper px-2.5 py-1 text-xs text-ink">{resultLabel(item)}</strong>
             )}
           </p>
-          <h2 className="mt-2 text-2xl leading-snug font-semibold tracking-[-0.03em] break-keep wrap-anywhere">{posting.title}</h2>
+          <h2 className="mt-2 text-2xl leading-snug font-semibold tracking-[-0.015em] break-keep wrap-anywhere">{posting.title}</h2>
           {!rejected &&
             (busy || (counting && !price) ? (
               <p role="status" className="mt-6 text-sm text-white/75">
@@ -138,7 +138,7 @@ function SavedItem({ item, price, counting }: { item: SavedPosting; price?: Pric
 
       <div className="flex min-w-0 flex-col p-6 sm:p-8">
       {analysis && (
-        <p className="mb-6 text-xl leading-snug font-medium tracking-[-0.02em] break-keep sm:text-2xl sm:leading-snug">
+        <p className="mb-6 text-xl leading-snug font-medium tracking-[-0.01em] break-keep sm:text-2xl sm:leading-snug">
           {analysis.summary}
           {analysis.score === null && " 비교할 요건이 적어 점수는 내지 않았어요."}
         </p>

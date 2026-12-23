@@ -281,7 +281,7 @@ function CardStudy({ id }: { id: string }) {
           <div className="panel min-w-0 space-y-10 p-5 sm:p-8">
             <section aria-label="오늘 할 일" className="border-t pt-8 first:border-t-0 first:pt-0">
               <p className="text-sm text-muted-foreground">{current + 1}일차</p>
-              <h2 className="mt-1 text-3xl font-semibold tracking-[-0.045em] sm:text-4xl break-keep">{day.title}</h2>
+              <h2 className="mt-1 text-3xl font-semibold tracking-[-0.022em] sm:text-4xl break-keep">{day.title}</h2>
               <ul className="mt-4 list-disc space-y-1.5 pl-5 break-keep">
                 {day.tasks.map((t, i) => (
                   <li key={i}><Rich text={t} /></li>

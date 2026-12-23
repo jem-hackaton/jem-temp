@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { LoginGate } from "@/components/login-gate";
 import { SiteHeader } from "@/components/site-header";
 import { AppProvider } from "@/hooks/use-app";
-import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+import "@fontsource/ibm-plex-sans-kr/400.css";
+import "@fontsource/ibm-plex-sans-kr/500.css";
+import "@fontsource/ibm-plex-sans-kr/600.css";
+import "@fontsource/ibm-plex-sans-kr/700.css";
 import "./globals.css";
 
 export const metadata: Metadata = {

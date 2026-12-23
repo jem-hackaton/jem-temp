@@ -48,7 +48,7 @@ function Row({ posting, matched, preps }: { posting: Posting; matched: string[];
             {TYPE_LABELS[posting.type]}
             {posting.org && <span className="font-medium text-foreground"> {posting.org}</span>}
           </p>
-          <h2 className="mt-1.5 text-xl leading-snug font-semibold tracking-[-0.02em] break-keep group-hover:underline">{posting.title}</h2>
+          <h2 className="mt-1.5 text-xl leading-snug font-semibold tracking-[-0.01em] break-keep group-hover:underline">{posting.title}</h2>
           {matched.length > 0 && (
             <p className="mt-3 text-sm font-medium text-brand">내 스펙과 겹침: {matched.slice(0, 6).join(", ")}</p>
           )}

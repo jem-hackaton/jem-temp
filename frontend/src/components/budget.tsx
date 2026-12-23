@@ -10,7 +10,7 @@ export function TimeBudget({ budget, onChange }: { budget: Budget; onChange: (ho
   return (
     <section aria-label="내 시간 잔액" className="panel mt-4 p-5 sm:p-8">
       <h2 className="section-title">{balance === null ? "남은 준비" : balance < 0 ? "내 시간이 부족해요" : "내 시간 잔액"}</h2>
-      <p className="mt-2 text-4xl leading-tight font-semibold tracking-[-0.045em] break-keep sm:text-5xl">
+      <p className="mt-2 text-4xl leading-tight font-semibold tracking-[-0.022em] break-keep sm:text-5xl">
         예상 {balance === null ? `${needed}시간` : `${Math.abs(balance)}시간${balance < 0 ? " 부족" : ""}`}
       </p>
       <p className="mt-1 break-keep text-muted-foreground">

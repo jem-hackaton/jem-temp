@@ -32,8 +32,8 @@ const EXAMPLE: [string, number, number][] = [
 const sum = (i: 1 | 2) => EXAMPLE.reduce((total, row) => total + row[i], 0);
 const SAVED = sum(1) - sum(2);
 
-const heading = "text-4xl leading-[1.1] font-semibold tracking-[-0.055em] break-keep sm:text-5xl lg:text-[clamp(3rem,7.4svh,4.5rem)]";
-const number = "text-5xl leading-none font-semibold tracking-[-0.06em] tabular-nums";
+const heading = "text-4xl leading-[1.1] font-semibold tracking-[-0.028em] break-keep sm:text-5xl lg:text-[clamp(3rem,7.4svh,4.5rem)]";
+const number = "text-5xl leading-none font-semibold tracking-[-0.03em] tabular-nums";
 // 화면 한 장. 메뉴가 떠 있는 만큼 위를 비운다
 const page = "relative isolate flex min-h-svh flex-col overflow-clip pt-32 pb-10 md:pt-24 lg:pb-[5svh]";
 
@@ -113,7 +113,7 @@ export default function LandingPage() {
         <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(2_3_6/0.95),rgb(2_3_6/0.6)_22%,transparent_48%)] max-lg:bg-[linear-gradient(rgb(2_3_6/0.55),rgb(2_3_6/0.35)_35%,rgb(2_3_6/0.9)_80%)]" />
         <div className="wrap flex flex-1 flex-col justify-center gap-10 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h1 className="text-[3.25rem] leading-[1.04] font-semibold tracking-[-0.065em] break-keep sm:text-7xl lg:text-[clamp(4.5rem,11.5svh,7rem)]">
+            <h1 className="text-[3.25rem] leading-[1.04] font-semibold tracking-[-0.033em] break-keep sm:text-7xl lg:text-[clamp(4.5rem,11.5svh,7rem)]">
               공고부터 면접까지,
               <br />
               하나로 잇는 <br />
@@ -148,7 +148,7 @@ export default function LandingPage() {
               </p>
             </div>
             <div className="flex flex-col justify-between gap-5 lg:col-span-2 lg:pl-4">
-              <p className="max-w-3xl text-xl leading-snug font-medium tracking-[-0.02em] break-keep sm:text-2xl lg:text-[1.7rem] lg:leading-snug">
+              <p className="max-w-3xl text-xl leading-snug font-medium tracking-[-0.01em] break-keep sm:text-2xl lg:text-[1.7rem] lg:leading-snug">
                 같은 자격증, 같은 기술 공부, 비슷한 자소서 문항을 찾아 카드 하나로 묶어요. 담은 공고가 늘어도 할 일은 그만큼 늘지 않아요.
               </p>
               <PillLink href="/plan" tone="line" className="w-fit lg:mb-4">
@@ -202,7 +202,7 @@ export default function LandingPage() {
                   />
                   <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(rgb(2_3_6/0.7),transparent_35%,transparent_50%,rgb(2_3_6/0.94)_82%)]" />
                   <span className="flex items-start justify-between gap-3">
-                    <h3 className="text-2xl leading-snug font-semibold tracking-[-0.04em] break-keep">{title}</h3>
+                    <h3 className="text-2xl leading-snug font-semibold tracking-[-0.02em] break-keep">{title}</h3>
                     <Arrow className="bg-paper text-ink" />
                   </span>
                   <span className="text-sm leading-relaxed break-keep text-white/85">{body}</span>

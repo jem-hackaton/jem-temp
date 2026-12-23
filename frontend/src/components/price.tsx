@@ -18,7 +18,7 @@ export function PriceTag({ price, name }: { price: Price; name: string }) {
             </span>
           </>
         )}
-        <strong className="text-5xl leading-none font-semibold tracking-[-0.045em] whitespace-nowrap">{price.current}시간</strong>
+        <strong className="text-5xl leading-none font-semibold tracking-[-0.022em] whitespace-nowrap">{price.current}시간</strong>
       </p>
       {price.discount > 0 && <p className="mt-2 font-semibold text-brand">이미 한 준비로 {price.discount}시간 할인</p>}
       {price.interview_hours > 0 && (

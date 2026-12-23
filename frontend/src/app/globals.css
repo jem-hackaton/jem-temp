@@ -7,7 +7,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: "Pretendard Variable", Pretendard, system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans KR", system-ui, sans-serif;
   --font-heading: var(--font-sans);
   --font-mono: ui-monospace, Consolas, Menlo, monospace;
   --color-urgent: var(--urgent);
@@ -120,10 +120,10 @@ body::before {
   @apply mx-auto w-full max-w-7xl px-4 sm:px-8;
 }
 @utility page-title {
-  @apply text-4xl leading-[1.08] font-bold tracking-[-0.05em] break-keep sm:text-5xl lg:text-6xl;
+  @apply text-4xl leading-[1.08] font-bold tracking-[-0.025em] break-keep sm:text-5xl lg:text-6xl;
 }
 @utility section-title {
-  @apply text-xl font-bold tracking-[-0.03em] break-keep;
+  @apply text-xl font-bold tracking-[-0.015em] break-keep;
 }
 
 /* 내용을 담는 면: panel은 유리 카드, paper는 밝은 카드, feature는 화면에서 가장 중요한 것 하나를 말하는 파란 카드 */
@@ -140,5 +140,5 @@ body::before {
   @apply rounded-3xl bg-[linear-gradient(135deg,#2f6bff_0%,#1440e0_45%,#061a6b_100%)] p-6 text-white sm:p-8;
 }
 @utility feature-title {
-  @apply text-2xl leading-snug font-bold tracking-[-0.03em] break-keep sm:text-3xl sm:leading-snug;
+  @apply text-2xl leading-snug font-bold tracking-[-0.015em] break-keep sm:text-3xl sm:leading-snug;
 }

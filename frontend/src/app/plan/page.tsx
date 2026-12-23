@@ -124,7 +124,7 @@ function PlanCardItem({
           </span>
         )}
       </div>
-      <h3 className={cn("mt-2 text-lg leading-snug font-semibold tracking-[-0.02em] break-keep", done && "text-muted-foreground")}>{card.title}</h3>
+      <h3 className={cn("mt-2 text-lg leading-snug font-semibold tracking-[-0.01em] break-keep", done && "text-muted-foreground")}>{card.title}</h3>
       {names.length > 1 ? (
         <p className="mt-2 w-fit rounded-full bg-primary/25 px-2.5 py-1 text-xs font-medium text-brand">
           {card.common_for.length > 0 && "한 번만 준비하면 돼요. "}공고 {names.length}개 공통{card.saved_hours > 0 && `, ${card.saved_hours}시간 절약`}
@@ -308,7 +308,7 @@ function FocusCard({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h2 className="font-medium text-white/80">지금 먼저 할 일</h2>
-          <p className="mt-2 text-4xl leading-tight font-semibold tracking-[-0.045em] sm:text-5xl sm:leading-tight">{title(card)}</p>
+          <p className="mt-2 text-4xl leading-tight font-semibold tracking-[-0.022em] sm:text-5xl sm:leading-tight">{title(card)}</p>
           <p className="mt-1 text-white/80">{reason}</p>
         </div>
         {href ? (
@@ -365,7 +365,7 @@ function Summary({
             <p className="text-lg font-semibold break-keep">
               겹치는 준비를 묶어 약
               <br />
-              <strong className="mr-1 text-5xl leading-tight font-semibold tracking-[-0.06em] text-primary sm:text-7xl sm:leading-tight">
+              <strong className="mr-1 text-5xl leading-tight font-semibold tracking-[-0.03em] text-primary sm:text-7xl sm:leading-tight">
                 {plan.saved_hours}시간
               </strong>
               을 아꼈어요.
