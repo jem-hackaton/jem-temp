@@ -378,7 +378,9 @@ class AnalyzeRequest(BaseModel):
 
 CardKind = Literal["study", "cert", "essay", "work", "test", "interview", "submit"]
 CardStatus = Literal["todo", "doing", "done"]
-ExamId = Literal["ntq-engineer", "sqld", "adsp", "toeic"]  # fixtures/exam_schedules.json 의 id
+ExamId = Literal["ntq-engineer", "sqld", "adsp", "toeic", "security-engineer", "bigdata-engineer", "linux-master-2", "network-2",
+                 "istqb-ctfl", "aws-ccp", "aws-saa", "aws-dva", "aws-aif", "azure-900", "gcp-ace", "cka", "ckad",
+                 "terraform"]  # fixtures/exam_schedules.json 의 id
 
 
 class CardSource(BaseModel):
@@ -479,6 +481,47 @@ class Calibration(BaseModel):
     factor: float  # 남은 카드에 곱하는 값 (1.0 쪽으로 당긴 값)
 
 
+class KeywordQuestion(BaseModel):
+    question: str
+    answer: str  # 답변 요점
+
+
+class KeywordDetail(BaseModel):
+    """키워드를 처음 누를 때 만든다."""
+    summary: str
+    questions: list[KeywordQuestion]
+    mine: str | None  # 내 경험과 연결한 말. 관련 경험이 없으면 None
+    site: Site | None
+
+
+class Keyword(BaseModel):
+    id: str
+    title: str
+    reason: str
+    posting_ids: list[str]  # 도움이 되는 공고
+    detail: KeywordDetail | None = None
+
+
+class CodingProblem(BaseModel):
+    title: str
+    url: str
+    level: int  # 프로그래머스 난이도
+
+
+class CodingTopic(BaseModel):
+    title: str
+    about: str
+    reason: str
+    problems: list[CodingProblem]
+
+
+class KeywordAdvice(BaseModel):
+    """면접과 코딩테스트에서 공부할 키워드 추천 (ADR 0039)."""
+    developer: bool  # 개발 공고가 없으면 직무 면접 개념을 추천하고 코딩테스트는 비운다
+    interview: list[Keyword]
+    coding: list[CodingTopic]
+
+
 class Plan(BaseModel):
     """저장하는 것. 날짜와 우선순위는 볼 때마다 계산한다."""
     cards: list[Card] = []
@@ -488,6 +531,7 @@ class Plan(BaseModel):
     overrides: dict[str, int] = {}  # 카드 id -> 사용자가 고친 예상 시간
     records: dict[str, TimeRecord] = {}  # 카드 id -> 실제 걸린 시간
     done_at: dict[str, str] = {}  # 카드 id -> 끝낸 시각. 크루 소식의 순서에 쓴다
+    keywords: KeywordAdvice | None = None  # 마지막으로 추천받은 키워드
 
     @field_validator("cards", mode="before")
     @classmethod
@@ -695,9 +739,13 @@ class Insights(BaseModel):
     patterns: list[FailurePattern]
 
 
+CertFit = Literal["named", "high", "some"]  # 공고에 적힘 > 핵심 업무와 맞음 > 일부 도움
+
+
 class CertSuggestion(BaseModel):
     exam_id: ExamId
     name: str
+    fit: CertFit
     reason: str
     note: str | None  # 응시 자격처럼 미리 확인할 것
     hours: int

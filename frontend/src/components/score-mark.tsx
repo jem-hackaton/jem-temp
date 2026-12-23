@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import type { SavedPosting } from "@/lib/types";
 
 /** 목록에서 공고끼리 견줄 때 쓰는 작은 점수 원 */
 export function ScoreRing({ score }: { score: number }) {
@@ -10,6 +11,16 @@ export function ScoreRing({ score }: { score: number }) {
       <span className="flex size-full items-center justify-center rounded-full bg-card text-xs">
         <strong className="text-xl font-semibold tracking-tight">{score}</strong>점
       </span>
+    </p>
+  );
+}
+
+/** 담은 공고 한 줄의 점수. 아직 없으면 이유를 적은 점선 원을 보여 준다 */
+export function PostingScore({ analysis, busy }: { analysis: SavedPosting["analysis"]; busy: boolean }) {
+  if (typeof analysis?.score === "number") return <ScoreRing score={analysis.score} />;
+  return (
+    <p className="grid size-16 place-items-center rounded-full border-2 border-dashed border-input text-center text-xs leading-tight text-muted-foreground">
+      {busy ? "분석 중" : analysis ? "점수 없음" : "분석 전"}
     </p>
   );
 }

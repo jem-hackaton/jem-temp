@@ -278,11 +278,40 @@ export type StudyToday = {
 export type CertSuggestion = {
   exam_id: string;
   name: string;
+  fit: "named" | "high" | "some"; // 공고에 적힘 > 핵심 업무와 맞음 > 일부 도움
   reason: string;
   note: string | null; // 응시 자격처럼 미리 확인할 것
   hours: number;
   posting_ids: string[];
   exam: ExamInfo | null;
+};
+
+export type KeywordDetail = {
+  summary: string;
+  questions: { question: string; answer: string }[];
+  mine: string | null; // 관련 경험이 있을 때만
+  site: { name: string; url: string } | null;
+};
+
+export type Keyword = {
+  id: string;
+  title: string;
+  reason: string;
+  posting_ids: string[];
+  detail: KeywordDetail | null; // 처음 누를 때 만든다
+};
+
+export type CodingTopic = {
+  title: string;
+  about: string;
+  reason: string;
+  problems: { title: string; url: string; level: number }[];
+};
+
+export type KeywordAdvice = {
+  developer: boolean; // 개발 공고가 없으면 직무 면접 개념만 추천한다
+  interview: Keyword[];
+  coding: CodingTopic[];
 };
 
 export type PlanView = {

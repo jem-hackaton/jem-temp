@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { EMPTY_SPEC } from "../src/lib/spec-fields";
-import type { DocumentsView, Insights, Interview, Me, NextPosting, PlanCard, PlanView, Posting, SavedPosting, Spec, StudyView, Writing } from "../src/lib/types";
+import type { DocumentsView, Insights, Interview, KeywordAdvice, Me, NextPosting, PlanCard, PlanView, Posting, SavedPosting, Spec, StudyView, Writing } from "../src/lib/types";
 import { signIn } from "./login";
 
 // 외부 공고 출처와 LLM에 의존하지 않도록 API 응답을 흉내 낸다. 실제 API는 backend/tests/test_jobs.py 에서 확인한다
@@ -97,6 +97,7 @@ export async function mockApi(page: Page) {
     interviews: [],
     questions: [],
   };
+  let keywords: KeywordAdvice | null = null;
   await signIn(page);
   await page.route(API, async (route) => {
     const req = route.request();
@@ -207,10 +208,43 @@ export async function mockApi(page: Page) {
       return json(plan);
     }
     if (path === "/api/plan/certs")
-      return json([{ exam_id: "sqld", name: "SQLD", reason: "데이터를 다루는 업무에 도움이 돼요.", note: null, hours: 20, posting_ids: ["p2"], exam: null }]);
+      return json([
+        { exam_id: "sqld", name: "SQLD", fit: "high", reason: "데이터를 다루는 업무에 도움이 돼요.", note: null, hours: 20, posting_ids: ["p2"], exam: null },
+        { exam_id: "aws-ccp", name: "AWS Cloud Practitioner", fit: "some", reason: "클라우드 기초를 보여 줄 수 있어요.", note: null, hours: 16, posting_ids: ["p2"], exam: null },
+      ]);
     if (path === "/api/plan/certs/sqld") {
       plan.cards.push(planCard("sqld", "SQLD 준비하기", { kind: "cert", exam_id: "sqld", recommended: true, posting_ids: req.postDataJSON().posting_ids }));
       return json(plan);
+    }
+    if (path === "/api/plan/keywords") {
+      if (req.method() === "POST")
+        keywords = {
+          developer: true,
+          interview: [
+            { id: "k1", title: "트랜잭션 격리 수준", reason: "주문 데이터를 다루는 업무와 이어져요.", posting_ids: ["p2"], detail: null },
+            { id: "k2", title: "HTTP 캐시", reason: "응답 속도를 높이는 업무와 이어져요.", posting_ids: ["p2"], detail: null },
+          ],
+          coding: [
+            {
+              title: "해시", about: "값을 키로 저장해 한 번에 찾아요.", reason: "기초 유형이에요.",
+              problems: [
+                { title: "폰켓몬", url: "https://school.programmers.co.kr/learn/courses/30/lessons/1845", level: 1 },
+                { title: "전화번호 목록", url: "https://school.programmers.co.kr/learn/courses/30/lessons/42577", level: 2 },
+              ],
+            },
+          ],
+        };
+      return json(keywords);
+    }
+    if (path === "/api/plan/keywords/k1") {
+      const k = keywords!.interview[0];
+      k.detail = {
+        summary: "동시에 실행되는 트랜잭션이 서로의 변경을 어디까지 볼 수 있는지 정하는 약속이에요.",
+        questions: [{ question: "격리 수준을 높이면 무엇이 느려지나요?", answer: "잠금이 늘어 동시에 처리하는 양이 줄어요." }],
+        mine: "주문 프로젝트에서 재고를 맞춘 경험을 말해 보세요.",
+        site: { name: "PostgreSQL 트랜잭션", url: "https://www.postgresql.org/docs/current/tutorial-transactions.html" },
+      };
+      return json(k);
     }
     if (path === "/api/plan/sync") {
       const ids = me.saved.map((s) => s.posting.id);

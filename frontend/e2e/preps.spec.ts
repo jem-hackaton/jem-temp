@@ -43,6 +43,19 @@ test("공고 목록에서 이미 해둔 준비와 담은 공고와 겹치는 준
   await expect(row("디자인 채용")).not.toContainText("준비");
   expect(calls).not.toContain("POST /api/plan/sync"); // 목록을 보는 것만으로 LLM을 부르지 않는다
 
+  // 상세 내용이 없는 공고는 모달에서 비슷한 공고를 보여 주고, 누르면 그 공고로 바뀐다
+  await page.getByRole("button", { name: "도커 채용", exact: true }).click();
+  const similar = page.getByRole("dialog", { name: "도커 채용" }).getByRole("region", { name: "비슷한 공고" });
+  await expect(similar.getByRole("listitem")).toHaveCount(1); // 겹치는 것이 없는 공고는 채우지 않는다
+  await expect(similar).toContainText("겹치는 준비: Docker");
+  await similar.getByRole("button", { name: "담은 채용", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "담은 채용" })).toBeVisible();
+  await page.keyboard.press("ArrowRight"); // 누른 버튼이 사라져도 키보드로 계속 넘길 수 있다
+  await expect(page.getByRole("dialog", { name: "도커 채용" })).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("dialog", { name: "분석 채용" }).getByRole("region", { name: "비슷한 공고" })).toHaveCount(0); // 상세 내용이 있다
+  await page.keyboard.press("Escape");
+
   for (const width of [320, 375, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);

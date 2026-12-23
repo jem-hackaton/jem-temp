@@ -24,7 +24,6 @@ export default function SpecPage() {
     <Page
       art="idcard"
       title="내 스펙"
-      lead="한 번만 등록해 두면 모든 공고와 비교할 때 써요."
       action={
         me?.spec &&
         !open && (

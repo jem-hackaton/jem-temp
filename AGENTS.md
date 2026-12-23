@@ -109,7 +109,8 @@
   - `/api/spec/portfolio`: `PUT` PDF 올리기(multipart `file`, 10MB), `GET` 내려받기, `DELETE` 삭제. PDF에서 뽑은 글자는 `spec.portfolio.text`에 저장해 LLM의 근거로 쓴다
   - `POST /api/saved` `{posting_id}`, `POST /api/saved/import` `{text, url?}`, `POST /api/saved/{id}/analyze` `{text?}`, `DELETE /api/saved/{id}`
   - `GET /api/plan`: 준비 일정(카드, 먼저 할 일, 오늘 할 공부, 주의). `POST /api/plan/sync`: 새 요건을 기존 카드와 합침(LLM). `PATCH /api/plan/cards/{id}` `{status}`: 카드 옮기기. `PATCH /api/plan` `{daily_hours}`: 하루 준비 시간(1~8). 공고별 예상 시간(`prices`)과 시간 잔액(`budget`)은 코드가 계산해 일정 응답에 담는다 (ADR 0020)
-  - `POST /api/plan/certs`: 담은 공고에 도움이 될 자격증 추천(LLM, 저장 안 함). `POST /api/plan/certs/{exam_id}` `{posting_ids}`: 고른 자격증을 일정에 넣기
+  - `POST /api/plan/certs`: 담은 공고에 도움이 될 자격증을 맞는 순서로 최대 6개 추천(LLM, 저장 안 함. `fit`은 `named`/`high`/`some`, ADR 0037). `POST /api/plan/certs/{exam_id}` `{posting_ids}`: 고른 자격증을 일정에 넣기
+  - `/api/plan/keywords` (ADR 0039): `GET` 마지막으로 추천받은 면접·코딩테스트 키워드(없으면 null), `POST` 담은 공고 전체로 새로 추천해 저장(LLM, 모집 중인 공고가 없으면 409). `POST /api/plan/keywords/{id}`: 설명과 예상 질문을 처음 열 때 만들어 저장. 코딩테스트 문제는 `fixtures/coding_problems.json`에서만 고른다
   - `POST /api/saved/{id}/questions` `{text, limit}`: 자소서 문항 직접 추가(`limit`은 최대 글자 수, 없으면 null). `PUT`, `DELETE .../questions/{question_id}`: 수정(답 유지), 삭제(답도 삭제). 모두 `GET .../documents`와 같은 응답
   - `GET /api/saved/{id}/documents`: 문항별 자소서. `POST` 같은 주소 `{question, action, text, note}` → 글 하나(`action`은 `draft`/`evaluate`/`improve`/`restore`)
   - `POST /api/saved/{id}/interview` `{action, answer, signals?}` (`start`/`answer`/`finish`) → 면접 진행 상태. 평가는 끝난 뒤에만 나온다. 끝난 면접은 `GET .../documents`의 `interviews`에 쌓이고 `interview`에는 진행 중인 것만 있다 (ADR 0031). `signals`는 답하는 동안 브라우저가 웹캠(MediaPipe)과 음성 인식으로 잰 태도 수치(`AnswerSignals`)이고, 영상과 소리는 보내지 않는다 (ADR 0015)
