@@ -6,8 +6,8 @@ import { useEffect, useState } from "react";
 import { EASE, SPRING } from "@/components/motion";
 
 const PREPARATIONS = [
-  { title: "SQL 연습", hours: 20, contact: 0.85 },
-  { title: "Docker 익히기", hours: 8, contact: 1.35 },
+  { title: "SQL 연습", hours: 20, contact: 1.3 },
+  { title: "Docker 익히기", hours: 8, contact: 1.8 },
 ];
 
 function StoryRun({ started }: { started: boolean }) {
@@ -19,7 +19,7 @@ function StoryRun({ started }: { started: boolean }) {
   useEffect(() => {
     if (!started || reduced) return;
     const count = animate(68, 40, {
-      delay: 0.85,
+      delay: 1.3,
       duration: 1.05,
       ease: EASE,
       onUpdate: (value) => setTotal(Math.round(value)),
