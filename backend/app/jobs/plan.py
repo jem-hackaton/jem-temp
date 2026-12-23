@@ -19,7 +19,7 @@ from app.config import FIXTURES_DIR
 from app.jobs import calibrate
 from app.jobs.analysis import UNTRUSTED
 from app.jobs.optimize import Job, optimize
-from app.jobs.sources import today
+from app.jobs.sources import today, valid_day
 from app.llm.client import generate_structured
 from app.schemas import (Budget, Card, CardKind, CardSource, CardView, ExamId, ExamInfo, Focus, Line, Plan, PlanView,
                          Price, PriceItem, SavedPosting, Station, Study, StudyToday, TransferOption)
@@ -218,7 +218,7 @@ def _md(day: str) -> str:
 
 
 def _due(card: Card, s: SavedPosting) -> str | None:
-    deadline = s.posting.deadline
+    deadline = valid_day(s.posting.deadline)
     if card.kind == "test":
         test = _stage_date(s, "코딩|코테|필기")
         return _shift(test, -1) if test else None
@@ -287,7 +287,7 @@ def _view(card: Card, saved: dict[str, SavedPosting], daily: int) -> CardView | 
     days = math.ceil(card.hours / daily)
     exam = None
     if card.exam_id:
-        deadlines = [d for i in ids if (d := saved[i].posting.deadline)]
+        deadlines = [d for i in ids if (d := valid_day(saved[i].posting.deadline))]
         exam = next_exam(card.exam_id, min(deadlines) if deadlines else None, days)
         if exam:  # 자격증은 지원 마감이 아니라 시험 전날까지 준비한다
             due = _shift(exam.exam_date, -1)
@@ -333,7 +333,7 @@ def _warnings(cards: list[CardView], saved: list[SavedPosting], daily: int) -> l
     out = []
     by_id = {s.posting.id: s for s in saved}
     submitted = {c.posting_ids[0] for c in cards if c.kind == "submit" and c.status == "done"}
-    active = sorted((s for s in saved if s.posting.deadline and s.posting.deadline >= today()
+    active = sorted((s for s in saved if valid_day(s.posting.deadline) and s.posting.deadline >= today()
                      and s.posting.id not in submitted), key=lambda s: s.posting.deadline)
     for n, first in enumerate(active):  # 3일 안에 몰린 마감
         group = [s for s in active[n:] if _days(first.posting.deadline, s.posting.deadline) <= 2]
@@ -380,7 +380,7 @@ def _prices(plan: Plan, active: list[SavedPosting]) -> list[Price]:
 def _budget(prices: list[Price], active: list[SavedPosting], daily: int) -> Budget:
     left = {i.card_id: i.hours for p in prices for i in p.items if not i.done}  # 함께 쓰는 카드는 한 번만
     needed = sum(left.values())
-    until = max((s.posting.deadline for s in active if s.posting.deadline), default=None)
+    until = max((s.posting.deadline for s in active if valid_day(s.posting.deadline)), default=None)
     available = (_days(today(), until) + 1) * daily if until else None
     return Budget(daily_hours=daily, until=until, available=available, needed=needed,
                   balance=available - needed if available is not None else None)
@@ -388,7 +388,7 @@ def _budget(prices: list[Price], active: list[SavedPosting], daily: int) -> Budg
 
 def _jobs(prices: list[Price], active: list[SavedPosting]) -> list[Job]:
     """가격표를 그대로 최적화 입력으로 쓴다. 면접 카드는 빠져 있고, 이미 지원서를 낸 공고는 더 고를 것이 없어 뺀다."""
-    deadlines = {s.posting.id: s.posting.deadline for s in active}
+    deadlines = {s.posting.id: valid_day(s.posting.deadline) for s in active}
     return [Job(id=p.posting_id, days=_days(today(), d) + 1 if (d := deadlines[p.posting_id]) else None,
                 cards={i.card_id: i.hours for i in p.items if not i.done})
             for p in prices if not any(i.done and i.card_id == f"submit:{p.posting_id}" for i in p.items)]
