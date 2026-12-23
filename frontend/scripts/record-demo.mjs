@@ -391,12 +391,10 @@ const docker = page.getByRole("listitem").filter({ has: page.getByRole("heading"
 await click(page.getByRole("tab", { name: "할 일" }));
 await caption("카드에서 바로 AI와 공부를 시작합니다");
 await click(docker.getByRole("link", { name: "AI와 공부하기" }));
-await click(button("오늘부터 시작"));
-await click(button("학습지 열기"));
-await region("핵심 요약").waitFor();
-await look(region("핵심 요약"));
-await caption("날짜별로 할 일을 나누고, 그날의 요약과 문제, 퀴즈를 만들어 줍니다", 5.5);
-await look(region("퀴즈"));
+await region("전체 공부법").waitFor();
+await look(region("전체 공부법"));
+await caption("이 준비에 맞는 공부법을 알려 주고, 날짜별로 할 일과 걸리는 시간을 나눠 줍니다", 5.5);
+await look(region("오늘 할 일"));
 await sleep(3.5);
 await click(page.getByRole("link", { name: "일정으로 돌아가기" }));
 await region("오늘 할 공부").waitFor();
