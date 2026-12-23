@@ -233,7 +233,8 @@ def tidy(plan: Plan, saved: list[SavedPosting]) -> Plan:
     card_ids = {c.id for c in cards}
     return Plan(cards=cards, studies={k: v for k, v in plan.studies.items() if k in card_ids}, transfers=plan.transfers,
                 daily_hours=plan.daily_hours, overrides=plan.overrides, records=plan.records, done_at=plan.done_at,
-                trials={k: v for k, v in plan.trials.items() if k in ids})
+                trials={k: v for k, v in plan.trials.items() if k in ids},
+                keywords=plan.keywords)
 
 
 # ---------- 날짜, 우선순위, 충돌 (코드) ----------

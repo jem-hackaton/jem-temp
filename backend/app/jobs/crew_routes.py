@@ -2,6 +2,7 @@
 
 import asyncio
 import secrets
+import time
 import uuid
 from collections import defaultdict
 
@@ -18,6 +19,8 @@ router = APIRouter(prefix="/api/crew")
 # 정원을 넘기거나 같은 사람의 변경이 사라지지 않게 순서대로 처리한다 (서버 한 대 전제)
 _door = asyncio.Lock()
 _locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
+# 짧은 코드를 하나씩 넣어 보며 남의 크루를 찾지 못하게, 틀린 횟수를 사람마다 센다
+_wrong: dict[str, list[float]] = defaultdict(list)
 
 
 async def _db(work, *args):
@@ -41,10 +44,22 @@ async def _view(user: str) -> CrewView:
     return crew.build(found, me, await asyncio.gather(*(load(m) for m in members)))
 
 
-async def _find(code: str) -> tuple[Crew, list[Membership]]:
-    found = await _db(get_store().find_crew, code)
+async def _new_code() -> str:
+    while True:
+        code = "".join(secrets.choice(crew.CODE_LETTERS) for _ in range(crew.CODE_LENGTH))
+        if await _db(get_store().find_crew, code) is None:
+            return code
+
+
+async def _find(user: str, code: str) -> tuple[Crew, list[Membership]]:
+    _wrong[user] = [t for t in _wrong[user] if time.monotonic() - t < crew.WRONG_CODE_SECONDS]
+    if len(_wrong[user]) >= crew.WRONG_CODES:
+        raise HTTPException(429, "초대 코드를 여러 번 틀렸어요. 10분 뒤에 다시 시도해 주세요.")
+    # 아직 6자리로 바꾸지 않은 예전 코드는 대소문자를 구분한다
+    found = await _db(get_store().find_crew, code.upper() if len(code) == crew.CODE_LENGTH else code)
     if found is None:
-        raise HTTPException(404, "초대 링크가 맞지 않거나 없어진 크루예요.")
+        _wrong[user].append(time.monotonic())
+        raise HTTPException(404, "초대 코드가 맞지 않거나 없어진 크루예요.")
     return found, await _db(get_store().list_members, found.id)
 
 
@@ -59,22 +74,33 @@ async def _check_free(user: str) -> None:
 
 @router.get("")
 async def get_crew(user: UserId) -> CrewView | None:
-    return await _view(user) if await _db(get_store().get_member, user) else None
+    store = get_store()
+    me = await _db(store.get_member, user)
+    if me is None:
+        return None
+    view = await _view(user)
+    if len(view.code) == crew.CODE_LENGTH:
+        return view
+    async with _door:  # 예전의 긴 코드는 6자리로 바꾼다. 전에 보낸 링크는 쓸 수 없게 된다 (ADR 0040)
+        old = await _db(store.get_crew, me.crew_id)
+        if old and len(old.code) != crew.CODE_LENGTH:
+            await _db(store.put_crew, old.model_copy(update={"code": await _new_code()}))
+    return await _view(user)
 
 
 @router.post("")
 async def create_crew(req: CrewCreate, user: UserId) -> CrewView:
     async with _door:
         await _check_free(user)
-        made = Crew(id=str(uuid.uuid4()), code=secrets.token_urlsafe(9), name=req.name)
+        made = Crew(id=str(uuid.uuid4()), code=await _new_code(), name=req.name)
         await _db(get_store().put_crew, made)
         await _enter(user, made.id, req.member_name)
     return await _view(user)
 
 
 @router.get("/invite/{code}")
-async def get_invite(code: str, _: UserId) -> CrewInvite:
-    found, members = await _find(code)
+async def get_invite(code: str, user: UserId) -> CrewInvite:
+    found, members = await _find(user, code)
     return CrewInvite(name=found.name, members=[m.name for m in members], full=len(members) >= crew.MAX_MEMBERS)
 
 
@@ -82,7 +108,7 @@ async def get_invite(code: str, _: UserId) -> CrewInvite:
 async def join_crew(req: CrewJoin, user: UserId) -> CrewView:
     async with _door:
         await _check_free(user)
-        found, members = await _find(req.code)
+        found, members = await _find(user, req.code)
         if len(members) >= crew.MAX_MEMBERS:
             raise HTTPException(409, f"크루가 꽉 찼어요. 한 크루에는 {crew.MAX_MEMBERS}명까지 들어갈 수 있어요.")
         if any(m.name == req.member_name for m in members):

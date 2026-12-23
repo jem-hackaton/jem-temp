@@ -110,6 +110,7 @@
   - `POST /api/saved` `{posting_id}`, `POST /api/saved/import` `{text, url?}`, `POST /api/saved/{id}/analyze` `{text?}`, `DELETE /api/saved/{id}`
   - `GET /api/plan`: 준비 일정(카드, 먼저 할 일, 오늘 할 공부, 주의). `POST /api/plan/sync`: 새 요건을 기존 카드와 합침(LLM). `PATCH /api/plan/cards/{id}` `{status}`: 카드 옮기기. `PATCH /api/plan` `{daily_hours}`: 하루 준비 시간(1~8). 공고별 예상 시간(`prices`)과 시간 잔액(`budget`)은 코드가 계산해 일정 응답에 담는다 (ADR 0020)
   - `POST /api/plan/certs`: 담은 공고에 도움이 될 자격증을 맞는 순서로 최대 6개 추천(LLM, 저장 안 함. `fit`은 `named`/`high`/`some`, ADR 0037). `POST /api/plan/certs/{exam_id}` `{posting_ids}`: 고른 자격증을 일정에 넣기
+  - `/api/plan/keywords` (ADR 0039): `GET` 마지막으로 추천받은 면접·코딩테스트 키워드(없으면 null), `POST` 담은 공고 전체로 새로 추천해 저장(LLM, 모집 중인 공고가 없으면 409). `POST /api/plan/keywords/{id}`: 설명과 예상 질문을 처음 열 때 만들어 저장. 코딩테스트 문제는 `fixtures/coding_problems.json`에서만 고른다
   - `POST /api/saved/{id}/questions` `{text, limit}`: 자소서 문항 직접 추가(`limit`은 최대 글자 수, 없으면 null). `PUT`, `DELETE .../questions/{question_id}`: 수정(답 유지), 삭제(답도 삭제). 모두 `GET .../documents`와 같은 응답
   - `GET /api/saved/{id}/documents`: 문항별 자소서. `POST` 같은 주소 `{question, action, text, note}` → 글 하나(`action`은 `draft`/`evaluate`/`improve`/`restore`)
   - `POST /api/saved/{id}/interview` `{action, answer, signals?}` (`start`/`answer`/`finish`) → 면접 진행 상태. 평가는 끝난 뒤에만 나온다. 끝난 면접은 `GET .../documents`의 `interviews`에 쌓이고 `interview`에는 진행 중인 것만 있다 (ADR 0031). `signals`는 답하는 동안 브라우저가 웹캠(MediaPipe)과 음성 인식으로 잰 태도 수치(`AnswerSignals`)이고, 영상과 소리는 보내지 않는다 (ADR 0015)
@@ -173,7 +174,7 @@
 - (Claude 사용 당시) **API 키가 없을 때 `AuthenticationError`가 아니라 `TypeError: Could not resolve authentication method`** → SDK가 요청을 만들 때 자격 증명을 못 찾음 → `loop.py`가 마지막 `except Exception`에서 에러 이벤트로 바꿔 보낸다. 로컬은 `backend/.env`의 `ANTHROPIC_API_KEY`를 확인.
 - (Claude 사용 당시) **`claude-opus-5-5`에서 400 에러** → `thinking: {type: "disabled"}`, `budget_tokens`, `tool_choice` `any`/`tool`은 이 모델에서 거부됨 → 생각 깊이는 `output_config.effort`로만 조절하고, 도구 호출은 프롬프트로 유도한다. effort 기본값은 `medium`.
 - **`DEMO_MODE=replay`에서 `녹화본 없음`** → 녹화 키가 입력 문구(승인/거절 순서 포함)의 해시라서 한 글자만 달라도 못 찾음 → 시연은 예시 질문 버튼으로 하고, 문구를 바꿨으면 `record`로 다시 녹화한다.
-- **모의 심사에서 같은 준비의 순위가 요청마다 다름** → LLM 점수는 한 요청에 함께 넣은 지원서들에 따라 달라짐 → 견줄 조건은 한 번에 심사하고, 다른 요청의 점수와 비교하지 않는다. "거의 같은 지원서"라고 알려 주면 대조군 차이가 늘 0이 되니 쓰지 않는다 (ADR 0039).
+- **모의 심사에서 같은 준비의 순위가 요청마다 다름** → LLM 점수는 한 요청에 함께 넣은 지원서들에 따라 달라짐 → 견줄 조건은 한 번에 심사하고, 다른 요청의 점수와 비교하지 않는다. "거의 같은 지원서"라고 알려 주면 대조군 차이가 늘 0이 되니 쓰지 않는다 (ADR 0041).
 - **환승 데모가 `replay`에서 `AI 분석에 실패했어요`** → 녹화 키에 완료한 카드 목록까지 들어감 → 예시 스펙, `예시 A사`, `예시 B사` 버튼을 그대로 쓰고, A사에서 `자소서 공통 문항 쓰기`, `면접 공통 답변 준비하기`, Docker 카드 3개를 끝낸 뒤 B사를 등록한다. 문구나 프롬프트를 바꾸면 `scripts/record_transfer_demo.py`(과금됨) → `scripts/make_e2e_cache.py` 순서로 다시 녹화한다.
 - **E2E가 `녹화본 없음`으로 실패** → `e2e/agent.spec.ts`의 시나리오 문구와 `fixtures/e2e_cache` 녹화본이 안 맞음 → `backend/scripts/make_e2e_cache.py`를 같은 문구로 고치고 다시 실행.
 - **`DEMO_MODE=replay`에서 두 번째 질문만 `녹화본 없음`** → 녹화 키는 대화 전체 순서(첫 질문 → 승인 → 후속 질문)의 해시라서, 녹화 때와 다른 순서로 묻거나 `session_id` 없이 보내면 못 찾음 → 리허설과 똑같은 순서로 시연한다.

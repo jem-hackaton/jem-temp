@@ -63,6 +63,7 @@ export function useCrew() {
     crew,
     error,
     busy,
+    clearError: () => setError(null),
     create: (name: string, member_name: string) => change("POST", "", { name, member_name }),
     join: (code: string, member_name: string) => change("POST", "/join", { code, member_name }),
     leave: () => change("DELETE", "/me"),

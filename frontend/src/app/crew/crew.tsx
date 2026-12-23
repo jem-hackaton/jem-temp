@@ -1,17 +1,18 @@
 "use client";
 
-import { Heart, Link2 } from "lucide-react";
+import { Heart } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
-import { Page } from "@/components/page";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { useApp } from "@/hooks/use-app";
 import { useCrew } from "@/hooks/use-crew";
 import { request } from "@/lib/api";
 import { deadlineLabel } from "@/lib/postings";
-import type { CardKind, CrewInvite, CrewMember, CrewMemberDetail, CrewNews, CrewShare, CrewView } from "@/lib/types";
+import type { CardKind, CrewMember, CrewMemberDetail, CrewNews, CrewShare, CrewView } from "@/lib/types";
 import { Train } from "./train";
+import { Created, Entry, EntryFrame } from "./entry";
+import { InviteActions } from "./ticket";
+import styles from "./crew.module.css";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "알 수 없는 오류가 났어요.");
 
@@ -24,112 +25,6 @@ const KINDS: Record<CardKind, string> = {
   interview: "면접 준비",
   submit: "지원서 제출",
 };
-
-function NameField({ label, value, max, onChange }: { label: string; value: string; max: number; onChange: (v: string) => void }) {
-  return (
-    <label className="flex flex-col gap-2">
-      <span className="text-sm font-semibold">{label}</span>
-      <Input required maxLength={max} value={value} onChange={(e) => onChange(e.target.value)} />
-    </label>
-  );
-}
-
-const FIRST_SHARE = "처음에는 이름과 진행률만 보여요. 공고, 스펙, 자소서는 직접 켜야 보여요.";
-
-function CreateForm({ busy, onCreate }: { busy: boolean; onCreate: (name: string, member: string) => void }) {
-  const [name, setName] = useState("");
-  const [member, setMember] = useState("");
-  return (
-    <form
-      className="panel max-w-xl space-y-5 p-5 sm:p-8"
-      onSubmit={(e) => {
-        e.preventDefault();
-        onCreate(name, member);
-      }}
-    >
-      <h2 className="section-title">크루 만들기</h2>
-      <NameField label="크루 이름" value={name} max={20} onChange={setName} />
-      <NameField label="크루에서 쓸 내 이름" value={member} max={10} onChange={setMember} />
-      <p className="text-sm break-keep text-muted-foreground">{FIRST_SHARE}</p>
-      <Button type="submit" size="lg" disabled={busy || !name.trim() || !member.trim()}>
-        크루 만들기
-      </Button>
-    </form>
-  );
-}
-
-function JoinForm({ code, busy, onJoin, onSkip }: { code: string; busy: boolean; onJoin: (member: string) => void; onSkip: () => void }) {
-  const [invite, setInvite] = useState<CrewInvite | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [member, setMember] = useState("");
-  useEffect(() => {
-    let stale = false;
-    request<CrewInvite>("GET", `/api/crew/invite/${encodeURIComponent(code)}`).then(
-      (i) => !stale && setInvite(i),
-      (e) => !stale && setError(message(e)),
-    );
-    return () => {
-      stale = true;
-    };
-  }, [code]);
-
-  if (!invite && !error) return <p className="py-12 text-center text-muted-foreground">초대를 확인하는 중이에요.</p>;
-  if (!invite || invite.full)
-    return (
-      <div className="panel max-w-xl p-5 sm:p-8">
-        <p role="alert" className="break-keep">{error ?? `${invite?.name} 크루가 꽉 찼어요.`}</p>
-        <Button className="mt-5" onClick={onSkip}>
-          새 크루 만들기
-        </Button>
-      </div>
-    );
-  return (
-    <form
-      className="panel max-w-xl space-y-5 p-5 sm:p-8"
-      onSubmit={(e) => {
-        e.preventDefault();
-        onJoin(member);
-      }}
-    >
-      <div>
-        <h2 className="section-title">{invite.name} 크루에 초대받았어요</h2>
-        <p className="mt-2 break-keep">함께하는 사람: {invite.members.join(", ")}</p>
-      </div>
-      <NameField label="크루에서 쓸 내 이름" value={member} max={10} onChange={setMember} />
-      <p className="text-sm break-keep text-muted-foreground">{FIRST_SHARE}</p>
-      <div className="flex gap-2">
-        <Button type="submit" size="lg" disabled={busy || !member.trim()}>
-          열차 타기
-        </Button>
-        <Button type="button" variant="ghost" size="lg" onClick={onSkip}>
-          나중에
-        </Button>
-      </div>
-    </form>
-  );
-}
-
-function InviteButton({ code }: { code: string }) {
-  const [link, setLink] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  async function copy() {
-    const url = `${window.location.origin}/crew?invite=${encodeURIComponent(code)}`;
-    setLink(url);
-    setCopied(await navigator.clipboard.writeText(url).then(() => true, () => false));
-  }
-  return (
-    <div className="max-w-full">
-      <Button size="lg" onClick={copy}>
-        <Link2 /> 초대 링크 복사
-      </Button>
-      {link && (
-        <p role="status" className="mt-2 text-sm break-all">
-          {copied ? "복사했어요. 친구에게 보내 주세요." : `이 주소를 복사해 주세요: ${link}`}
-        </p>
-      )}
-    </div>
-  );
-}
 
 function NewsRow({ news, busy, onCheer }: { news: CrewNews; busy: boolean; onCheer: (on: boolean) => void }) {
   return (
@@ -240,7 +135,7 @@ function MemberRow({ member, version }: { member: CrewMember; version: string })
         className="w-full rounded-sm text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         onClick={() => setOpen(!open)}
       >
-        <span className="flex items-baseline justify-between gap-3">
+        <span className="flex flex-wrap items-baseline justify-between gap-3">
           <span className="text-lg font-semibold">
             {member.name}
             {member.me && " "}
@@ -333,35 +228,66 @@ function LeaveButton({ busy, onLeave }: { busy: boolean; onLeave: () => void }) 
   );
 }
 
-function Joined({ crew, state }: { crew: CrewView; state: ReturnType<typeof useCrew> }) {
+function Joined({ crew, state, otherInvite }: { crew: CrewView; state: ReturnType<typeof useCrew>; otherInvite: boolean }) {
+  const [tab, setTab] = useState(0);
+  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+    heading.current?.focus({ preventScroll: true });
+  }, []);
+  const names = ["크루", "크루원", "설정"];
+  const invite = useRef<HTMLDivElement>(null);
   return (
-    <div className="space-y-4">
-      <Train crew={crew} />
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <section className="panel p-5 sm:p-8">
-          <h2 className="section-title">함께하는 사람</h2>
-          <ul className="mt-2 divide-y">
-            {crew.members.map((x) => (
-              <MemberRow key={x.id} member={x} version={x.me ? JSON.stringify(crew.share) : ""} />
-            ))}
-          </ul>
-        </section>
+    <main className={`wrap ${styles.joined}`}>
+      <header className="rise mb-6">
+        <h1 ref={heading} tabIndex={-1} className="page-title">{crew.name}</h1>
+        <p className="mt-3 break-keep text-muted-foreground">누구든 준비를 끝내면 그 시간만큼 열차가 나아가요.</p>
+      </header>
+      {otherInvite && <p role="status" className="panel mb-4 px-5 py-3 break-keep">다른 크루의 초대 링크예요. 옮기려면 지금 크루에서 먼저 나가 주세요.</p>}
+      {state.error && <p role="alert" className="panel mb-4 px-5 py-3 text-urgent">{state.error}</p>}
+      {crew.members.length < 5 && (
+        <div ref={invite} tabIndex={-1} className={`panel ${styles.inviteBar}`}>
+          <div><p className="text-sm text-muted-foreground">함께할 친구를 초대해요</p><p className="mt-1 font-mono text-3xl font-bold tracking-widest text-brand">{crew.code}</p></div>
+          <InviteActions name={crew.name} code={crew.code} member={crew.members.find((m) => m.me)?.name ?? ""} />
+        </div>
+      )}
+      <div role="tablist" aria-label="크루 화면" className={`glass ${styles.tabs}`}>
+        {names.map((name, i) => (
+          <button key={name} ref={(element) => { tabs.current[i] = element; }} type="button" role="tab" id={`crew-tab-${i}`} aria-controls={`crew-panel-${i}`} aria-selected={tab === i} tabIndex={tab === i ? 0 : -1}
+            onClick={() => setTab(i)} onKeyDown={(e) => {
+              const next = e.key === "ArrowRight" ? (i + 1) % 3 : e.key === "ArrowLeft" ? (i + 2) % 3 : e.key === "Home" ? 0 : e.key === "End" ? 2 : null;
+              if (next === null) return;
+              e.preventDefault();
+              setTab(next);
+              tabs.current[next]?.focus();
+            }}>{name}</button>
+        ))}
+      </div>
+      <div role="tabpanel" id="crew-panel-0" aria-labelledby="crew-tab-0" hidden={tab !== 0} tabIndex={0} className="space-y-4">
+        <Train crew={crew} />
         <section className="panel p-5 sm:p-8">
           <h2 className="section-title">최근 소식</h2>
-          {crew.news.length ? (
-            <ul className="mt-2 divide-y">
-              {crew.news.map((n) => (
-                <NewsRow key={n.id} news={n} busy={state.busy} onCheer={(on) => state.cheer(n.id, on)} />
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-3 break-keep text-muted-foreground">일정에서 준비를 끝내면 여기에 소식이 올라와요.</p>
-          )}
+          {crew.news.length ? <ul className="mt-2 divide-y">{crew.news.map((n) => <NewsRow key={n.id} news={n} busy={state.busy} onCheer={(on) => state.cheer(n.id, on)} />)}</ul>
+            : <p className="mt-3 break-keep text-muted-foreground">일정에서 준비를 끝내면 여기에 소식이 올라와요.</p>}
         </section>
       </div>
-      <ShareSettings share={crew.share} busy={state.busy} onChange={state.setShare} />
-      <LeaveButton busy={state.busy} onLeave={state.leave} />
-    </div>
+      <div role="tabpanel" id="crew-panel-1" aria-labelledby="crew-tab-1" hidden={tab !== 1} tabIndex={0}>
+        <section className="panel p-5 sm:p-8">
+          <div className="flex items-center justify-between gap-3"><h2 className="section-title">함께하는 사람</h2><span className="text-sm text-muted-foreground">{crew.members.length} / 5명</span></div>
+          <ul className="mt-2 divide-y">{crew.members.map((x) => <MemberRow key={x.id} member={x} version={x.me ? JSON.stringify(crew.share) : ""} />)}</ul>
+          {crew.members.length < 5 && <div className="mt-4 grid gap-3 sm:grid-cols-2">{Array.from({ length: 5 - crew.members.length }, (_, i) => (
+            <button key={i} type="button" aria-label={`빈자리 ${crew.members.length + i + 1}에 친구 초대하기`} className="button-press flex min-h-20 items-center justify-between gap-3 rounded-2xl border border-dashed border-input bg-tint px-5 py-4 text-left font-medium hover:border-ring focus-visible:ring-3 focus-visible:ring-ring" onClick={() => { invite.current?.scrollIntoView({ block: "center" }); invite.current?.focus({ preventScroll: true }); }}>
+              <span>함께할 친구의 자리</span><span className="text-sm text-brand">초대하기 →</span>
+            </button>
+          ))}</div>}
+        </section>
+      </div>
+      <div role="tabpanel" id="crew-panel-2" aria-labelledby="crew-tab-2" hidden={tab !== 2} tabIndex={0} className="space-y-4">
+        <ShareSettings share={crew.share} busy={state.busy} onChange={state.setShare} />
+        <LeaveButton busy={state.busy} onLeave={state.leave} />
+      </div>
+    </main>
   );
 }
 
@@ -370,30 +296,12 @@ export function CrewRoom() {
   const router = useRouter();
   const state = useCrew();
   const { crew, error, busy } = state;
-  const clear = () => router.replace("/crew");
-  return (
-    <Page
-      art="rings"
-      title={crew ? crew.name : "크루"}
-      lead={crew ? "누구든 준비를 끝내면 그 시간만큼 열차가 나아가요." : "혼자 하던 취업 준비를 최대 5명이 한 열차에서 함께해요."}
-      action={crew && <InviteButton code={crew.code} />}
-    >
-      {error && (
-        <p role="alert" className="mb-4 rounded-2xl border border-urgent bg-card px-5 py-3 break-keep">
-          {error}
-        </p>
-      )}
-      {crew === undefined && !error && <p className="py-12 text-center text-muted-foreground">불러오는 중이에요.</p>}
-      {crew && code && code !== crew.code && (
-        <p className="panel mb-4 px-5 py-3 break-keep">다른 크루의 초대 링크예요. 옮기려면 지금 크루에서 먼저 나가 주세요.</p>
-      )}
-      {crew && <Joined crew={crew} state={state} />}
-      {crew === null &&
-        (code ? (
-          <JoinForm key={code} code={code} busy={busy} onSkip={clear} onJoin={async (member) => (await state.join(code, member)) && clear()} />
-        ) : (
-          <CreateForm busy={busy} onCreate={state.create} />
-        ))}
-    </Page>
-  );
+  const [created, setCreated] = useState(false);
+  const clear = () => { state.clearError(); if (code !== null) router.replace("/crew", { scroll: false }); };
+  if (crew === undefined) return <EntryFrame title="크루">{error ? <p role="alert" className="panel p-6 text-center">{error}</p> : <p role="status" className="text-center text-muted-foreground">불러오는 중이에요.</p>}</EntryFrame>;
+  if (crew && created) return <Created crew={crew} onEnter={() => { setCreated(false); clear(); }} />;
+  if (crew) return <Joined crew={crew} state={state} otherInvite={!!code && code !== crew.code} />;
+  return <Entry inviteCode={code} busy={busy} error={error} onClear={clear}
+    onCreate={async (name, member) => { setCreated(true); if (!(await state.create(name, member))) setCreated(false); }}
+    onJoin={async (invite, member) => { if (await state.join(invite, member)) clear(); }} />;
 }

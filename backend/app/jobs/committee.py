@@ -420,7 +420,7 @@ def grade_of(changes: list[float], noise: float, ranks: list[int], before: int) 
 async def _experiment(saved: SavedPosting, questions: list[str], ranking: list[Ranked], tries: list[list[Scenario]]) -> list[tuple[Measured, str]]:
     """조건을 바꾼 지원서들을 원래 지원서, 쌍둥이, 가짜 준비와 섞어 RUNS번 심사한다. 원래 지원서와의 차이만 내 점수에 더한다.
 
-    지원서들이 거의 같다고 심사위원에게 알려 주지 않는다. 알려 주면 쌍둥이에 늘 같은 점수를 줘서 우연의 크기를 잴 수 없다 (ADR 0039).
+    지원서들이 거의 같다고 심사위원에게 알려 주지 않는다. 알려 주면 쌍둥이에 늘 같은 점수를 줘서 우연의 크기를 잴 수 없다 (ADR 0041).
     함께 심사하는 지원서가 달라지면 잣대도 달라진다. 서로 견줄 조건은 반드시 한 번에 넘긴다.
     """
     mine = next(r for r in ranking if r.me)

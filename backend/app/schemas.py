@@ -482,12 +482,53 @@ class Calibration(BaseModel):
 
 
 class Trial(BaseModel):
-    """취업 시뮬레이션에서 순위를 우연보다 뚜렷하게 올린 준비 조합 (ADR 0039)."""
+    """취업 시뮬레이션에서 순위를 우연보다 뚜렷하게 올린 준비 조합 (ADR 0041)."""
     card_ids: list[str]
     rank_before: int
     rank: int  # 3번 심사한 서류 순위의 중앙값
     worst: int
     score_change: float
+
+
+class KeywordQuestion(BaseModel):
+    question: str
+    answer: str  # 답변 요점
+
+
+class KeywordDetail(BaseModel):
+    """키워드를 처음 누를 때 만든다."""
+    summary: str
+    questions: list[KeywordQuestion]
+    mine: str | None  # 내 경험과 연결한 말. 관련 경험이 없으면 None
+    site: Site | None
+
+
+class Keyword(BaseModel):
+    id: str
+    title: str
+    reason: str
+    posting_ids: list[str]  # 도움이 되는 공고
+    detail: KeywordDetail | None = None
+
+
+class CodingProblem(BaseModel):
+    title: str
+    url: str
+    level: int  # 프로그래머스 난이도
+
+
+class CodingTopic(BaseModel):
+    title: str
+    about: str
+    reason: str
+    problems: list[CodingProblem]
+
+
+class KeywordAdvice(BaseModel):
+    """면접과 코딩테스트에서 공부할 키워드 추천 (ADR 0039)."""
+    developer: bool  # 개발 공고가 없으면 직무 면접 개념을 추천하고 코딩테스트는 비운다
+    interview: list[Keyword]
+    coding: list[CodingTopic]
 
 
 class Plan(BaseModel):
@@ -500,6 +541,7 @@ class Plan(BaseModel):
     records: dict[str, TimeRecord] = {}  # 카드 id -> 실제 걸린 시간
     done_at: dict[str, str] = {}  # 카드 id -> 끝낸 시각. 크루 소식의 순서에 쓴다
     trials: dict[str, list[Trial]] = {}  # 공고 id -> 시뮬레이션에서 효과를 본 조합. 먼저 할 일을 고를 때 쓴다
+    keywords: KeywordAdvice | None = None  # 마지막으로 추천받은 키워드
 
     @field_validator("cards", mode="before")
     @classmethod

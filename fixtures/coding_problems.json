@@ -1,0 +1,106 @@
+{
+ "checked_on": "2026-12-24",
+ "topics": [
+  {
+   "id": "hash",
+   "title": "해시",
+   "about": "값을 키로 저장해 한 번에 찾아요. 개수 세기, 중복 확인, 짝 찾기에 써요.",
+   "problems": [
+    {"title": "폰켓몬", "url": "https://school.programmers.co.kr/learn/courses/30/lessons/1845", "level": 1},
+    {"title": "완주하지 못한 선수", "url": "https://school.programmers.co.kr/learn/courses/30/lessons/42576", "level": 1},
+    {"title": "전화번호 목록", "url": "https://school.programmers.co.kr/learn/courses/30/lessons/42577", "level": 2},
+    {"title": "의상", "url": "https://school.programmers.co.kr/learn/courses/30/lessons/42578", "level": 2}
+   ]
+  },
+  {
+   "id": "stack-queue",
+   "title": "스택/큐",
+   "about": "마지막이나 처음에 넣은 것부터 꺼내요. 괄호 짝 맞추기, 순서대로 처리하기에 써요.",
+   "problems": [
+    {"title": "같은 숫자는 싫어", "url": "https://school.programmers.co.kr/learn/courses/30/lessons/12906", "level": 1},
+    {"title": "기능개발", "url": "https://school.programmers.co.kr/learn/courses/30/lessons/42586", "level": 2},
+    {"title": "올바른 괄호", "url": "https://school.programmers.co.kr/learn/courses/30/lessons/12909", "level": 2},
+    {"title": "프로세스", "url": "https://school.programmers.co.kr/learn/courses/30/lessons/42587", "level": 2}
+   ]
+  },
+  {
+   "id": "sort",
+   "title": "정렬",
+   "about": "기준을 정해 순서대로 놓아요. 정렬한 뒤에 답이 쉽게 보이는 문제에 써요.",
+   "problems": [
+    {"title": "K번째수", "url": "https://school.programmers.co.kr/learn/courses/30/lessons/42748", "level": 1},
+    {"title": "가장 큰 수", "url": "https://school.programmers.co.kr/learn/courses/30/lessons/42746", "level": 2},
+    {"title": "H-Index", "url": "https://school.programmers.co.kr/learn/courses/30/lessons/42747", "level": 2}
+   ]
+  },
+  {
+   "id": "brute-force",
+   "title": "완전탐색",
+   "about": "가능한 경우를 모두 확인해요. 입력 크기가 작을 때 가장 먼저 떠올려요.",
+   "problems": [
+    {"title": "최소직사각형", "url": "https://school.programmers.co.kr/learn/courses/30/lessons/86491", "level": 1},
+    {"title": "모의고사", "url": "https://school.programmers.co.kr/learn/courses/30/lessons/42840", "level": 1},
+    {"title": "소수 찾기", "url": "https://school.programmers.co.kr/learn/courses/30/lessons/42839", "level": 2},
+    {"title": "카펫", "url": "https://school.programmers.co.kr/learn/courses/30/lessons/42842", "level": 2},
+    {"title": "피로도", "url": "https://school.programmers.co.kr/learn/courses/30/lessons/87946", "level": 2}
+   ]
+  },
+  {
+   "id": "greedy",
+   "title": "그리디",
+   "about": "매 순간 가장 좋은 것을 골라요. 그 선택이 끝까지 맞는지 설명할 수 있어야 해요.",
+   "problems": [
+    {"title": "체육복", "url": "https://school.programmers.co.kr/learn/courses/30/lessons/42862", "level": 1},
+    {"title": "조이스틱", "url": "https://school.programmers.co.kr/learn/courses/30/lessons/42860", "level": 2},
+    {"title": "큰 수 만들기", "url": "https://school.programmers.co.kr/learn/courses/30/lessons/42883", "level": 2},
+    {"title": "구명보트", "url": "https://school.programmers.co.kr/learn/courses/30/lessons/42885", "level": 2}
+   ]
+  },
+  {
+   "id": "dp",
+   "title": "동적 계획법(DP)",
+   "about": "작은 문제의 답을 저장해 큰 문제에 다시 써요. 같은 계산이 반복될 때 써요.",
+   "problems": [
+    {"title": "피보나치 수", "url": "https://school.programmers.co.kr/learn/courses/30/lessons/12945", "level": 2},
+    {"title": "멀리 뛰기", "url": "https://school.programmers.co.kr/learn/courses/30/lessons/12914", "level": 2}
+   ]
+  },
+  {
+   "id": "graph-search",
+   "title": "DFS/BFS",
+   "about": "연결된 곳을 깊게 또는 가까운 곳부터 방문해요. 경우 만들기와 최단 거리에 써요.",
+   "problems": [
+    {"title": "타겟 넘버", "url": "https://school.programmers.co.kr/learn/courses/30/lessons/43165", "level": 2},
+    {"title": "게임 맵 최단거리", "url": "https://school.programmers.co.kr/learn/courses/30/lessons/1844", "level": 2}
+   ]
+  },
+  {
+   "id": "two-pointers",
+   "title": "투 포인터",
+   "about": "두 위치를 옮기며 구간을 살펴요. 이어진 구간의 합이나 길이를 구할 때 써요.",
+   "problems": [
+    {"title": "두 큐 합 같게 만들기", "url": "https://school.programmers.co.kr/learn/courses/30/lessons/118667", "level": 2},
+    {"title": "연속된 부분 수열의 합", "url": "https://school.programmers.co.kr/learn/courses/30/lessons/178870", "level": 2}
+   ]
+  },
+  {
+   "id": "string",
+   "title": "문자열 처리",
+   "about": "문자열을 자르고 규칙대로 바꿔요. 조건을 빠뜨리지 않고 구현하는 연습이에요.",
+   "problems": [
+    {"title": "[1차] 다트 게임", "url": "https://school.programmers.co.kr/learn/courses/30/lessons/17682", "level": 1},
+    {"title": "문자열 압축", "url": "https://school.programmers.co.kr/learn/courses/30/lessons/60057", "level": 2}
+   ]
+  },
+  {
+   "id": "sql",
+   "title": "SQL",
+   "about": "조건에 맞는 데이터를 뽑고 묶어 세요. 백엔드와 데이터 직무 테스트에 자주 나와요.",
+   "problems": [
+    {"title": "모든 레코드 조회하기", "url": "https://school.programmers.co.kr/learn/courses/30/lessons/59034", "level": 1},
+    {"title": "고양이와 개는 몇 마리 있을까", "url": "https://school.programmers.co.kr/learn/courses/30/lessons/59040", "level": 2},
+    {"title": "동명 동물 수 찾기", "url": "https://school.programmers.co.kr/learn/courses/30/lessons/59041", "level": 2}
+   ]
+  }
+ ]
+}
