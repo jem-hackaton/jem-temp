@@ -133,3 +133,30 @@ def test_no_signals_means_no_manner(client, llm):
 def test_rejects_impossible_signals(client, llm):
     post(client, "start")
     assert post(client, "answer", answer="답", signals={**CAM, "gaze": 2}).status_code == 422
+
+
+def test_voice_reads_only_current_question(client, llm, monkeypatch):
+    read = []
+
+    async def speech(text, voice, style):
+        read.append(text)
+        return b"mp3"
+    monkeypatch.setattr(interview, "generate_speech", speech)
+    url = "/api/saved/a/interview/voice"
+    assert client.post(url, headers=A).status_code == 409  # 시작 전
+    post(client, "start")
+    r = client.post(url, headers=A)
+    assert (r.status_code, r.content, r.headers["content-type"]) == (200, b"mp3", "audio/mpeg")
+    post(client, "answer", answer="답")
+    client.post(url, headers=A)
+    assert read == ["질문0", "질문1"]
+    post(client, "finish")
+    assert client.post(url, headers=A).status_code == 409  # 끝난 뒤
+
+
+def test_voice_failure_is_502(client, llm, monkeypatch):
+    async def speech(*_):
+        raise RuntimeError
+    monkeypatch.setattr(interview, "generate_speech", speech)
+    post(client, "start")
+    assert client.post("/api/saved/a/interview/voice", headers=A).status_code == 502

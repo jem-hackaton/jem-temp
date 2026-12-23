@@ -72,7 +72,19 @@ async function authHeader(): Promise<Record<string, string>> {
 }
 
 /** 사용자별 JSON API. 실패하면 서버가 보낸 안내 문구로 에러를 던진다 */
-export async function request<T>(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<T> {
+export async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+  const res = await send(method, path, body);
+  return (res.status === 204 ? undefined : await res.json()) as T;
+}
+
+/** 소리처럼 JSON이 아닌 응답을 받는다 */
+export async function requestBlob(method: Method, path: string): Promise<Blob> {
+  return (await send(method, path)).blob();
+}
+
+type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
+async function send(method: Method, path: string, body?: unknown): Promise<Response> {
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
@@ -87,5 +99,5 @@ export async function request<T>(method: "GET" | "POST" | "PUT" | "PATCH" | "DEL
     const detail: unknown = (await res.json().catch(() => null))?.detail;
     throw new Error(typeof detail === "string" ? detail : `요청을 처리하지 못했어요 (${res.status}).`);
   }
-  return (res.status === 204 ? undefined : await res.json()) as T;
+  return res;
 }

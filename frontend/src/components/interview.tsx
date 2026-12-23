@@ -4,7 +4,7 @@ import { Mic, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ScoreMark } from "@/components/score-mark";
 import { Button } from "@/components/ui/button";
-import { request } from "@/lib/api";
+import { request, requestBlob } from "@/lib/api";
 import { MannerTracker } from "@/lib/manner";
 import { useSpeech } from "@/lib/speech";
 import type { AnswerSignals, Interview, InterviewRequest, InterviewTurn } from "@/lib/types";
@@ -238,11 +238,14 @@ export function InterviewRoom({
     }
   };
 
+  const path = `/api/saved/${encodeURIComponent(postingId)}/interview`;
+  const ask = (question: string) => void voice.speak(question, () => requestBlob("POST", `${path}/voice`));
+
   const run = async (action: InterviewRequest["action"], body?: Partial<InterviewRequest>) => {
     setBusy(action);
     setError(null);
     try {
-      const next = await request<Interview>("POST", `/api/saved/${encodeURIComponent(postingId)}/interview`, {
+      const next = await request<Interview>("POST", path, {
         action,
         answer: "",
         ...body,
@@ -255,7 +258,7 @@ export function InterviewRoom({
       }
       onChange(next);
       const asked = next.turns.at(-1);
-      if (!next.report && asked?.answer === null) voice.speak(asked.question);
+      if (!next.report && asked?.answer === null) ask(asked.question);
     } catch (e) {
       setError(e instanceof Error ? e.message : "알 수 없는 오류가 났어요.");
     } finally {
@@ -268,7 +271,7 @@ export function InterviewRoom({
   };
 
   const resume = async (next: Mode) => {
-    if ((await prepare(next)) && waitingForMe && last) voice.speak(last.question);
+    if ((await prepare(next)) && waitingForMe && last) ask(last.question);
   };
 
   const startAnswer = () => {
@@ -315,7 +318,8 @@ export function InterviewRoom({
     <>
       <p role="status" className="text-sm text-muted-foreground empty:sr-only">
         {busy === "prepare" && (mode === "voice" ? "마이크를 켜고 있어요." : "카메라와 마이크를 켜고 있어요. 처음에는 몇 초 걸려요.")}
-        {!busy && voice.speaking && "면접관이 질문을 읽고 있어요."}
+        {!busy && voice.state === "loading" && "면접관이 말을 꺼내려고 해요."}
+        {!busy && voice.state === "speaking" && "면접관이 질문하고 있어요."}
         {busy === "start" && "공고와 내 스펙, 자소서를 읽고 질문을 준비하고 있어요."}
         {busy === "hearing" && "마지막 말까지 받아 적고 있어요."}
         {busy === "answer" && (interview?.remaining ? "답변을 듣고 있어요." : "답변을 듣고 있어요. 마지막 답변이면 평가까지 10초쯤 걸려요.")}
@@ -348,7 +352,7 @@ export function InterviewRoom({
             </p>
             <h2 className="mt-2 text-xl leading-snug font-semibold break-keep sm:text-2xl">{last.question}</h2>
             {!answering && !voice.failed && (
-              <Button variant="ghost" size="sm" className="mt-2" onClick={() => voice.speak(last.question)} disabled={!!busy || voice.speaking}>
+              <Button variant="ghost" size="sm" className="mt-2" onClick={() => ask(last.question)} disabled={!!busy || voice.state !== "idle"}>
                 <Volume2 aria-hidden />
                 질문 다시 듣기
               </Button>

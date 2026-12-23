@@ -75,9 +75,20 @@ const insights: Insights = {
 
 type SentAnswer = { answer: string; signals: { seconds: number; face: number | null; gaze: number | null; chars_per_min: number | null; fillers: number | null } };
 const sentAnswers: SentAnswer[] = []; // 면접에서 보낸 답과 태도 수치
+const voice = { works: false, calls: 0 }; // 서버의 면접관 목소리. 꺼 두면 브라우저 내장 음성으로 읽는다
+
+/** 소리 없는 1초짜리 wav (Playwright의 Chromium은 mp3를 못 튼다) */
+function silentWav(): Buffer {
+  const head = Buffer.alloc(44);
+  head.write("RIFF", 0); head.writeUInt32LE(36 + 8000, 4); head.write("WAVEfmt ", 8); head.writeUInt32LE(16, 16);
+  head.writeUInt16LE(1, 20); head.writeUInt16LE(1, 22); head.writeUInt32LE(8000, 24); head.writeUInt32LE(8000, 28);
+  head.writeUInt16LE(1, 32); head.writeUInt16LE(8, 34); head.write("data", 36); head.writeUInt32LE(8000, 40);
+  return Buffer.concat([head, Buffer.alloc(8000, 128)]);
+}
 
 async function mockApi(page: Page) {
   sentAnswers.length = 0;
+  Object.assign(voice, { works: false, calls: 0 });
   const me: Me = { spec: null, saved: [], storage: "supabase" };
   const plan: PlanView = { cards: [], focus: [], today: [], warnings: [], saved_hours: 0, needs_sync: true, lines: [], prices: [], budget: { daily_hours: 4, until: null, available: null, needed: 0, balance: null } };
   const study: StudyView = { card: planCard("c1", "Docker 익히기", {}), study: null };
@@ -123,6 +134,11 @@ async function mockApi(page: Page) {
         todo: [{ title: "자기소개서 쓰기", hours: 3 }],
       };
       return json([next]);
+    }
+    if (path.endsWith("/interview/voice")) {
+      voice.calls++;
+      if (!voice.works) return route.fulfill({ status: 502, json: { detail: "실패" }, headers: { "access-control-allow-origin": "*" } });
+      return route.fulfill({ contentType: "audio/wav", body: silentWav(), headers: { "access-control-allow-origin": "*" } });
     }
     if (path.endsWith("/interview")) {
       const { action, answer, signals } = req.postDataJSON();
@@ -644,13 +660,13 @@ test.describe("AI 면접", () => {
     const room = page.getByRole("region", { name: "면접장" });
     await expect(room.getByRole("heading", { name: "왜 Redis를 썼나요?" })).toBeVisible();
     await expect(room.getByLabel("내 모습")).toBeHidden();
-    expect(await spoken(page)).toEqual(["왜 Redis를 썼나요?"]);
+    await expect.poll(() => spoken(page)).toEqual(["왜 Redis를 썼나요?"]);
     await room.getByRole("button", { name: "질문 다시 듣기" }).click();
-    expect(await spoken(page)).toHaveLength(2);
+    await expect.poll(() => spoken(page)).toHaveLength(2);
 
     await say(page, "조회가 느려서 캐시를 넣었습니다");
     await expect(room.getByRole("heading", { name: "만료 시간은 어떻게 정했나요?" })).toBeVisible();
-    expect((await spoken(page)).at(-1)).toBe("만료 시간은 어떻게 정했나요?");
+    await expect.poll(async () => (await spoken(page)).at(-1)).toBe("만료 시간은 어떻게 정했나요?");
     await say(page, "자정으로 정했습니다");
     await expect(page.getByRole("region", { name: "면접 결과" })).toContainText("70점");
 
@@ -658,6 +674,23 @@ test.describe("AI 면접", () => {
     expect(first.signals.face).toBeNull();
     expect(first.signals.gaze).toBeNull();
     expect(first.signals.chars_per_min).toBeGreaterThan(0);
+  });
+
+  test("서버가 만든 면접관 목소리를 틀고, 다시 들을 때는 받아 둔 소리를 쓴다", async ({ page }) => {
+    await page.addInitScript(fakeSpeech);
+    await page.addInitScript(fakeVoice, "ko-KR");
+    await openInterview(page);
+    voice.works = true;
+    await page.getByRole("button", { name: "음성 면접 시작" }).click();
+    const again = page.getByRole("button", { name: "질문 다시 듣기" });
+    await expect(page.getByText("면접관이 질문하고 있어요.")).toBeVisible();
+    await expect(again).toBeEnabled(); // 끝까지 읽었다
+    await again.click();
+    await expect(page.getByText("면접관이 질문하고 있어요.")).toBeVisible();
+    await page.getByRole("button", { name: "답변 시작하기" }).click(); // 읽는 중에 답하면 바로 멈춘다
+    await expect(page.getByText("면접관이 질문하고 있어요.")).toBeHidden();
+    expect(voice.calls).toBe(1);
+    expect(await spoken(page)).toEqual([]); // 내장 음성은 쓰지 않는다
   });
 
   test("한국어 목소리가 없으면 알려 주고 글로 된 질문에 답하게 한다", async ({ page }) => {
