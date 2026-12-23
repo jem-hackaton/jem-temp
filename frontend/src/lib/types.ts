@@ -403,9 +403,18 @@ export type Lesson = {
   quiz: { question: string; choices: string[]; answer: number; explanation: string }[];
   sites: { name: string; url: string }[];
 };
+export type StudyTask = {
+  text: string;
+  kind: string; // 읽기, 따라 하기, 직접 만들기, 문제 풀기
+  method: string[]; // 어떻게 하는지 2~3단계
+  minutes: number;
+  done_when: string; // 끝났다고 볼 수 있는 기준
+  done: boolean;
+};
 export type StudyDay = {
   title: string;
   tasks: string[];
+  plan?: StudyTask[]; // 할 일별 방법과 시간. 예전에 만든 루틴에는 없다
   sites: { name: string; url: string }[]; // 학습지를 열기 전에도 보여 줄 곳
   lesson: Lesson | null; // 그날 공부를 열 때 만든다
   answers: number[] | null; // 마지막으로 낸 퀴즈 답
