@@ -2,6 +2,14 @@
 
 3명이 각자 Claude Code로 같은 레포에서 동시에 개발한다. 목표는 충돌 없이 자주 합치는 것이다.
 
+## 사용자에게 최대한 많이 질문한다
+
+- 작업을 시작하기 전에 요구사항, 범위, 가정, 선택지, 완료 기준 중 불분명한 것을 **모두 질문으로 정리해서 먼저 묻는다.** 답을 받은 뒤 진행한다.
+- 해석이 둘 이상이면 고르지 말고 선택지와 장단점을 보여주고 묻는다. 추천안이 있으면 추천 이유와 함께 제시한다.
+- 작업 중에도 새로운 판단(구조, 이름, 라이브러리, UI 문구, 데이터 형태, 다른 담당 영역에 영향을 주는 변경)이 필요해지면 멈추고 묻는다.
+- 추측으로 진행하지 않는다. 사용자가 "알아서 해"라고 한 부분만 기본값으로 진행하고, 무엇을 가정했는지 결과에 적는다.
+- 질문은 한 번에 모아서, 각 질문만 읽어도 이해되게 구체적으로 쓴다.
+
 ## 언제 어떤 문서를 볼지
 
 필요한 상황에 해당하는 문서만 읽는다.
@@ -11,7 +19,8 @@
 | 개발 작업을 시작할 때 | `TASKS.md` (담당자, 담당 폴더, 완료 기준) |
 | 주제, 제출 방법, 주최 측 안내를 확인할 때 | `docs/2026-15th-topic-and-briefing.md` |
 | 일정, 제출물, 심사 기준을 확인할 때 | `docs/2026-15th-ai-sw-hackathon-info.md` |
-| 기술이나 구조를 정하거나 바꿀 때 | `docs/adr/` |
+| 기술이나 구조를 정하거나 바꿀 때 | `docs/adr/` (작성 규칙은 `docs/adr/README.md`) |
+| 이상하게 동작하거나 막혔을 때 | 이 문서의 "Gotchas" |
 | 아이디어 회의를 할 때 | `docs/2026-15th-topic-candidates.md`, `docs/past-hackathon-topics.md`, `docs/hackathon-references.md` |
 
 `TASKS.md`는 뼈대를 만들 때 생성한다. 아직 없으면 사용자에게 담당 범위를 물어본다.
@@ -112,3 +121,35 @@
 - `off`: 실제 API만 호출
 - `record`: 실제 API를 호출하면서 응답을 `fixtures/demo_cache/`에 녹화. 리허설할 때 사용하고, 녹화본은 커밋한다.
 - `replay`: 녹화본만 재생 (네트워크나 API 키 없이 동작). 입력 문구가 녹화할 때와 정확히 같아야 한다.
+
+## 결정 기록 (ADR)
+
+- 기술·구조·외부 서비스·데이터 형태·팀 규칙에 관한 결정을 내리거나 바꾸면 `docs/adr/`에 ADR을 쓴다. 파일명, 번호, 템플릿은 `docs/adr/README.md`를 따른다.
+- 결정을 뒤집을 때는 기존 ADR을 고치지 않는다. 새 ADR을 쓰고 기존 ADR의 상태를 `대체됨 (NNNN)`으로 바꾼다.
+- ADR은 관련 코드 변경과 같은 브랜치에서 커밋한다. 결정 자체는 사용자에게 확인받은 뒤 `승인`으로 적는다. 확인 전이면 `제안`으로 적는다.
+
+## Gotchas
+
+**작업 중 예상과 다르게 동작한 것, 시간을 잡아먹은 함정을 발견하면 바로 아래에 추가한다.** 형식은 `증상 → 원인 → 해결` 한 줄이다. 이미 있는 항목이면 내용을 보강한다. 해결된 함정이라도 지우지 않는다.
+
+### 환경 / 도구
+
+- **Claude Code가 규칙을 모름** → 레포에 `CLAUDE.md`가 있으면 `AGENTS.md`를 읽지 않음 → `CLAUDE.md`를 만들지 않는다. `/memory`에서 `AGENTS.md`가 보이는지 확인.
+- **Windows에서 Playwright `webServer`가 백엔드를 못 띄움** (`'.venv'은(는) 내부 또는 외부 명령...`) → cmd.exe는 `/` 경로의 실행 파일을 못 찾음 → `playwright.config.ts`에서 Windows는 `.venv\Scripts\python` 사용 (이미 처리됨).
+- **Git Bash에서 `curl -d '{"message":"한글"}'` 하면 `There was an error parsing the body`** → 셸 인코딩 때문에 한글이 깨짐 → JSON을 파일로 저장하고 `--data-binary @body.json`으로 보낸다.
+- **`backend/.env`에 `DEMO_CACHE_DIR=`를 빈 값으로 두면 녹화본이 현재 폴더에 쌓임** → 빈 문자열이 경로로 해석됨 → 쓰지 않을 때는 줄을 주석 처리한다.
+- **`frontend/.env.example`이 커밋되지 않음** → create-next-app의 `.gitignore`가 `.env*`를 무시 → `!.env.example` 예외 추가 (이미 처리됨).
+
+### 백엔드 / Claude API
+
+- **API 키가 없을 때 `AuthenticationError`가 아니라 `TypeError: Could not resolve authentication method`** → SDK가 요청을 만들 때 자격 증명을 못 찾음 → `loop.py`가 마지막 `except Exception`에서 에러 이벤트로 바꿔 보낸다. 로컬은 `backend/.env`의 `ANTHROPIC_API_KEY`를 확인.
+- **`claude-opus-5-5`에서 400 에러** → `thinking: {type: "disabled"}`, `budget_tokens`, `tool_choice` `any`/`tool`은 이 모델에서 거부됨 → 생각 깊이는 `output_config.effort`로만 조절하고, 도구 호출은 프롬프트로 유도한다. effort 기본값은 `medium`.
+- **`DEMO_MODE=replay`에서 `녹화본 없음`** → 녹화 키가 입력 문구(승인/거절 순서 포함)의 해시라서 한 글자만 달라도 못 찾음 → 시연은 예시 질문 버튼으로 하고, 문구를 바꿨으면 `record`로 다시 녹화한다.
+- **E2E가 `녹화본 없음`으로 실패** → `e2e/agent.spec.ts`의 시나리오 문구와 `fixtures/e2e_cache` 녹화본이 안 맞음 → `backend/scripts/make_e2e_cache.py`를 같은 문구로 고치고 다시 실행.
+- **배포 후 대화 세션이 사라짐 / 첫 요청이 1분 걸림** → Render free는 15분 동안 트래픽이 없으면 잠들고 디스크와 메모리가 초기화됨 → 심사 전에 `/health`로 깨우고, 상태는 Supabase에 저장한다.
+
+### 프론트
+
+- **SSE를 `EventSource`로 받으면 POST를 못 보냄** → `EventSource`는 GET 전용 → `src/lib/api.ts`의 `streamEvents()`(fetch + 스트림 파싱)를 쓴다.
+- **shadcn 컴포넌트가 `import { cn } from "cn"`** → shadcn base-nova 스타일은 `cn` 패키지를 씀 (오타 아님) → 그대로 둔다.
+- **Next.js 16 API가 기억과 다름** → 버전이 새로워 학습 데이터와 다름 → `frontend/AGENTS.md`대로 `node_modules/next/dist/docs/`와 Context7을 먼저 확인.
