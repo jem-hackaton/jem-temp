@@ -200,6 +200,7 @@
 - **다른 worktree가 3000/8000 포트를 쓰면 E2E가 `already used`로 실패** → 포트가 고정돼 있음 → 남의 서버를 끄지 말고, 설정과 `e2e/`를 임시로 복사해 포트를 바꿔 돌린다.
 - **E2E를 여러 묶음으로 나눠 동시에 돌리면 `price`, `spec`, `transfer`, `committee`, `crew`가 실패** → 이 테스트들은 `request`로 백엔드에 직접 접속해 상태를 바꾸므로, 브라우저의 포트만 바꾸면 다른 백엔드를 고치게 됨 → 한 묶음에 넣고 테스트 파일의 주소도 그 백엔드로 맞춘다.
 - **E2E에서 `getByText`가 이전 페이지 요소까지 잡음** → Cache Components가 켜져 있어 지나온 페이지가 숨겨진 채 DOM에 남음 → `getByRole`이나 `exact: true`로 좁힌다.
+- **창(모달) 안의 링크로 이동했다가 돌아오면 창이 열린 채로 남음** → Cache Components가 지나온 페이지를 상태까지 보존함 → 창 안의 `Link`에 `onClick={onClose}`를 넣어 닫고 이동한다 (`plan/card-dialog.tsx` 참고).
 - **SSE를 `EventSource`로 받으면 POST를 못 보냄** → `EventSource`는 GET 전용 → `src/lib/api.ts`의 `streamEvents()`(fetch + 스트림 파싱)를 쓴다.
 - **shadcn 컴포넌트가 `import { cn } from "cn"`** → shadcn base-nova 스타일은 `cn` 패키지를 씀 (오타 아님) → 그대로 둔다.
 - **CI에서만 `Cannot find name 'LayoutProps'`** → `LayoutProps`/`PageProps`는 Next.js가 생성하는 타입이라 `next dev`/`build`를 안 한 깨끗한 환경에선 없음 → `tsc` 대신 `npm run typecheck`(`next typegen && tsc --noEmit`)를 쓴다.
