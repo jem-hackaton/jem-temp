@@ -24,9 +24,11 @@ test("A사 등록 → 3개 완료 → B사 등록 → 재사용 적용 → 불�
   for (const s of me.saved) await request.delete(`${API}/saved/${s.posting.id}`); // 다시 돌려도 처음부터
   await signIn(page);
 
+  await request.delete(`${API}/spec/portfolio`); // 포트폴리오가 있으면 녹화본과 입력이 달라진다
   await page.goto("/spec");
+  if (me.spec) await page.getByRole("button", { name: "수정하기" }).click();
   await page.getByRole("button", { name: "예시로 채우기" }).click();
-  await page.getByRole("button", { name: "스펙 저장" }).click();
+  await page.getByRole("button", { name: "저장하고 마치기" }).click();
   await expect(page.getByText("저장했어요.")).toBeVisible();
 
   await register(page, demo.postings[0].label, 1);
@@ -35,6 +37,7 @@ test("A사 등록 → 3개 완료 → B사 등록 → 재사용 적용 → 불�
   await expect(page.getByRole("region", { name: "할 일", exact: true }).getByText("Docker").first()).toBeVisible();
   const first = (await plan()).cards.filter((c) => DONE.some((w) => c.title.includes(w)));
   expect(first).toHaveLength(3);
+  await page.getByRole("button", { name: /더 보기/ }).click(); // 급하지 않은 카드는 접혀 있다
   for (const c of first) {
     await page.getByRole("button", { name: `${c.title} 시작` }).click();
     await page.getByRole("button", { name: `${c.title} 완료` }).click();
@@ -87,6 +90,7 @@ test("A사 등록 → 3개 완료 → B사 등록 → 재사용 적용 → 불�
 
   // 일정에는 B사의 남은 카드만 한 번씩 있고, 모두 마감일이 있다
   await page.getByRole("link", { name: "일정 보기" }).click();
+  await page.getByRole("button", { name: /더 보기/ }).click();
   await expect(page.getByText("환승", { exact: true })).toHaveCount(n);
   const after = (await plan()).cards;
   const todo = after.filter((c) => c.status !== "done");

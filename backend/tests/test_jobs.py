@@ -14,9 +14,8 @@ from app.schemas import Posting, PostingList, Requirement, Spec
 
 A = {"X-User-Id": "00000000-0000-4000-8000-00000000000a"}
 B = {"X-User-Id": "00000000-0000-4000-8000-00000000000b"}
-SPEC = {"name": "김세종", "school": "세종대", "major": "컴퓨터공학과", "grade": "3학년", "gpa": None,
-        "desired_roles": ["백엔드"], "skills": ["Java", "MySQL"], "projects": [], "experiences": [],
-        "certificates": [], "awards": [], "languages": [], "links": []}
+SPEC = {"name": "김세종", "desired_roles": ["백엔드"], "skills": ["Java", "MySQL"], "universities": [
+    {"name": "세종대", "major": "컴퓨터공학과", "start": "2024-03", "end": "2028-02", "status": "재학", "gpa": None, "gpa_max": None}]}
 POSTING = Posting(id="job-1", type="job", org="회사", title="백엔드 개발자", deadline="2099-01-01", tags=["백엔드"],
                   url="https://example.com", apply_url=None, source="테스트", details={"지원 자격": "Java, Docker"})
 

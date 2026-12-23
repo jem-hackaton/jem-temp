@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { EMPTY_SPEC } from "../src/lib/spec-fields";
 import type { Me, Posting, Spec } from "../src/lib/types";
 import { signIn } from "./login";
 
@@ -14,10 +15,7 @@ const POSTINGS = [
   posting("6", "사진 공모전", [], { type: "contest" }),
   posting("7", "JavaScript 개발", ["프론트엔드개발"]),
 ];
-const SPEC: Spec = {
-  name: null, school: null, major: null, grade: null, gpa: null, desired_roles: ["백엔드 개발자", "AI/ML 엔지니어"], skills: [],
-  projects: [], experiences: [], certificates: [], awards: [], languages: [], links: [],
-};
+const SPEC: Spec = { ...EMPTY_SPEC, desired_roles: ["백엔드 개발자", "AI/ML 엔지니어"] };
 
 async function open(page: Page, spec: Spec | null) {
   const me: Me = { spec, saved: [], storage: "supabase" };

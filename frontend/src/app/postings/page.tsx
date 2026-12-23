@@ -105,10 +105,10 @@ function Chip({ label, count, on, onClick }: { label: string; count?: number | s
       onClick={onClick}
       className={cn(
         "flex h-11 shrink-0 items-center gap-2 rounded-full border border-foreground/12 bg-foreground/5 px-4 text-sm font-semibold whitespace-nowrap outline-none hover:bg-foreground/12 focus-visible:ring-3 focus-visible:ring-ring",
-        on && "border-transparent bg-paper text-ink hover:bg-paper",
+        on && "border-transparent bg-paper text-ink hover:bg-paper not-dark:bg-primary not-dark:text-white not-dark:hover:bg-primary not-dark:hover:text-white",
       )}
     >
-      {label} {count !== undefined && <span className={cn("tabular-nums", on ? "text-primary" : "text-brand")}>{count}</span>}
+      {label} {count !== undefined && <span className={cn("tabular-nums", on ? "text-primary not-dark:text-white" : "text-brand")}>{count}</span>}
     </button>
   );
 }

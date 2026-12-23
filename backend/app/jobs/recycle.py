@@ -6,6 +6,7 @@
 
 import json
 import math
+import re
 from datetime import date
 
 from pydantic import BaseModel
@@ -63,7 +64,8 @@ def candidates(postings: list[Posting], saved: list[SavedPosting], rejected: Pos
                assets: list[Card], daily: int) -> list[Posting]:
     """LLM에 보낼 공고를 글자 비교로 추린다."""
     known = {s.posting.id for s in saved}
-    roles = [r.replace("개발자", "").replace("엔지니어", "").strip() for r in spec.desired_roles] if spec else []
+    # "AI/ML 엔지니어"는 AI와 ML로 나눠 찾는다
+    roles = [w.strip() for r in spec.desired_roles for w in re.sub("개발자|엔지니어|디자이너", "", r).split("/")] if spec else []
     words = [w for c in assets for x in c.sources for w in x.text.split()]
     terms = {t.lower() for t in [*rejected.tags, *roles, *(spec.skills if spec else []), *words] if len(t) > 1}
     hiring = rejected.type in EMPLOYMENT

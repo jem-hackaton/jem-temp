@@ -6,7 +6,7 @@
 
 from collections import Counter
 
-from app.jobs.analysis import score_of
+from app.jobs.analysis import records, score_of
 from app.jobs.plan import _name, build_view, tidy
 from app.jobs.sources import today
 from app.schemas import (Card, Documents, ExperienceFit, ExperienceUse, FailurePattern, Gain, Insights, Lever, Plan,
@@ -47,7 +47,7 @@ def _levers(plan: Plan, saved: list[SavedPosting], targets: list[SavedPosting]) 
 def _about(source: str, name: str, label: str) -> bool:
     """analysis.spec_items가 만든 근거 문구가 이 경험을 가리키는지."""
     base = f"{label}: {name}"
-    return source == base or label == "프로젝트" and source.startswith((f"{base} (", f"{base}, ", f"{name} 성과: "))
+    return source == base or source.startswith((f"{base} (", f"{name} 내용: "))
 
 
 def _experiences(saved: list[SavedPosting], targets: list[SavedPosting], spec: Spec | None,
@@ -60,7 +60,7 @@ def _experiences(saved: list[SavedPosting], targets: list[SavedPosting], spec: S
         cited[s.posting.id] = [x for w in essays for e in w.evidence if e.sentence in w.text for x in e.sources]
     if spec is None or not any(texts.values()):
         return []
-    names = [("프로젝트", p.name) for p in spec.projects] + [("활동", x) for x in spec.experiences] + [("수상", x) for x in spec.awards]
+    names = [(r.label, r.name) for r in records(spec)]
     out = []
     for label, name in dict.fromkeys(n for n in names if n[1].strip()):
         used = {i for i in texts if (len(name) > 1 and name in texts[i]) or any(_about(x, name, label) for x in cited[i])}

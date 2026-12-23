@@ -4,7 +4,7 @@
    "new_id": "N0",
    "done_id": "D0",
    "match": "same",
-   "reason": "이미지를 만들고 컨테이너를 실행한 경험이 있어 애플리케이션 실행 능력도 해결돼요.",
+   "reason": "완료한 준비에서 Docker 컨테이너 실행 경험을 쌓아 애플리케이션 실행 능력도 해결돼요.",
    "missing_title": "",
    "missing_hours": 0,
    "missing_steps": []
@@ -13,7 +13,7 @@
    "new_id": "N3",
    "done_id": "D1",
    "match": "same",
-   "reason": "팀에서 협업하며 갈등을 해결한 경험을 이미 작성해 해당 항목도 해결돼요.",
+   "reason": "완료한 준비에서 팀 협업과 갈등 해결 경험을 작성해 새 항목의 요건도 해결돼요.",
    "missing_title": "",
    "missing_hours": 0,
    "missing_steps": []

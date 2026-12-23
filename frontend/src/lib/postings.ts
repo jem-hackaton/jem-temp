@@ -63,6 +63,7 @@ export function contains(text: string, term: string): boolean {
 export function matchedKeywords(posting: Posting, spec: Spec | null): string[] {
   if (!spec) return [];
   const text = [posting.title, ...posting.tags, posting.details["지원 자격"] ?? ""].join(" ").toLowerCase();
-  const roles = spec.desired_roles.map((r) => r.replace(/\s*(개발자|엔지니어|개발)$/, ""));
+  // "AI/ML 엔지니어"는 AI와 ML로 나눠 찾는다
+  const roles = spec.desired_roles.flatMap((r) => r.replace(/\s*(개발자|엔지니어|디자이너|개발)$/, "").split("/"));
   return [...new Set([...roles, ...spec.skills])].filter((k) => contains(text, k));
 }

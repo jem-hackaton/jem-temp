@@ -51,6 +51,9 @@ const MOVES: Record<CardStatus, { to: CardStatus; label: string }[]> = {
   done: [{ to: "doing", label: "다시 하기" }],
 };
 
+// 열마다 마감이 급한 카드만 먼저 보여 준다
+const SHOWN = 4;
+
 const studyHref = (cardId: string) => `/study?card=${encodeURIComponent(cardId)}`;
 const linkClass = "font-medium text-brand underline underline-offset-4";
 
@@ -247,6 +250,9 @@ function Column({
   onMove: (id: string, status: CardStatus) => void;
 }) {
   const [over, setOver] = useState(false);
+  const [open, setOpen] = useState(false);
+  const sorted = [...cards].sort((a, b) => (a.due ?? "9999").localeCompare(b.due ?? "9999"));
+  const hidden = cards.length - SHOWN;
   return (
     <section
       aria-label={label}
@@ -271,10 +277,15 @@ function Column({
         <p className="mt-3 rounded-2xl border border-dashed border-input py-8 text-center text-sm text-muted-foreground">{empty}</p>
       )}
       <ul className="mt-3 space-y-2.5">
-        {cards.map((c) => (
+        {(open ? sorted : sorted.slice(0, SHOWN)).map((c) => (
           <PlanCardItem key={c.id} card={c} postings={postings} onMove={onMove} />
         ))}
       </ul>
+      {hidden > 0 && (
+        <Button variant="outline" className="mt-3 w-full" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? "접기" : `나머지 ${hidden}개 더 보기`}
+        </Button>
+      )}
     </section>
   );
 }
@@ -585,8 +596,16 @@ export default function PlanPage() {
             </div>
             {plan.today.length > 0 && <TodayStudy items={plan.today} />}
             <Summary plan={plan} cards={cards} postings={postings} onMove={move} />
-            {plan.prices.length > 0 && <TimeBudget budget={plan.budget} onChange={setDaily} />}
-            <InsightsPanel plan={plan} />
+            <details className="group mt-4">
+              <summary className={cn(buttonVariants({ variant: "outline" }), "cursor-pointer list-none")}>
+                <span className="group-open:hidden">남은 시간과 분석 보기</span>
+                <span className="hidden group-open:inline">남은 시간과 분석 접기</span>
+              </summary>
+              <div className="mt-4 space-y-4">
+                {plan.prices.length > 0 && <TimeBudget budget={plan.budget} onChange={setDaily} />}
+                <InsightsPanel plan={plan} />
+              </div>
+            </details>
             <CalendarExport cards={cards} postings={postings} />
             <PostingFilter list={active} cards={cards} only={only} onChange={setPicked} />
             <div className="mt-6 grid items-stretch gap-4 md:grid-cols-3">
