@@ -12,15 +12,15 @@ from collections.abc import Awaitable, Callable
 from datetime import datetime
 from typing import TypeVar
 
-from fastapi import APIRouter, HTTPException, Response, UploadFile
+from fastapi import APIRouter, HTTPException, Query, Response, UploadFile
 
 from app.auth import UserId
-from app.jobs import analysis, certs, insights, interview, plan, portfolio, recycle, reuse, study, writing
+from app.jobs import analysis, certs, insights, interview, optimize, plan, portfolio, recycle, reuse, study, writing
 from app.jobs.sources import KST, load_postings
 from app.jobs.store import get_store
 from app.schemas import (AnalyzeRequest, ApplyRecord, Card, CardUpdate, CertRequest, CertSuggestion, Documents, DocumentsView,
                          EssayQuestion, EssayQuestionInput, ExamId, ImportRequest, Insights, InterviewRequest,
-                         InterviewView, Me, NextPosting, Plan, PlanUpdate, PlanView, Portfolio, Posting, PostingList, QuizRequest,
+                         InterviewView, Me, NextPosting, OptimizationExample, Plan, PlanUpdate, PlanView, Portfolio, Posting, PostingList, QuizRequest,
                          Recycle, ReuseDecision, SavedPosting, SavedUpdate, SaveRequest, Spec, SpecParseRequest, StudyView,
                          TransferRequest, Version, Writing, WritingRequest)
 
@@ -216,6 +216,12 @@ async def _load_plan(user: str):
 @router.get("/plan")
 async def get_plan(user: UserId) -> PlanView:
     return plan.build_view(*await _load_plan(user))
+
+
+@router.get("/plan/optimize/example")
+async def optimize_example(_: UserId, daily_hours: int = Query(2, ge=1, le=8)) -> OptimizationExample:
+    """마감순과 골라서 준비하는 것의 차이를 보여 주는 예시 데이터. 내 일정과는 상관없다."""
+    return optimize.example(daily_hours)
 
 
 @router.patch("/plan")
