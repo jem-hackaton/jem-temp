@@ -193,3 +193,20 @@ export type NextPosting = {
   reused: string[]; // 다시 쓰는 준비
   todo: { title: string; hours: number }[];
 };
+
+// ---- 개취뽀: 공부 루틴 ----
+
+export type Lesson = {
+  summary: string[];
+  problems: { question: string; answer: string }[];
+  quiz: { question: string; choices: string[]; answer: number; explanation: string }[];
+  sites: { name: string; url: string }[];
+};
+export type StudyDay = {
+  title: string;
+  tasks: string[];
+  lesson: Lesson | null; // 그날 공부를 열 때 만든다
+  answers: number[] | null; // 마지막으로 낸 퀴즈 답
+  done: boolean;
+};
+export type StudyView = { card: PlanCard; study: { started_on: string; days: StudyDay[] } | null };
