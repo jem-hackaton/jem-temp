@@ -1,0 +1,51 @@
+import { expect, test } from "@playwright/test";
+import demo from "../src/lib/demo.json";
+import type { Me, PlanView } from "../src/lib/types";
+import { signIn } from "./login";
+
+// 실제 백엔드를 쓴다. 분석하지 않고 등록만 해서, 공고마다 정해진 카드만으로 가격이 매겨진다
+const API = "http://localhost:8000/api";
+
+test("공고 2개 담기 → 가격 → 공통 준비 완료 → 둘 다 할인 → 한 곳 불합격 → 남은 공고 가격", async ({ page, request }) => {
+  test.setTimeout(90_000);
+  const plan = async (): Promise<PlanView> => (await request.get(`${API}/plan`)).json();
+  const me: Me = await (await request.get(`${API}/me`)).json();
+  for (const c of (await plan()).cards.filter((x) => x.status === "done"))
+    await request.patch(`${API}/plan/cards/${encodeURIComponent(c.id)}`, { data: { status: "todo" } });
+  for (const s of me.saved) await request.delete(`${API}/saved/${s.posting.id}`);
+  for (const p of demo.postings) await request.post(`${API}/saved/import`, { data: { text: p.text, url: null } });
+  await signIn(page);
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  await page.setViewportSize({ width: 375, height: 800 });
+
+  const price = (name: string) => page.getByRole("region", { name: `${name} 예상 시간` });
+  await page.goto("/saved");
+  const before = (await plan()).prices[0].current;
+  for (const name of ["누리페이", "다온커머스"]) await expect(price(name).locator("strong")).toHaveText(`${before}시간`);
+  await price("누리페이").getByText("영수증 보기").click();
+  await expect(price("누리페이").getByText("자소서 공통 문항 쓰기")).toBeVisible();
+  expect(await fits()).toBe(true);
+
+  await page.goto("/plan");
+  const budget = page.getByRole("region", { name: "내 시간 잔액" });
+  await expect(budget).toContainText("1월 29일까지 152시간");
+  await budget.getByRole("button", { name: "1시간", exact: true }).click();
+  await expect(budget).toContainText("1월 29일까지 38시간");
+  await budget.getByRole("button", { name: "4시간", exact: true }).click();
+  await expect(budget).toContainText("1월 29일까지 152시간");
+  await expect(page.getByRole("heading", { name: "누리페이 지원서 제출하기" })).toBeVisible();
+  await page.getByRole("button", { name: "자소서 공통 문항 쓰기 시작" }).click();
+  await page.getByRole("button", { name: "자소서 공통 문항 쓰기 완료" }).click();
+  await expect(page.getByText("공고 2개의 가격이 내려갔어요")).toBeVisible();
+  await expect(page.getByText(`예상 ${before}시간 → ${before - 6}시간`)).toHaveCount(2);
+  expect(await fits()).toBe(true);
+
+  await page.goto("/saved");
+  for (const name of ["누리페이", "다온커머스"]) await expect(price(name)).toContainText("이미 한 준비로 6시간 할인");
+  expect(await fits()).toBe(true);
+
+  await page.goto("/status");
+  await page.getByRole("button", { name: "누리페이 1차 서류 불합격", exact: true }).click();
+  await expect(page.getByRole("list", { name: "남은 공고" })).toContainText(`이미 한 준비로 6시간 할인, 예상 ${before - 6}시간이면 지원 가능`);
+  expect(await fits()).toBe(true);
+});

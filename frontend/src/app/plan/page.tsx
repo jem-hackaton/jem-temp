@@ -4,9 +4,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import cubes from "@/art/cubes.webp";
+import { TimeBudget } from "@/components/budget";
 import { CalendarExport } from "@/components/calendar-export";
 import { InsightsPanel } from "@/components/insights-panel";
 import { Page } from "@/components/page";
+import { PriceDrops } from "@/components/price";
 import { ReusePanel } from "@/components/reuse-panel";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
@@ -526,7 +528,7 @@ function PostingFilter({ list, cards, only, onChange }: { list: Posting[]; cards
 
 export default function PlanPage() {
   const { me, analyzing, loadError } = useApp();
-  const { plan, cards, error, syncing, move, decideReuse, addCert, reload } = usePlan();
+  const { plan, cards, error, syncing, drops, closeDrops, move, setDaily, decideReuse, addCert, reload } = usePlan();
   const postings = new Map(me?.saved.map((s) => [s.posting.id, s.posting]));
   const active = (me?.saved ?? []).filter((s) => !s.rejected).map((s) => s.posting);
   active.sort((a, b) => (a.deadline ?? "9999").localeCompare(b.deadline ?? "9999"));
@@ -583,6 +585,7 @@ export default function PlanPage() {
             </div>
             {plan.today.length > 0 && <TodayStudy items={plan.today} />}
             <Summary plan={plan} cards={cards} postings={postings} onMove={move} />
+            {plan.prices.length > 0 && <TimeBudget budget={plan.budget} onChange={setDaily} />}
             <InsightsPanel plan={plan} />
             <CalendarExport cards={cards} postings={postings} />
             <PostingFilter list={active} cards={cards} only={only} onChange={setPicked} />
@@ -605,6 +608,7 @@ export default function PlanPage() {
           </>
         )
       )}
+      <PriceDrops drops={drops} names={new Map([...postings].map(([id, p]) => [id, p.org ?? p.title]))} onClose={closeDrops} />
     </Page>
   );
 }

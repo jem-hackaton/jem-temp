@@ -11,12 +11,12 @@ from pydantic import BaseModel
 
 from app.config import FIXTURES_DIR
 from app.jobs.analysis import UNTRUSTED, spec_items
-from app.jobs.plan import HOURS_PER_DAY
 from app.jobs.sources import today
 from app.llm.client import generate_structured
 from app.schemas import Card, CardKind, Lesson, Plan, Problem, Quiz, Site, Spec, Study, StudyDay
 
 STUDY_KINDS: set[CardKind] = {"study", "cert", "test"}
+HOURS_PER_DAY = 4
 MAX_DAYS = 8
 PASS_RATE = 2 / 3
 MAX_SITES = 3

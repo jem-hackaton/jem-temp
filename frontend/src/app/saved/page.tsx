@@ -5,6 +5,7 @@ import { useState } from "react";
 import papers from "@/art/papers.webp";
 import { Dday } from "@/components/dday";
 import { Page } from "@/components/page";
+import { PriceTag } from "@/components/price";
 import { RecordForm, resultLabel } from "@/components/record-form";
 import { RecyclePanel } from "@/components/recycle-panel";
 import { ScoreRing } from "@/components/score-mark";
@@ -12,9 +13,10 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useApp } from "@/hooks/use-app";
+import { usePlan } from "@/hooks/use-plan";
 import demo from "@/lib/demo.json";
 import { prepareHref, safeUrl, TYPE_LABELS } from "@/lib/postings";
-import type { Analysis, Requirement, SavedPosting } from "@/lib/types";
+import type { Analysis, Price, Requirement, SavedPosting } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const KIND_LABELS: Record<Requirement["kind"], string> = {
@@ -92,7 +94,7 @@ function AnalysisView({ analysis }: { analysis: Analysis }) {
   );
 }
 
-function SavedItem({ item }: { item: SavedPosting }) {
+function SavedItem({ item, price, counting }: { item: SavedPosting; price?: Price; counting: boolean }) {
   const { me, analyze, analyzing, unsave, setResult } = useApp();
   const { posting, rejected } = item;
   const analysis = rejected ? null : item.analysis;
@@ -118,6 +120,19 @@ function SavedItem({ item }: { item: SavedPosting }) {
             )}
           </p>
           <h2 className="mt-2 text-2xl leading-snug font-semibold tracking-[-0.03em] break-keep wrap-anywhere">{posting.title}</h2>
+          {!rejected &&
+            (busy || (counting && !price) ? (
+              <p role="status" className="mt-6 text-sm text-white/75">
+                예상 시간을 계산하는 중이에요.
+              </p>
+            ) : (
+              price && (
+                <>
+                  <PriceTag price={price} name={posting.org ?? posting.title} />
+                  {!item.analysis && <p className="mt-2 text-sm text-white/75">분석 전이라 기본 준비만 셌어요.</p>}
+                </>
+              )
+            ))}
         </div>
       </div>
 
@@ -278,6 +293,8 @@ function ImportForm({ onDone }: { onDone: () => void }) {
 
 export default function SavedPage() {
   const { me, loadError } = useApp();
+  const { plan, syncing, error } = usePlan();
+  const prices = new Map(plan?.prices.map((p) => [p.posting_id, p]));
   const [importing, setImporting] = useState(false);
   return (
     <Page
@@ -306,6 +323,11 @@ export default function SavedPage() {
           데이터베이스가 연결되지 않아, 서버를 다시 시작하면 담은 공고와 스펙이 사라져요.
         </p>
       )}
+      {error && (
+        <p role="alert" className="mb-6 text-sm text-urgent">
+          예상 시간을 불러오지 못했어요. {error}
+        </p>
+      )}
       {!me && !loadError && <p className="py-12 text-center text-muted-foreground">불러오는 중이에요.</p>}
       {me?.saved.length === 0 && (
         <div className="py-16 text-center">
@@ -317,7 +339,7 @@ export default function SavedPage() {
       )}
       <ul className="space-y-4">
         {me?.saved.map((s) => (
-          <SavedItem key={s.posting.id} item={s} />
+          <SavedItem key={s.posting.id} item={s} price={prices.get(s.posting.id)} counting={syncing || (!plan && !error)} />
         ))}
       </ul>
     </Page>

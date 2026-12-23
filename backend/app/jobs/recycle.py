@@ -11,7 +11,7 @@ from datetime import date
 from pydantic import BaseModel
 
 from app.jobs.analysis import UNTRUSTED, spec_items
-from app.jobs.plan import HOURS_PER_DAY, build_view, common_cards, fixed_cards, postings_of, tidy
+from app.jobs.plan import build_view, common_cards, fixed_cards, postings_of, tidy
 from app.jobs.sources import today
 from app.llm.client import generate_structured
 from app.schemas import (Card, CardKind, KeptWork, NextPosting, NextTask, Plan, Posting, Recycle, SavedPosting, Spec)
@@ -35,12 +35,12 @@ def recycle(plan: Plan, saved: list[SavedPosting], posting_id: str) -> Recycle:
     return Recycle(spent_hours=sum(w.hours for w in works), kept_hours=sum(w.kept for w in works), works=works)
 
 
-def _fits(p: Posting, hours: int) -> bool:
-    """오늘부터 마감일까지 하루 4시간씩 준비해서 끝낼 수 있는지."""
+def _fits(p: Posting, hours: int, daily: int) -> bool:
+    """오늘부터 마감일까지 하루 daily시간씩 준비해서 끝낼 수 있는지."""
     if p.deadline is None:
         return True
     days = (date.fromisoformat(p.deadline) - date.fromisoformat(today())).days + 1
-    return hours <= days * HOURS_PER_DAY
+    return hours <= days * daily
 
 
 def _from_saved(plan: Plan, saved: list[SavedPosting], assets: list[Card]) -> list[NextPosting]:
@@ -60,7 +60,7 @@ def _from_saved(plan: Plan, saved: list[SavedPosting], assets: list[Card]) -> li
 
 
 def candidates(postings: list[Posting], saved: list[SavedPosting], rejected: Posting, spec: Spec | None,
-               assets: list[Card]) -> list[Posting]:
+               assets: list[Card], daily: int) -> list[Posting]:
     """LLM에 보낼 공고를 글자 비교로 추린다."""
     known = {s.posting.id for s in saved}
     roles = [r.replace("개발자", "").replace("엔지니어", "").strip() for r in spec.desired_roles] if spec else []
@@ -72,7 +72,7 @@ def candidates(postings: list[Posting], saved: list[SavedPosting], rejected: Pos
         text = " ".join([p.title, *p.tags]).lower()
         return sum(t in text for t in terms)
     same = [p for p in postings if p.id not in known and (p.type in EMPLOYMENT) == hiring
-            and (hiring or p.type == rejected.type) and _fits(p, MIN_HOURS) and score(p)]
+            and (hiring or p.type == rejected.type) and _fits(p, MIN_HOURS, daily) and score(p)]
     return sorted(same, key=lambda p: (-score(p), p.deadline or "9999"))[:CANDIDATES]
 
 
@@ -98,7 +98,7 @@ async def next_postings(plan: Plan, saved: list[SavedPosting], rejected: SavedPo
     if not mine:  # 다시 쓸 공부가 없으면 어디든 처음부터 준비하는 것과 같다
         return []
     out = _from_saved(plan, saved, mine)
-    found = candidates(postings, saved, rejected.posting, spec, mine)
+    found = candidates(postings, saved, rejected.posting, spec, mine, plan.daily_hours)
     if found:
         assets = {f"D{n}": c for n, c in enumerate(c for c in done if c.sources and c.kind != "essay")}
         by_id = {f"P{n}": p for n, p in enumerate(found)}
@@ -127,7 +127,7 @@ async def next_postings(plan: Plan, saved: list[SavedPosting], rejected: SavedPo
             todo += [NextTask(title=c.title, hours=c.hours) for c in [*common_cards([target]), *fixed_cards(target)]
                      if c.id not in finished_ids]
             extra = sum(t.hours for t in todo)
-            if _fits(p, extra):
+            if _fits(p, extra, plan.daily_hours):
                 out.append(NextPosting(posting=p, saved=False, extra_hours=extra, reused=[c.title for c in reused], todo=todo))
     # 담은 공고를 먼저, 그다음에는 조금만 더 하면 되는 순서로
     return sorted(out, key=lambda n: (not n.saved, n.extra_hours))[:RESULTS]

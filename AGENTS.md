@@ -107,7 +107,7 @@
   - `GET /api/postings`: 모집 중인 공고와 출처별 실시간 여부. `GET /api/me`: 내 스펙, 담은 공고
   - `POST /api/spec/parse` `{text}` → 스펙 초안(저장 안 함). `PUT /api/spec`: 저장
   - `POST /api/saved` `{posting_id}`, `POST /api/saved/import` `{text, url?}`, `POST /api/saved/{id}/analyze` `{text?}`, `DELETE /api/saved/{id}`
-  - `GET /api/plan`: 준비 일정(카드, 먼저 할 일, 오늘 할 공부, 주의). `POST /api/plan/sync`: 새 요건을 기존 카드와 합침(LLM). `PATCH /api/plan/cards/{id}` `{status}`: 카드 옮기기
+  - `GET /api/plan`: 준비 일정(카드, 먼저 할 일, 오늘 할 공부, 주의). `POST /api/plan/sync`: 새 요건을 기존 카드와 합침(LLM). `PATCH /api/plan/cards/{id}` `{status}`: 카드 옮기기. `PATCH /api/plan` `{daily_hours}`: 하루 준비 시간(1~8). 공고별 예상 시간(`prices`)과 시간 잔액(`budget`)은 코드가 계산해 일정 응답에 담는다 (ADR 0020)
   - `POST /api/plan/certs`: 담은 공고에 도움이 될 자격증 추천(LLM, 저장 안 함). `POST /api/plan/certs/{exam_id}` `{posting_ids}`: 고른 자격증을 일정에 넣기
   - `POST /api/saved/{id}/questions` `{text, limit}`: 자소서 문항 직접 추가(`limit`은 최대 글자 수, 없으면 null). `PUT`, `DELETE .../questions/{question_id}`: 수정(답 유지), 삭제(답도 삭제). 모두 `GET .../documents`와 같은 응답
   - `GET /api/saved/{id}/documents`: 문항별 자소서. `POST` 같은 주소 `{question, action, text, note}` → 글 하나(`action`은 `draft`/`evaluate`/`improve`/`restore`)
