@@ -432,6 +432,7 @@ async def _require_spec(user: str) -> Spec:
 
 def _documents_view(docs: Documents) -> DocumentsView:
     return DocumentsView(essays=docs.essays, interview=interview.view(docs.interview),
+                         interviews=[interview.view(i) for i in reversed(docs.interviews)],
                          questions=writing.questions_of(docs))
 
 
@@ -559,7 +560,7 @@ async def run_interview(posting_id: str, req: InterviewRequest, user: UserId) ->
         asked = [q for s in history if s.record for q in s.record.interview_questions][:30]
         now = await _ai(interview.start(saved, spec, docs, asked))
     else:
-        if now is None or now.report:
+        if now is None:
             raise HTTPException(409, "진행 중인 면접이 없어요. 새로 시작해 주세요.")
         if req.action == "answer":
             if not req.answer.strip():
@@ -575,13 +576,18 @@ async def run_interview(posting_id: str, req: InterviewRequest, user: UserId) ->
             latest = await asyncio.to_thread(store.get_documents, user, posting_id)  # 그사이 쓴 글을 지킨다
             if latest.interview != expected:
                 raise HTTPException(409, "다른 창에서 면접이 진행됐어요. 새로 고쳐 주세요.")
-            latest.interview = now
+            if now.report:  # 끝난 면접은 기록으로 쌓아, 새 면접을 봐도 남긴다
+                latest.interview = None
+                latest.interviews.append(now)
+            else:
+                latest.interview = now
             await asyncio.to_thread(store.put_documents, user, posting_id, latest)
 
     await store_interview(before)
     if req.action == "finish" or now.turns[-1].answer is not None:
         before = now.model_copy(deep=True)
         await _ai(interview.finish(saved, spec, docs, now))
+        now.at = _now()
         await store_interview(before)
     return interview.view(now)
 
@@ -591,7 +597,7 @@ async def interview_voice(posting_id: str, user: UserId) -> Response:
     """지금 답할 질문을 읽은 소리(mp3). 읽을 글은 저장된 면접에서만 가져온다."""
     await _get_saved(user, posting_id)
     now = (await asyncio.to_thread(get_store().get_documents, user, posting_id)).interview
-    if now is None or now.report or now.turns[-1].answer is not None:
+    if now is None or now.turns[-1].answer is not None:
         raise HTTPException(409, "지금 읽을 질문이 없어요.")
     return Response(await _ai(interview.ask_aloud(now)), media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 

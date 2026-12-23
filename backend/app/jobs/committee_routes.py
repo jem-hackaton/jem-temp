@@ -1,4 +1,4 @@
-"""모의 채용위원회 API. 오래 걸려서 단계를 나누고, 화면이 AI 면접과 서류 심사를 함께 진행한다."""
+"""모의 채용위원회 API. 오래 걸려서 단계를 나눈다. 면접은 여기서 보지 않고 AI 면접 기록을 가져온다."""
 
 import asyncio
 
@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException
 
 from app.auth import UserId
 from app.jobs import committee, plan
-from app.jobs.committee import Applicant, Effect, JudgeRequest, Ranked, RankingRequest, Verdict, WhatIfRequest
+from app.jobs.committee import Applicant, Effect, FinalRequest, JudgeRequest, Ranked, RankingRequest, Verdict, WhatIfRequest
 from app.jobs.routes import _ai, _get_saved, _load_plan, _require_spec, sync_plan
 from app.jobs.store import get_store
 from app.jobs.writing import questions_of
@@ -67,14 +67,15 @@ async def judge(posting_id: str, req: JudgeRequest, user: UserId) -> Verdict:
 
 
 @router.post("/final")
-async def final(posting_id: str, req: RankingRequest, user: UserId) -> list[Ranked]:
-    """끝난 AI 면접 점수를 더해 최종 순위를 매긴다."""
+async def final(posting_id: str, req: FinalRequest, user: UserId) -> list[Ranked]:
+    """고른 AI 면접 기록의 점수를 더해 최종 순위를 매긴다."""
     _check_size(req)
     _check_ranking(req)
     await _get_saved(user, posting_id)
-    interview = (await asyncio.to_thread(get_store().get_documents, user, posting_id)).interview
-    if interview is None or interview.report is None:
-        raise HTTPException(409, "AI 면접을 끝낸 뒤에 최종 순위를 매길 수 있어요.")
+    records = (await asyncio.to_thread(get_store().get_documents, user, posting_id)).interviews
+    interview = next((i for i in records if i.id == req.interview_id), None)
+    if interview is None:
+        raise HTTPException(409, "가져온 면접 기록을 찾지 못했어요. 기록을 다시 골라 처음부터 심사해 주세요.")
     return committee.finalize(req.ranking, interview.report.score)
 
 

@@ -125,6 +125,10 @@ class RankingRequest(BaseModel):
     ranking: list[Ranked] = Field(min_length=POOL + 1, max_length=POOL + 1)
 
 
+class FinalRequest(RankingRequest):
+    interview_id: str  # 가져온 AI 면접 기록
+
+
 class WhatIfRequest(RankingRequest):
     custom: Scenario | None = None  # 없으면 내 일정에 남은 준비를 모두 시험한다
 

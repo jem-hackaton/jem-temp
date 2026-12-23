@@ -27,7 +27,7 @@ def saved(analyzed=True) -> SavedPosting:
 
 def interviewed(score: int | None) -> Documents:
     report = InterviewReport(score=score, summary="", strengths=[], improvements=[]) if score is not None else None
-    return Documents(essays={"동기": Writing(text="세종대 김세종입니다", note="", evidence=[])}, interview=Interview(turns=[], report=report))
+    return Documents(essays={"동기": Writing(text="세종대 김세종입니다", note="", evidence=[])}, interview=Interview(id="i", turns=[], report=report))
 
 
 def application(skill: str) -> dict:
@@ -143,8 +143,10 @@ def test_profiles_differ_by_posting_type():
 def test_final_ranking_adds_interview(client, llm):
     v = run(client)
     get_store().put_documents(USER, "a", interviewed(None))
-    assert client.post(f"{BASE}/final", json={"ranking": v["ranking"]}, headers=A).status_code == 409  # 면접이 끝나지 않았다
-    get_store().put_documents(USER, "a", interviewed(70))
+    assert client.post(f"{BASE}/final", json={"ranking": v["ranking"], "interview_id": "i"}, headers=A).status_code == 409  # 면접이 끝나지 않았다
+    docs = interviewed(70)
+    docs.interviews.append(docs.interviews[0].model_copy(update={"id": "later", "report": InterviewReport(score=90, summary="", strengths=[], improvements=[])}))
+    get_store().put_documents(USER, "a", docs)  # 가장 최근 것이 아니라 고른 기록의 점수를 쓴다
     ranking = final(client, v)
     me = next(r for r in ranking if r["me"])
     assert (me["interview"], me["total"]) == (70, 58)  # 40*0.4 + 70*0.6
