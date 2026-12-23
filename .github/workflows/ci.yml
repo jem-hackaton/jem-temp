@@ -7,9 +7,9 @@ on:
   pull_request:
     paths-ignore: ["docs/**", "**/*.md"]
 
-# 같은 브랜치에 새로 push하면 이전 실행은 취소
+# 같은 브랜치에 새로 push하면 이전 실행은 취소. main은 여러 명이 push하므로 실행마다 따로 묶어 취소하지 않는다
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: true
 
 permissions:
