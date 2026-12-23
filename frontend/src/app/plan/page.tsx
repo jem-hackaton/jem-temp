@@ -6,6 +6,7 @@ import { TimeBudget } from "@/components/budget";
 import { CalendarExport } from "@/components/calendar-export";
 import { ActualHours, EstimateHours, type CardChange } from "@/components/card-hours";
 import { InsightsPanel } from "@/components/insights-panel";
+import { KeywordAdvice } from "@/components/keyword-advice";
 import { Optimizer } from "@/components/optimizer";
 import { Page } from "@/components/page";
 import { PriceDrops } from "@/components/price-drops";
@@ -57,7 +58,7 @@ const SHOWN = 4;
 const TABS = [
   { id: "todo", label: "할 일" },
   { id: "time", label: "시간 배분" },
-  { id: "cert", label: "자격증" },
+  { id: "cert", label: "자격증·키워드" },
 ] as const;
 
 const studyHref = (cardId: string) => `/study?card=${encodeURIComponent(cardId)}`;
@@ -682,8 +683,9 @@ export default function PlanPage() {
               {plan.prices.length > 0 && <TimeBudget budget={plan.budget} />}
               <InsightsPanel plan={plan} />
             </div>
-            <div role="tabpanel" id="panel-cert" aria-labelledby="tab-cert" hidden={tab !== "cert"}>
+            <div role="tabpanel" id="panel-cert" aria-labelledby="tab-cert" hidden={tab !== "cert"} className="space-y-4">
               <CertAdvice cards={cards} postings={postings} onAdd={addCert} />
+              <KeywordAdvice postings={postings} />
             </div>
           </>
         )

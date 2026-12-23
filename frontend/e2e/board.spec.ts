@@ -272,6 +272,35 @@ test("자격증 추천 → 고른 것만 일정에 추가", async ({ page }) => 
   await expect(todo).toContainText("SQLD 준비하기");
 });
 
+test("CS 키워드 추천 → 눌러서 설명과 예상 질문 보기, 다시 열어도 남는다", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/postings");
+  await page.getByRole("button", { name: "서버 인턴 담기" }).click();
+  await page.getByRole("link", { name: "일정 관리", exact: true }).click();
+  await page.getByRole("tab", { name: "자격증·키워드" }).click();
+  const advice = page.getByRole("region", { name: "추천 CS 키워드" });
+  await advice.getByRole("button", { name: "키워드 추천받기" }).click();
+
+  const keyword = advice.getByRole("button", { name: /트랜잭션 격리 수준/ });
+  await expect(keyword).toContainText("도움이 되는 공고: 회사");
+  await keyword.click();
+  await expect(keyword).toHaveAttribute("aria-expanded", "true");
+  const answer = advice.getByText("잠금이 늘어 동시에 처리하는 양이 줄어요.");
+  await expect(answer).toBeHidden();
+  await advice.getByText("격리 수준을 높이면 무엇이 느려지나요?").click();
+  await expect(answer).toBeVisible();
+  await expect(advice.getByText("주문 프로젝트에서 재고를 맞춘 경험을 말해 보세요.")).toBeVisible();
+  await expect(advice.getByRole("link", { name: "PostgreSQL 트랜잭션" })).toBeVisible();
+
+  await advice.getByRole("button", { name: /코딩테스트/ }).click();
+  await advice.getByRole("button", { name: /해시/ }).click();
+  await expect(advice.getByRole("link", { name: "폰켓몬" })).toHaveAttribute("href", "https://school.programmers.co.kr/learn/courses/30/lessons/1845");
+
+  await page.reload();
+  await page.getByRole("tab", { name: "자격증·키워드" }).click();
+  await expect(advice.getByRole("button", { name: /트랜잭션 격리 수준/ })).toBeVisible();
+});
+
 test("유형과 검색어로 공고를 거른다", async ({ page }) => {
   await mockApi(page);
   await page.goto("/postings");
