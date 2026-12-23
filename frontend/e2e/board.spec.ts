@@ -156,6 +156,9 @@ async function mockApi(page: Page) {
           now.turns.forEach((t) => (t.feedback = { score: 70, good: "좋아요.", improve: "수치를 넣으세요.", example: "모범 답안입니다.", manner: null }));
           now.report = { score: 70, summary: "잘했어요.", strengths: ["구체적이에요."], improvements: [], manner: "시선이 안정적이었어요.",
             signals: { seconds: 40, face: 1, gaze: 0.8, head_tilt: 3, head_motion: 2, smile: 0.2, stiff: 0.1, shoulder_tilt: 2, slouch: 0, chars_per_min: null, fillers: null } };
+          Object.assign(now, { id: `i${docs.interviews.length + 1}`, at: "2026-12-24T01:00:00Z" });
+          docs.interviews.unshift(now);
+          docs.interview = null;
         }
       }
       return json(now);
@@ -353,7 +356,7 @@ test("자소서 초안 → 평가 → 질문에 답해 개선 → 점수 변화"
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("link", { name: /담은 공고/ }).click();
   await page.getByRole("button", { name: "서버 인턴", exact: true }).click();
-  await page.getByRole("link", { name: "자소서·면접 준비" }).click();
+  await page.getByRole("link", { name: "자소서 준비" }).click();
 
   await page.getByRole("textbox", { name: "문항", exact: true }).fill("협업 경험");
   await page.getByLabel("최대 글자 수").fill("700");
@@ -384,8 +387,7 @@ test("자소서 문항 추가 → 수정해도 쓰던 글 유지 → 삭제", as
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("link", { name: /담은 공고/ }).click();
   await page.getByRole("button", { name: "서버 인턴", exact: true }).click();
-  await page.getByRole("link", { name: "자소서·면접 준비" }).click();
-  await page.getByRole("link", { name: "자기소개서" }).click();
+  await page.getByRole("link", { name: "자소서 준비" }).click();
 
   const add = async (text: string, limit: string) => {
     await page.getByRole("textbox", { name: "문항", exact: true }).fill(text);
@@ -632,12 +634,15 @@ async function expectMoving(page: Page) {
 
 async function openInterview(page: Page) {
   await mockApi(page);
+  await page.goto("/spec"); // 스펙이 있어야 면접을 볼 수 있다
+  await page.getByRole("button", { name: "예시로 채우기" }).click();
+  await page.getByRole("button", { name: "저장하고 마치기" }).click();
+  await expect(page.getByText("저장했어요.")).toBeVisible();
   await page.goto("/postings");
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("link", { name: /담은 공고/ }).click();
   await page.getByRole("button", { name: "서버 인턴", exact: true }).click();
-  await page.getByRole("link", { name: "자소서·면접 준비" }).click();
-  await page.getByRole("navigation", { name: "준비 도우미" }).getByRole("link", { name: "AI 면접" }).click();
+  await page.getByRole("dialog").getByRole("link", { name: "AI 면접" }).click();
 }
 
 async function say(page: Page, words: string) {
@@ -752,6 +757,33 @@ test.describe("AI 면접", () => {
     expect(await alive()).toBe(true);
     await page.getByRole("navigation", { name: "주 메뉴" }).getByRole("link", { name: /담은 공고/ }).click();
     await expect.poll(alive).toBe(false);
+  });
+
+  test("끝난 면접은 기록으로 남고, 다시 보면 지난 기록에 쌓인다", async ({ page }) => {
+    await page.addInitScript(fakeSpeech);
+    await openInterview(page);
+    const result = page.getByRole("region", { name: "면접 결과" });
+    const past = page.getByRole("region", { name: "지난 면접 기록" });
+    await page.getByRole("button", { name: "음성 면접 시작" }).click();
+    await say(page, "첫 답");
+    await say(page, "둘째 답");
+    await expect(result).toContainText("70점");
+    await expect(past).toHaveCount(0); // 방금 본 결과는 위에 한 번만 보여 준다
+
+    await page.reload();
+    await expect(page.getByRole("button", { name: "음성 면접 시작" })).toBeVisible();
+    await past.getByText(/12월 24일.*70점/).click();
+    await expect(past.getByText("첫 답")).toBeVisible();
+
+    await page.getByRole("button", { name: "음성 면접 시작" }).click();
+    await say(page, "새 답");
+    await say(page, "새 둘째 답");
+    await expect(result.locator("visible=true")).toHaveCount(2); // 방금 본 결과와 펼쳐 둔 지난 기록
+    await page.reload();
+    await expect(past.getByText(/12월 24일.*70점/)).toHaveCount(2);
+    await page.setViewportSize({ width: 375, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: test.info().outputPath("records.png"), fullPage: true });
   });
 
   test("음성 면접은 카메라 없이 질문을 듣고 말로 답한다", async ({ page }) => {

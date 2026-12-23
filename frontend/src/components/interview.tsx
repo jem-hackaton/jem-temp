@@ -8,7 +8,8 @@ import { ScoreMark } from "@/components/score-mark";
 import { Button } from "@/components/ui/button";
 import { VoiceBars, VoiceOrb } from "@/components/voice-visuals";
 import { request, requestBlob } from "@/lib/api";
-import type { Clip, ClipStore } from "@/lib/clips";
+import { useClips } from "@/lib/clips";
+import type { Clip } from "@/lib/clips";
 import { MannerTracker } from "@/lib/manner";
 import { useMicLevel } from "@/lib/sound";
 import { useSpeech } from "@/lib/speech";
@@ -123,7 +124,7 @@ function Report({ report }: { report: NonNullable<Interview["report"]> }) {
 }
 
 /** 끝난 면접의 결과: 총평과 답변별 피드백. 클립은 방금 본 화상 면접에만 있다 */
-export function InterviewResult({ interview, clips, children }: { interview: Interview; clips: ClipStore["clips"]; children?: ReactNode }) {
+export function InterviewResult({ interview, clips, children }: { interview: Interview; clips?: Record<number, Clip[]>; children?: ReactNode }) {
   if (!interview.report) return null;
   return (
     <>
@@ -131,7 +132,7 @@ export function InterviewResult({ interview, clips, children }: { interview: Int
       <div className="panel space-y-8 p-5 sm:p-8">
         <ol className="space-y-8">
           {interview.turns.map((t, i) => (
-            <Turn key={i} turn={t} number={i + 1} clips={clips[i]} />
+            <Turn key={i} turn={t} number={i + 1} clips={clips?.[i]} />
           ))}
         </ol>
         {children}
@@ -175,12 +176,10 @@ function ModeButtons({ verb, disabled, onPick, variant }: { verb: string; disabl
 export function InterviewRoom({
   postingId,
   interview,
-  clips,
   onChange,
 }: {
   postingId: string;
   interview: Interview | null;
-  clips: ClipStore; // 면접이 끝나 이 화면이 사라져도 결과에서 볼 수 있게 부모가 들고 있다
   onChange: (i: Interview) => void;
 }) {
   const [busy, setBusy] = useState<InterviewRequest["action"] | "prepare" | "hearing" | null>(null);
@@ -192,6 +191,7 @@ export function InterviewRoom({
   const videoRef = useRef<HTMLVideoElement>(null);
   const tracker = useRef<MannerTracker | null>(null);
   const answerStart = useRef(0);
+  const clips = useClips(postingId);
   const speech = useSpeech();
   const voice = useVoice();
   const mic = useMicLevel();

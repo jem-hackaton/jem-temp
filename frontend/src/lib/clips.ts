@@ -128,4 +128,3 @@ export function useClips(key: string) {
 
   return { clips, put, clear };
 }
-export type ClipStore = ReturnType<typeof useClips>;
