@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import type { Me, SavedPosting } from "../src/lib/types";
 import { signIn } from "./login";
 
 // 실제 백엔드(tests/e2e_app.py)에 두 사람이 따로 접속한다. e2e-mate는 준비 카드 하나를 가진 사람이다
@@ -91,3 +92,43 @@ test("없는 초대 링크면 알려 주고 새 크루를 만들 수 있다", as
   await page.getByRole("button", { name: "새 크루 만들기" }).click();
   await expect(page.getByLabel("크루 이름")).toBeVisible();
 });
+
+const saved = (id: string): SavedPosting => ({
+  posting: { id, title: `공고 ${id}`, type: "intern", org: "회사", deadline: null, tags: [], url: null, apply_url: null, source: "테스트", details: {}, custom: false },
+  saved_at: "2026-12-23",
+  source_text: null,
+  analysis: null,
+  stages: [],
+  rejected: false,
+  passed: false,
+  record: null,
+});
+
+for (const width of [375, 640, 768, 1024, 1440]) {
+  test(`${width}px에서 메뉴와 화면이 가로로 넘치지 않는다`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const me: Me = { spec: null, saved: Array.from({ length: 12 }, (_, i) => saved(`p${i}`)), storage: "supabase" }; // 메뉴의 개수가 두 자리일 때
+    await signIn(page);
+    await page.route("http://localhost:8000/api/me", (route) =>
+      route.request().method() === "OPTIONS"
+        ? route.fallback()
+        : route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: me }),
+    );
+    await page.goto("/crew");
+    await expect(page.getByRole("link", { name: "담은 공고 12" })).toBeVisible();
+    await expect(page.getByLabel("크루 이름")).toBeVisible();
+
+    const nav = page.getByRole("navigation", { name: "주 메뉴" });
+    await expect(nav.getByRole("link")).toHaveCount(8);
+    await nav.getByRole("link", { name: "크루" }).click({ trial: true }); // 밀어서 마지막 메뉴까지 누를 수 있다
+    const [navBox, logoBox, barBox] = await Promise.all([
+      nav.boundingBox(),
+      page.getByRole("link", { name: "취뽀챌린저" }).boundingBox(),
+      nav.locator("..").boundingBox(),
+    ]);
+    // 좁은 화면에서는 메뉴가 로고 아래 줄로 내려간다
+    if (navBox!.y < logoBox!.y + logoBox!.height) expect(navBox!.x).toBeGreaterThanOrEqual(logoBox!.x + logoBox!.width);
+    expect(navBox!.x + navBox!.width).toBeLessThanOrEqual(barBox!.x + barBox!.width);
+    expect(await noOverflow(page)).toBe(true);
+  });
+}

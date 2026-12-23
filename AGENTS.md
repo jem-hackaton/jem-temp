@@ -197,7 +197,7 @@
 - **E2E에서 가짜 음성 인식을 넣었는데 `답변을 알아듣지 못했어요`** → 요즘 Chrome에는 접두사 없는 `SpeechRecognition`도 있어서 `webkitSpeechRecognition`만 바꾸면 진짜가 쓰임 → `e2e/board.spec.ts`의 `fakeSpeech`처럼 둘 다 바꾼다.
 - **Playwright에서 `Cannot use({ launchOptions }) in a describe group`** → 브라우저 실행 옵션은 워커를 새로 띄워야 해서 describe 안에서 못 바꿈 → 가짜 카메라 옵션(`--use-fake-device-for-media-stream`)은 `playwright.config.ts`에 두고, 카메라 권한(`permissions`)만 테스트에서 준다.
 - **다른 worktree가 3000/8000 포트를 쓰면 E2E가 `already used`로 실패** → 포트가 고정돼 있음 → 남의 서버를 끄지 말고, 설정과 `e2e/`를 임시로 복사해 포트를 바꿔 돌린다.
-- **E2E를 여러 묶음으로 나눠 동시에 돌리면 `price`, `spec`, `transfer`, `crew`가 실패** → 이 테스트들은 `request`로 백엔드에 직접 접속해 상태를 바꾸므로, 브라우저의 포트만 바꾸면 다른 백엔드를 고치게 됨 → 한 묶음에 넣고 테스트 파일의 주소도 그 백엔드로 맞춘다.
+- **E2E를 여러 묶음으로 나눠 동시에 돌리면 `price`, `spec`, `transfer`, `committee`, `crew`가 실패** → 이 테스트들은 `request`로 백엔드에 직접 접속해 상태를 바꾸므로, 브라우저의 포트만 바꾸면 다른 백엔드를 고치게 됨 → 한 묶음에 넣고 테스트 파일의 주소도 그 백엔드로 맞춘다.
 - **E2E에서 `getByText`가 이전 페이지 요소까지 잡음** → Cache Components가 켜져 있어 지나온 페이지가 숨겨진 채 DOM에 남음 → `getByRole`이나 `exact: true`로 좁힌다.
 - **SSE를 `EventSource`로 받으면 POST를 못 보냄** → `EventSource`는 GET 전용 → `src/lib/api.ts`의 `streamEvents()`(fetch + 스트림 파싱)를 쓴다.
 - **shadcn 컴포넌트가 `import { cn } from "cn"`** → shadcn base-nova 스타일은 `cn` 패키지를 씀 (오타 아님) → 그대로 둔다.

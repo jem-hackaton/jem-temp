@@ -105,9 +105,15 @@ def _task(t: DraftTask) -> StudyTask:
                      amount=_clean(t.amount), done_when=_clean(t.done_when), site=_site(t.site_id))
 
 
+def _known(spec: Spec | None) -> str:
+    """이미 아는 것을 빼는 데 필요한 만큼만 보낸다. 긴 경험 설명, 포트폴리오, 링크는 보내지 않는다."""
+    items = spec_items(spec).values() if spec else []
+    return "\n".join(t for t in items if not t.startswith(("포트폴리오: ", "링크: ")) and " 내용: " not in t)
+
+
 async def create(card: Card, spec: Spec | None, daily: int) -> Study:
     count, budget = split(card.hours, daily)
-    known = "\n".join(spec_items(spec).values()) if spec else ""
+    known = _known(spec)
     draft = await generate_structured(
         f"{_card(card)}\n\n이미 아는 것:\n{known}\n\n{_options()}", DraftStudy,
         system=f"취업 준비생에게 어떻게 공부할지 알려 주는 공부법을 만든다. {METHODS[card.kind]} "

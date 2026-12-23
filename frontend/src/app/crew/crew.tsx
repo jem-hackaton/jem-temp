@@ -284,7 +284,7 @@ function ShareSettings({ share, busy, onChange }: { share: CrewShare; busy: bool
     <section className="panel p-5 sm:p-8">
       <h2 className="section-title">크루에 공개할 내용</h2>
       <p className="mt-2 text-sm break-keep text-muted-foreground">
-        이름, 연락처 같은 인적사항과 링크, 포트폴리오는 어떤 설정에서도 보이지 않아요.
+        스펙에 적은 이름과 연락처 같은 인적사항, 링크, 포트폴리오는 어떤 설정에서도 보이지 않아요.
       </p>
       <div className="mt-4 divide-y">
         <Toggle label="진행률" hint="끄면 내가 끝낸 시간이 열차에 더해지지 않아요." on={share.progress} disabled={busy} onChange={(progress) => onChange({ ...share, progress })} />

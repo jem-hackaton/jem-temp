@@ -572,7 +572,7 @@ export default function PlanPage() {
   return (
     <Page
       art="cubes"
-      title="준비 일정"
+      title="일정 관리"
       lead={
         <p role="status">
           {analyzing.size > 0
