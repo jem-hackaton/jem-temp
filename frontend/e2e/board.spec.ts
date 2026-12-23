@@ -194,7 +194,6 @@ async function mockApi(page: Page) {
       plan.cards.find((c) => c.id === id)!.status = req.postDataJSON().status;
       return json(plan);
     }
-    if (path === "/api/spec/parse") return json(SPEC);
     if (path === "/api/spec") {
       me.spec = req.postDataJSON();
       return json(me);
@@ -231,10 +230,15 @@ async function mockApi(page: Page) {
 test("스펙 등록 → 겹치는 공고 먼저 보기 → 담기 → 갭 분석 → 빼기", async ({ page }) => {
   await mockApi(page);
   await page.goto("/spec");
-  await page.getByRole("button", { name: "예시로 채우기" }).click();
-  await page.getByRole("button", { name: "항목별로 정리" }).click();
-  await expect(page.locator("input[name=skills]")).toHaveValue("Java");
+  await page.getByLabel("이름", { exact: true }).fill("김세종");
+  await page.getByLabel("학교").fill("세종대");
+  await page.getByLabel("희망 직무").fill("백엔드 개발자");
+  await page.getByLabel("기술 (쉼표로 구분)", { exact: true }).fill("Java");
+  await page.getByLabel("프로젝트 이름").fill("학식 알리미");
+  await page.getByLabel("사용 기술").fill("Java");
+  const put = page.waitForRequest((r) => r.method() === "PUT" && r.url().endsWith("/api/spec"));
   await page.getByRole("button", { name: "스펙 저장" }).click();
+  expect((await put).postDataJSON()).toEqual(SPEC);
   await page.getByRole("link", { name: "나와 겹치는 공고 보기" }).click();
 
   // JavaScript 공고가 Java로 잘못 잡히지 않고, 겹치는 공고가 마감이 늦어도 먼저 온다
@@ -409,6 +413,21 @@ test("유형과 검색어로 공고를 거른다", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(["서버 인턴"]);
   await page.getByLabel("공고 검색").fill("없는 회사");
   await expect(page.getByText("조건에 맞는 공고가 없어요.", { exact: false })).toBeVisible();
+});
+
+test("마감일이 달력에 없는 날짜면 확인이 필요하다고 알린다", async ({ page }) => {
+  await mockApi(page);
+  await page.route("http://localhost:8000/api/postings", (route) =>
+    route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { postings: [posting("bad", "날짜가 잘못된 공고", { deadline: "2026-12-98" })], sources: [] },
+    }),
+  );
+  await page.goto("/postings");
+  const row = page.getByRole("listitem").filter({ hasText: "날짜가 잘못된 공고" });
+  await expect(row).toContainText("확인 필요");
+  await expect(row).not.toContainText("NaN");
+  await expect(row).not.toContainText("상시");
 });
 
 test("서버에 연결하지 못하면 안내하고 다시 불러올 수 있다", async ({ page }) => {

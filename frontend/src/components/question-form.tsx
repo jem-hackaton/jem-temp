@@ -25,7 +25,7 @@ export function QuestionForm({
 
   return (
     <form
-      className="mb-8 space-y-4 rounded-[1.75rem] bg-tint p-5 sm:p-10"
+      className="panel mb-4 space-y-4 p-5 sm:p-8"
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);

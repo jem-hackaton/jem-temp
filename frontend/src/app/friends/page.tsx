@@ -1,7 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import hourglass from "@/art/hourglass.webp";
+import rings from "@/art/rings.webp";
 import { Dday } from "@/components/dday";
 import { Page } from "@/components/page";
 import { Badge } from "@/components/ui/badge";
@@ -19,12 +22,13 @@ const linkClass = "font-medium text-brand underline underline-offset-4";
 
 function FinishedSummary() {
   return (
-    <section aria-label="친구가 먼저 끝낸 준비" className="feature">
-      <p className="feature-title">
+    <section aria-label="친구가 먼저 끝낸 준비" className="feature relative isolate flex flex-col overflow-hidden">
+      <Image src={hourglass} alt="" fill sizes="(min-width: 1024px) 60rem, 200vw" className="-z-10 object-cover object-[60%_50%] opacity-45 mix-blend-luminosity" />
+      <p className="feature-title mb-24">
         친구들이 먼저 끝낸 준비에서{" "}
-        <strong className="font-normal whitespace-nowrap">{SAVED_HOURS}시간</strong>을 아꼈어요.
+        <strong className="font-extrabold whitespace-nowrap">{SAVED_HOURS}시간</strong>을 아꼈어요.
       </p>
-      <ul className="mt-8 divide-y divide-foreground/15 border-y border-foreground/15">
+      <ul className="mt-auto divide-y divide-white/25 border-y border-white/25">
         {FRIENDS.map(({ name, finished }) => (
           <li key={name} className="flex justify-between gap-3 py-3">
             <span className="min-w-0 break-keep">{finished.title}</span>
@@ -41,7 +45,7 @@ function FinishedSummary() {
 
 function OverlapItem({ overlap: { card, doing, finished } }: { overlap: Overlap }) {
   return (
-    <li className="rounded-2xl bg-card p-5 text-sm break-keep">
+    <li className="rounded-2xl bg-tint p-5 text-sm break-keep">
       <h3 className="text-base font-semibold">{card.title}</h3>
       <ul className="mt-2 space-y-2">
         {doing.map(({ friend, prep }) => (
@@ -88,7 +92,7 @@ function Together({ posting }: { posting: Posting }) {
     <>
       <section aria-label="같은 공고를 준비하는 친구">
         <h2 className="section-title">같은 공고를 준비하는 친구</h2>
-        <div className="mt-4 flex gap-4 rounded-2xl bg-card p-5">
+        <div className="mt-4 flex gap-4 rounded-2xl bg-primary/20 p-5">
           <Dday deadline={posting.deadline} />
           <div className="min-w-0 break-keep">
             <p className="font-semibold">{posting.title}</p>
@@ -132,15 +136,20 @@ function FriendCard({ friend, shared }: { friend: Friend; shared?: Posting }) {
   ];
   return (
     <li className="panel flex flex-col gap-6 p-5 break-keep sm:p-7">
-      <div>
-        <h3 className="section-title">{friend.name}</h3>
-        <p className="text-sm text-muted-foreground">희망 직무: {friend.role}</p>
+      <div className="flex items-center gap-4">
+        <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-full bg-[linear-gradient(140deg,#5b8cff,#0b2bb0)] text-xl font-semibold">
+          {friend.name[0]}
+        </span>
+        <div>
+          <h3 className="text-2xl font-semibold tracking-[-0.03em]">{friend.name}</h3>
+          <p className="text-sm text-muted-foreground">희망 직무: {friend.role}</p>
+        </div>
       </div>
-      <dl className="grid grid-cols-3 divide-x border-y py-4 text-center">
+      <dl className="grid grid-cols-3 gap-2 *:rounded-2xl *:bg-tint *:p-4">
         {counts.map(({ label, count }) => (
           <div key={label} className="flex flex-col-reverse gap-1">
             <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className="font-display text-4xl leading-none font-light text-brand">{count}</dd>
+            <dd className="text-3xl leading-none font-semibold tracking-tight">{count}</dd>
           </div>
         ))}
       </dl>
@@ -168,10 +177,10 @@ function FriendCard({ friend, shared }: { friend: Friend; shared?: Posting }) {
           ))}
         </ul>
       </div>
-      <div className="mt-auto rounded-2xl bg-tint p-5 text-sm">
+      <div className="mt-auto rounded-2xl bg-paper p-5 text-sm text-ink">
         <h4 className="font-semibold">먼저 끝낸 준비: {finished.title}</h4>
         <p className="mt-1.5">{finished.tip}</p>
-        <p className="mt-1.5 font-medium text-brand">
+        <p className="mt-1.5 font-semibold text-primary">
           {finished.planned}시간을 예상했는데 {finished.hours}시간에 끝냈어요.
         </p>
       </div>
@@ -184,14 +193,14 @@ export default function FriendsPage() {
   const posting = me?.saved.find((s) => !s.rejected)?.posting;
 
   return (
-    <Page title="친구">
+    <Page art={rings} title="친구" lead="같은 공부를 먼저 끝낸 친구의 방법을 빌려 오세요.">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm break-keep">
         <Badge className="h-7 px-3 text-sm">예시 데이터</Badge>
         <p>친구와 친구의 기록은 모두 지어낸 예시예요. 내가 담은 공고와 내 일정만 실제 내용이에요.</p>
       </div>
-      <div className="mt-8 grid items-start gap-6 lg:grid-cols-2">
+      <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <FinishedSummary />
-        <div className="rounded-[1.75rem] bg-tint p-5 sm:p-10">
+        <div className="panel p-5 sm:p-8">
           {posting ? (
             <Together posting={posting} />
           ) : (
@@ -213,7 +222,7 @@ export default function FriendsPage() {
           )}
         </div>
       </div>
-      <section aria-label="친구들의 준비" className="mt-16">
+      <section aria-label="친구들의 준비" className="mt-10">
         <h2 className="section-title">친구들의 준비</h2>
         <ul className="mt-4 grid gap-4 lg:grid-cols-3">
           {FRIENDS.map((f) => (

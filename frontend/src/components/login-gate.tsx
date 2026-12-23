@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { Fragment } from "react";
+import hourglass from "@/art/hourglass.webp";
 import { Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
@@ -19,6 +20,7 @@ export function LoginGate({ children }: { children: React.ReactNode }) {
   if (user === undefined) return <Page title="불러오는 중이에요" />;
   return (
     <Page
+      art={hourglass}
       title="로그인하고 준비를 시작하세요"
       lead="담은 공고, 내 스펙, 준비 일정, 자소서와 면접 기록을 내 계정에 저장해요."
     >
