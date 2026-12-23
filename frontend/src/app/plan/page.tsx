@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
 import { usePlan } from "@/hooks/use-plan";
-import { daysLeft, ddayLabel, safeUrl } from "@/lib/postings";
+import { daysLeft, ddayLabel, prepareHref, safeUrl } from "@/lib/postings";
 import type { CardKind, CardStatus, ExamInfo, PlanCard, PlanView, Posting } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -103,6 +103,24 @@ function PlanCardItem({
         names[0] && <p className="mt-1 truncate text-muted-foreground">{names[0].short}</p>
       )}
       {!done && card.exam && <Exam exam={card.exam} />}
+      {!done && (card.kind === "resume" || card.kind === "essay") && (
+        <ul className="mt-2 space-y-1">
+          {names.map((n) => (
+            <li key={n.id}>
+              <Link
+                className="font-medium text-primary underline underline-offset-4"
+                href={prepareHref(
+                  n.id,
+                  card.kind === "resume" ? "resume" : "essay",
+                  card.sources.find((s) => s.posting_id === n.id)?.text,
+                )}
+              >
+                {names.length > 1 ? `${n.short}에 쓰기` : "AI와 함께 쓰기"}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="mt-2 flex items-start justify-between gap-2">
         <details className="min-w-0 flex-1 pt-1 text-muted-foreground">
           <summary className="cursor-pointer">자세히</summary>

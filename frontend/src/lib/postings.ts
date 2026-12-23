@@ -23,6 +23,15 @@ export function ddayLabel(days: number | null): string {
   return days === 0 ? "오늘" : `D-${days}`;
 }
 
+export type PrepareTab = "resume" | "essay";
+
+/** 공고별 이력서·자소서 도우미 주소 */
+export function prepareHref(postingId: string, tab: PrepareTab, question?: string): string {
+  const params = new URLSearchParams({ posting: postingId, tab });
+  if (question) params.set("q", question);
+  return `/prepare?${params}`;
+}
+
 /** 외부에서 온 링크는 http(s)만 허용한다 */
 export function safeUrl(url: string | null): string | undefined {
   return url && /^https?:\/\//i.test(url) ? url : undefined;

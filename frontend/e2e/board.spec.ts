@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import type { Me, PlanCard, PlanView, Posting, SavedPosting, Spec } from "../src/lib/types";
+import type { DocumentsView, Me, PlanCard, PlanView, Posting, SavedPosting, Spec, Writing } from "../src/lib/types";
 
 // 외부 공고 출처와 LLM에 의존하지 않도록 API 응답을 흉내 낸다. 실제 API는 backend/tests/test_jobs.py 에서 확인한다
 const API = "http://localhost:8000/api/**";
@@ -59,6 +59,12 @@ const planCard = (id: string, title: string, over: Partial<PlanCard>): PlanCard 
 async function mockApi(page: Page) {
   const me: Me = { spec: null, saved: [], storage: "supabase" };
   const plan: PlanView = { cards: [], focus: [], warnings: [], saved_hours: 0, needs_sync: true };
+  const docs: DocumentsView = {
+    resume: null,
+    essays: {},
+    questions: [{ text: "협업 경험(700자)", limit: 700 }],
+    questions_basis: "original",
+  };
   await page.route(API, async (route) => {
     const req = route.request();
     const path = new URL(req.url()).pathname;
@@ -74,6 +80,29 @@ async function mockApi(page: Page) {
     if (path === "/api/postings")
       return json({ postings: POSTINGS, sources: [{ name: "동아리", count: 0, live: false }] });
     if (path === "/api/me") return json(me);
+    if (path.endsWith("/documents")) {
+      if (req.method() === "GET") return json(docs);
+      const { action, question, text, note } = req.postDataJSON();
+      const evaluation = (score: number) => ({
+        score,
+        criteria: [{ name: "구체성", score: score / 4, reason: "이유예요.", suggestion: "숫자를 넣으세요." }],
+        questions: ["오류가 얼마나 줄었나요?"],
+      });
+      const base = { text, evidence: [], evaluation: null, note, adapted_from: null, previous: null };
+      const evidence = [
+        { sentence: "API 형식을 맞췄습니다.", sources: ["프로젝트: 학식 알리미"] },
+        { sentence: "꾸준히 배우겠습니다.", sources: [] },
+      ];
+      const w: Writing =
+        action === "draft"
+          ? { ...base, text: "API 형식을 맞췄습니다. 꾸준히 배우겠습니다.", evidence }
+          : action === "evaluate"
+            ? { ...base, evidence, evaluation: evaluation(68) }
+            : { ...base, text: note, evaluation: evaluation(84), previous: { text, evidence, evaluation: evaluation(68) } };
+      if (question === null) docs.resume = w;
+      else docs.essays[question] = w;
+      return json(w);
+    }
     if (path === "/api/plan") return json(plan);
     if (path === "/api/plan/sync") {
       const ids = me.saved.map((s) => s.posting.id);
@@ -172,6 +201,32 @@ test("담은 공고 → 겹치는 준비를 합친 일정 → 버튼과 끌어�
 
   await page.reload();
   await expect(column("완료").getByRole("heading", { name: "지원서 제출하기" })).toBeVisible();
+});
+
+test("자소서 초안 → 평가 → 질문에 답해 개선 → 점수 변화", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "서버 인턴 담기" }).click();
+  await page.getByRole("link", { name: /담은 공고/ }).click();
+  await page.getByRole("link", { name: "이력서·자소서 쓰기" }).click();
+  await page.getByRole("link", { name: "자기소개서" }).click();
+
+  const answer = page.getByRole("textbox", { name: "협업 경험(700자)" });
+  await page.getByRole("button", { name: "초안 쓰기" }).click();
+  await expect(answer).toHaveValue(/API 형식을 맞췄습니다/);
+  await expect(page.getByText("내 생각과 맞는지 확인할 문장 1개")).toBeVisible();
+
+  await page.getByRole("button", { name: "평가받기" }).click();
+  await expect(page.getByRole("region", { name: "평가" })).toContainText("68점");
+  await expect(page.getByText("오류가 얼마나 줄었나요?")).toBeVisible();
+
+  await page.getByLabel("질문의 답이나 더 넣을 내용").fill("오류가 6건에서 1건으로 줄었습니다.");
+  await page.getByRole("button", { name: "개선 반영" }).click();
+  await expect(page.getByRole("region", { name: "평가" })).toContainText("68점 → 84점");
+  await expect(answer).toHaveValue("오류가 6건에서 1건으로 줄었습니다.");
+
+  await page.reload();
+  await expect(answer).toHaveValue("오류가 6건에서 1건으로 줄었습니다.");
 });
 
 test("유형과 검색어로 공고를 거른다", async ({ page }) => {
