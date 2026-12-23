@@ -567,6 +567,23 @@ test("마감일이 달력에 없는 날짜면 확인이 필요하다고 알린�
   await expect(row).not.toContainText("상시");
 });
 
+test("지원 페이지가 없어진 공고는 마감된 것 같다고 알린다", async ({ page }) => {
+  await mockApi(page);
+  const details = { "지원 자격": "Java 경험\nSQL 경험", "상세 출처": "공식 페이지 아님, 확인 필요\nhttps://example.com/jobs/1" };
+  await page.route("http://localhost:8000/api/postings", (route) =>
+    route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { postings: [posting("gone", "내려간 공고", { closed: true }), posting("open", "열린 공고", { details })], sources: [] },
+    }),
+  );
+  await page.goto("/postings");
+  const row = (title: string) => page.getByRole("listitem").filter({ hasText: title });
+  await expect(row("내려간 공고")).toContainText("마감된 것 같아요");
+  await expect(row("열린 공고")).not.toContainText("마감된 것 같아요");
+  await row("열린 공고").getByRole("heading").click();
+  await expect(row("열린 공고").getByText("공식 페이지 아님, 확인 필요")).toBeVisible();
+});
+
 test("공고를 10개씩 나눠 보여주고 페이지를 넘긴다", async ({ page }) => {
   await mockApi(page);
   const postings = Array.from({ length: 12 }, (_, i) => posting(`n${i + 1}`, `공고 ${i + 1}`, {}));
