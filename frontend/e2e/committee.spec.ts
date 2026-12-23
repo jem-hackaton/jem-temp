@@ -123,10 +123,10 @@ test("자소서 확인 → 서류 순위와 준비 효과 → 선택한 면접 �
 
   // 면접 도중 새로 고쳐도 이어서 답하고, 끝나면 최종 순위를 본다
   await page.getByRole("button", { name: "AI 면접 보기" }).click();
-  await page.getByRole("button", { name: "면접 시작" }).click();
+  await page.getByRole("button", { name: "화상 면접 시작" }).click();
   await expect(page.getByRole("heading", { name: "왜 Redis를 썼나요?" })).toBeVisible({ timeout: 30_000 });
   await page.reload();
-  await page.getByRole("button", { name: "면접 이어하기" }).click();
+  await page.getByRole("button", { name: "화상 면접 이어하기" }).click();
   await page.getByRole("button", { name: "답변 시작하기" }).click({ timeout: 30_000 });
   await page.evaluate(() => ((window as unknown as { __say: string }).__say = "느려서요"));
   await page.getByRole("button", { name: "답변 끝내기" }).click();
@@ -147,7 +147,7 @@ test("자소서 확인 → 서류 순위와 준비 효과 → 선택한 면접 �
 
   // 면접만 다시 보다가 그만두면 앞선 최종 순위가 남는다
   await page.getByRole("button", { name: "면접만 다시 보기" }).click();
-  await expect(page.getByRole("button", { name: "면접 시작" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "화상 면접 시작" })).toBeVisible();
   await page.getByRole("button", { name: "면접 그만두고 결과 보기" }).click();
   await expect(result).toContainText("31명 중 1위");
 

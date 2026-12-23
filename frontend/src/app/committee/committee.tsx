@@ -469,7 +469,7 @@ function Room({ item, userId, docs }: { item: SavedPosting; userId: string; docs
             <p className="mt-2 break-keep text-muted-foreground">
               {interviewed
                 ? "가상 지원자의 면접 점수는 그대로 두고 내 점수만 바꿔서, 면접이 나아졌는지 알 수 있어요."
-                : "선택이에요. 서류 40%, 면접 60%로 최종 순위를 매겨요. 카메라와 마이크가 필요하고 10분쯤 걸려요."}{" "}
+                : "선택이에요. 서류 40%, 면접 60%로 최종 순위를 매겨요. 10분쯤 걸리고, 카메라 없이 음성으로만 볼 수도 있어요."}{" "}
               이 공고의 이전 AI 면접 기록은 새 면접으로 바뀌어요.
             </p>
           </div>

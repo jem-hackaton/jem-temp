@@ -9,7 +9,7 @@ from pydantic import BaseModel
 
 from app.jobs.analysis import UNTRUSTED, spec_items
 from app.jobs.writing import posting_text
-from app.llm.client import generate_structured
+from app.llm.client import generate_speech, generate_structured
 from app.schemas import (AnswerFeedback, AnswerSignals, Documents, Interview, InterviewReport, InterviewTurn, InterviewView,
                          SavedPosting, Spec)
 
@@ -84,6 +84,19 @@ async def answer(saved: SavedPosting, interview: Interview, text: str, signals: 
             return
     if interview.waiting:
         interview.turns.append(interview.waiting.pop(0))
+
+
+# ---------- 면접관 목소리 ----------
+
+VOICE = "cedar"
+VOICE_STYLE = ("한국 IT 회사의 실무 면접관이다. 맞은편 지원자에게 직접 묻듯 차분하고 자연스러운 서울말 대화체로 말한다. "
+               "낭독하듯 읽지 말고, 의미 단위로 짧게 쉬고 질문 끝을 부드럽게 올린다. "
+               "영어 기술 용어와 단위는 한국 개발자가 말하듯 읽는다(ms는 밀리초, API는 에이피아이).")
+
+
+async def ask_aloud(interview: Interview) -> bytes:
+    """지금 답할 질문을 면접관 목소리(mp3)로 만든다."""
+    return await generate_speech(interview.turns[-1].question, VOICE, VOICE_STYLE)
 
 
 # ---------- 태도 수치 ----------
