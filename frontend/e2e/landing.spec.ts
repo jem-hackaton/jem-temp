@@ -26,10 +26,17 @@ test("소개 화면은 바퀴를 한 번 굴리면 한 장씩 넘어간다", asy
 });
 
 test("움직임을 줄이도록 설정하면 보통 스크롤로 움직인다", async ({ page }) => {
+  const mismatches: string[] = []; // 서버가 그린 화면과 달라지면 React가 콘솔에 남긴다
+  page.on("console", (m) => /hydrat/i.test(m.text()) && mismatches.push(m.text()));
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await page.mouse.move(700, 450);
   await page.mouse.wheel(0, 100);
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(100);
+
+  // 카드 합치기는 움직임 없이 끝난 모습을 바로 보여 준다
+  await page.getByRole("button", { name: "한 번에 준비하기" }).click();
+  await expect(page.getByText("28시간을 아껴요", { exact: true })).toHaveCSS("opacity", "1");
+  expect(mismatches).toEqual([]);
 });
