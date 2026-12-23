@@ -42,7 +42,7 @@ export function PriceTag({ price, name }: { price: Price; name: string }) {
           <dl className="mt-3 space-y-1 border-t pt-3 tabular-nums">
             {[
               ["전체", `${price.full}시간`],
-              ["할인", `-${price.discount}시간`],
+              ["할인", price.discount ? `-${price.discount}시간` : "0시간"],
               ["남은 예상 시간", `${price.current}시간`],
             ].map(([label, value]) => (
               <div key={label} className="flex justify-between gap-3 last:font-semibold">
