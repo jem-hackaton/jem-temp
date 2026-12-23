@@ -27,13 +27,15 @@ test("공고 2개 담기 → 가격 → 공통 준비 완료 → 둘 다 할인 
   expect(await fits()).toBe(true);
 
   await page.goto("/plan");
-  await page.getByText("남은 시간과 분석 보기").click();
+  await page.getByRole("tab", { name: "시간 배분" }).click();
+  const hours = page.getByRole("group", { name: "하루 준비 시간" });
   const budget = page.getByRole("region", { name: "내 시간 잔액" });
   await expect(budget).toContainText("1월 29일까지 152시간");
-  await budget.getByRole("button", { name: "1시간", exact: true }).click();
+  await hours.getByRole("button", { name: "1시간", exact: true }).click();
   await expect(budget).toContainText("1월 29일까지 38시간");
-  await budget.getByRole("button", { name: "4시간", exact: true }).click();
+  await hours.getByRole("button", { name: "4시간", exact: true }).click();
   await expect(budget).toContainText("1월 29일까지 152시간");
+  await page.getByRole("tab", { name: "할 일" }).click();
   await expect(page.getByRole("heading", { name: "누리페이 지원서 제출하기" })).toBeVisible();
   await page.getByRole("button", { name: "자소서 공통 문항 쓰기 시작" }).click();
   await page.getByRole("button", { name: "자소서 공통 문항 쓰기 완료" }).click();
