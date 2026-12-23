@@ -35,6 +35,10 @@ def today() -> str:
     return datetime.now(KST).date().isoformat()
 
 
+def now() -> str:
+    return datetime.now(KST).isoformat()
+
+
 def valid_day(day: str | None) -> str | None:
     """달력에 있는 YYYY-MM-DD만 돌려준다. 출처가 2026-12-98 같은 마감일을 주기도 해서, 날짜를 계산하기 전에 거른다."""
     try:

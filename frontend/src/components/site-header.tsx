@@ -18,6 +18,7 @@ export function SiteHeader() {
     { href: "/plan", label: "일정 관리" },
     { href: "/committee", label: "취업 시뮬레이션" },
     { href: "/interview", label: "AI 면접" },
+    { href: "/crew", label: "크루" },
   ];
   const intro = pathname === "/"; // 소개에서는 시작하기에 집중하도록 메뉴를 숨긴다
   const nav = useRef<HTMLElement>(null);
