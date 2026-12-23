@@ -12,12 +12,13 @@ import { cn } from "@/lib/utils";
 const PAGE = 40;
 
 function Row({ posting, matched }: { posting: Posting; matched: string[] }) {
-  const { me, save, unsave } = useApp();
+  const { user, login, me, save, unsave } = useApp();
   const [pending, setPending] = useState(false);
   const saved = !!me?.saved.some((s) => s.posting.id === posting.id);
   const matchedSet = new Set(matched.map((k) => k.toLowerCase()));
 
   async function toggle() {
+    if (!user) return login();
     setPending(true);
     await (saved ? unsave(posting.id) : save(posting.id));
     setPending(false);
@@ -69,7 +70,7 @@ function Row({ posting, matched }: { posting: Posting; matched: string[] }) {
         variant={saved ? "secondary" : "outline"}
         aria-label={`${posting.title} ${saved ? "빼기" : "담기"}`}
         onClick={toggle}
-        disabled={pending || !me}
+        disabled={pending || (user !== null && !me)}
       >
         {saved ? "담김" : "담기"}
       </Button>

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { DocumentsView, Interview, Me, NextPosting, PlanCard, PlanView, Posting, SavedPosting, Spec, StudyView, Writing } from "../src/lib/types";
+import { signIn } from "./login";
 
 // 외부 공고 출처와 LLM에 의존하지 않도록 API 응답을 흉내 낸다. 실제 API는 backend/tests/test_jobs.py 에서 확인한다
 const API = "http://localhost:8000/api/**";
@@ -67,12 +68,13 @@ async function mockApi(page: Page) {
     questions: [{ text: "협업 경험(700자)", limit: 700 }],
     questions_basis: "original",
   };
+  await signIn(page);
   await page.route(API, async (route) => {
     const req = route.request();
     const path = new URL(req.url()).pathname;
     const headers = {
       "access-control-allow-origin": "*",
-      "access-control-allow-headers": "content-type,x-user-id",
+      "access-control-allow-headers": "content-type,authorization",
       "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE",
     };
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers });

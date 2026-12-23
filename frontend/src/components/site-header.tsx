@@ -37,7 +37,7 @@ function Notice() {
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const { me, error, clearError, loadError, reload } = useApp();
+  const { user, login, logout, me, error, clearError, loadError, reload } = useApp();
   const items = [
     { href: "/", label: "공고" },
     { href: "/saved", label: "담은 공고", count: me?.saved.length },
@@ -47,8 +47,20 @@ export function SiteHeader() {
   ];
   return (
     <>
-      <div className="px-3 pt-3 sm:px-5">
-        <Notice />
+      <div className="flex items-center gap-2 px-3 pt-3 sm:px-5">
+        <div className="min-w-0 flex-1">
+          <Notice />
+        </div>
+        {user === null && (
+          <Button variant="outline" onClick={login}>
+            로그인
+          </Button>
+        )}
+        {user && (
+          <Button variant="outline" title={user.email} onClick={logout}>
+            로그아웃
+          </Button>
+        )}
       </div>
       <header className="sticky top-3 z-10 mx-3 mt-3 sm:mx-5">
         <div className="glass flex h-16 items-center justify-between gap-1 px-2 sm:gap-2 sm:px-6">

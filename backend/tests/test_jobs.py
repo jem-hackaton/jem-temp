@@ -107,11 +107,6 @@ def test_expired_postings_are_hidden(monkeypatch):
 
 # ---------- 사용자별 저장 ----------
 
-def test_user_id_is_required(client):
-    assert client.get("/api/me").status_code == 422
-    assert client.get("/api/me", headers={"X-User-Id": "someone"}).status_code == 422
-
-
 def test_saved_postings_are_separate_per_user(client):
     assert client.post("/api/saved", json={"posting_id": "job-1"}, headers=A).status_code == 200
     assert [s["posting"]["id"] for s in client.get("/api/me", headers=A).json()["saved"]] == ["job-1"]

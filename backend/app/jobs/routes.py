@@ -1,6 +1,6 @@
 """스펙, 공고 보드, 담은 공고 API.
 
-사용자는 브라우저가 만든 UUID(X-User-Id)로 구분한다. 로그인은 없다.
+공고 목록만 공개하고, 나머지는 로그인한 사용자(UserId)만 쓴다.
 """
 
 import asyncio
@@ -10,10 +10,11 @@ import uuid
 from collections import defaultdict
 from collections.abc import Awaitable
 from datetime import datetime
-from typing import Annotated, TypeVar
+from typing import TypeVar
 
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, HTTPException
 
+from app.auth import UserId
 from app.jobs import analysis, interview, plan, recycle, study, writing
 from app.jobs.sources import KST, load_postings
 from app.jobs.store import get_store
@@ -24,7 +25,6 @@ from app.schemas import (AnalyzeRequest, Card, CardUpdate, DocumentsView, Import
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api")
-UserId = Annotated[str, Header(alias="X-User-Id", pattern=r"^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$")]
 T = TypeVar("T")
 
 
@@ -60,7 +60,7 @@ async def me(user: UserId) -> Me:
 
 
 @router.post("/spec/parse")
-async def parse_spec(req: SpecParseRequest) -> Spec:
+async def parse_spec(req: SpecParseRequest, _: UserId) -> Spec:
     return await _ai(analysis.parse_spec(req.text))
 
 

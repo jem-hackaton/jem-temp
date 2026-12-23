@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { Me, PlanCard, PlanView, SavedPosting } from "../src/lib/types";
+import { signIn } from "./login";
 
 // 친구는 화면에 든 예시 데이터고, 내 공고와 일정만 API 응답을 흉내 낸다
 const API = "http://localhost:8000/api/**";
@@ -44,8 +45,9 @@ const card = (id: string, title: string, over: Partial<PlanCard> = {}): PlanCard
 async function mockApi(page: Page, postings: SavedPosting[], cards: PlanCard[] | null = []) {
   const me: Me = { spec: null, saved: postings, storage: "supabase" };
   const plan: PlanView = { cards: cards ?? [], focus: [], warnings: [], saved_hours: 0, needs_sync: false };
+  await signIn(page);
   await page.route(API, (route) => {
-    const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type,x-user-id" };
+    const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type,authorization" };
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers });
     const path = new URL(route.request().url()).pathname;
     if (path === "/api/me") return route.fulfill({ headers, json: me });

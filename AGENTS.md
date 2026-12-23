@@ -100,7 +100,7 @@
 - `POST /api/agent/run` `{message, session_id?}` → SSE 이벤트 스트림. 직전 `session` 이벤트의 `session_id`를 보내면 같은 대화를 이어간다. 서버에 없는 세션이면 새 대화로 시작하고 `notice`를 보낸다.
 - `POST /api/agent/approve` `{session_id, approved, feedback?}` → SSE 이벤트 스트림
 - `POST /api/reset` `{session_id?}`: 그 세션만 지운다. `GET /health`
-- 아래 API는 `X-User-Id`(브라우저가 만든 UUID) 헤더가 필요하다. 단, `GET /api/postings`와 `POST /api/spec/parse`는 필요 없다.
+- 아래 API는 `Authorization: Bearer <Supabase 로그인 토큰>` 헤더가 필요하다(없거나 틀리면 401). `GET /api/postings`만 로그인 없이 쓴다. 새 엔드포인트는 `app/auth.py`의 `UserId`를 받는다.
   - `GET /api/postings`: 모집 중인 공고와 출처별 실시간 여부. `GET /api/me`: 내 스펙, 담은 공고
   - `POST /api/spec/parse` `{text}` → 스펙 초안(저장 안 함). `PUT /api/spec`: 저장
   - `POST /api/saved` `{posting_id}`, `POST /api/saved/import` `{text, url?}`, `POST /api/saved/{id}/analyze` `{text?}`, `DELETE /api/saved/{id}`
@@ -169,6 +169,8 @@
 - **배포 후 대화 세션이 사라짐 / 첫 요청이 1분 걸림** → Render free는 15분 동안 트래픽이 없으면 잠들고 디스크와 메모리가 초기화됨 → 심사 전에 `/health`로 깨우고, 상태는 Supabase에 저장한다.
 
 - **링커리어를 서버에서 불러오면 403** → curl로는 열려도 httpx 요청은 거절함 → 우회하지 않는다. 허용된 출처만 쓴다 (ADR 0009).
+- **로그인해도 `서버에 로그인 설정이 없어요`(503)** → 백엔드에 `SUPABASE_URL`/`SUPABASE_SECRET_KEY`가 없음 → 로컬과 Render에 넣는다. 프론트의 `NEXT_PUBLIC_SUPABASE_URL`과 같은 프로젝트여야 한다.
+- **백엔드 테스트의 `X-User-Id` 헤더** → 실제 서버는 받지 않고 `conftest.py`의 `login` 픽스처가 로그인한 사용자로 바꿔 줌 → 실제 토큰 확인은 `tests/test_auth.py`에서 한다.
 - **담은 공고와 스펙이 서버 재시작 후 사라짐** → `SUPABASE_URL`/`SUPABASE_SECRET_KEY`가 없으면 메모리에 저장함 → Supabase SQL Editor에서 `backend/sql/schema.sql`을 실행하고 환경 변수를 넣는다.
 
 ### 프론트

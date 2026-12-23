@@ -2,12 +2,16 @@
 
 import json
 from types import SimpleNamespace as NS
+from typing import Annotated
 
 import pytest
+from fastapi import Header
 from fastapi.testclient import TestClient
 
 import app.agent.loop as loop
+from app.auth import current_user
 from app.config import get_settings
+from app.main import app
 
 
 @pytest.fixture(autouse=True)
@@ -21,6 +25,14 @@ def isolated_settings(monkeypatch, tmp_path):
     yield
     get_settings.cache_clear()
     loop.SESSIONS.clear()
+
+
+@pytest.fixture(autouse=True)
+def login(monkeypatch):
+    """로그인은 test_auth.py에서만 확인하고, 다른 테스트는 X-User-Id 헤더의 사용자로 로그인한 것으로 본다."""
+    def user(x_user_id: Annotated[str, Header()]) -> str:
+        return x_user_id
+    monkeypatch.setitem(app.dependency_overrides, current_user, user)
 
 
 def set_demo_mode(monkeypatch, mode: str):

@@ -1,3 +1,4 @@
+import { getSupabase, hasSupabase } from "./supabase";
 import type { AgentEvent } from "./types";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -63,14 +64,11 @@ export async function postJson<T>(path: string, body?: unknown): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-/** 로그인 대신 브라우저마다 만든 UUID로 사용자를 구분한다 */
-function getUserId(): string {
-  let id = localStorage.getItem("user_id");
-  if (!id) {
-    id = crypto.randomUUID();
-    localStorage.setItem("user_id", id);
-  }
-  return id;
+/** 로그인한 사용자의 토큰. 만료됐으면 Supabase가 새로 받아 온다 */
+async function authHeader(): Promise<Record<string, string>> {
+  if (!hasSupabase) return {};
+  const { data } = await getSupabase().auth.getSession();
+  return data.session ? { Authorization: `Bearer ${data.session.access_token}` } : {};
 }
 
 /** 사용자별 JSON API. 실패하면 서버가 보낸 안내 문구로 에러를 던진다 */
@@ -79,7 +77,7 @@ export async function request<T>(method: "GET" | "POST" | "PUT" | "PATCH" | "DEL
   try {
     res = await fetch(`${API_URL}${path}`, {
       method,
-      headers: { "Content-Type": "application/json", "X-User-Id": getUserId() },
+      headers: { "Content-Type": "application/json", ...(path === "/api/postings" ? {} : await authHeader()) },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {

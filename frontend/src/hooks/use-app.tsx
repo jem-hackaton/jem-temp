@@ -2,9 +2,15 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { request } from "@/lib/api";
+import { getSupabase, hasSupabase } from "@/lib/supabase";
 import type { Me, PostingList, SavedPosting, Spec } from "@/lib/types";
 
+type User = { id: string; email: string };
+
 type AppState = {
+  user: User | null | undefined; // undefined: 로그인했는지 확인하는 중
+  login: () => Promise<void>;
+  logout: () => Promise<void>;
   me: Me | null;
   board: PostingList | null;
   loadError: string | null;
@@ -31,19 +37,45 @@ export function useApp(): AppState {
 const message = (e: unknown) => (e instanceof Error ? e.message : "알 수 없는 오류가 났어요.");
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<User | null | undefined>(hasSupabase ? undefined : null);
   const [me, setMe] = useState<Me | null>(null);
   const [board, setBoard] = useState<PostingList | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [analyzing, setAnalyzing] = useState<ReadonlySet<string>>(new Set());
 
-  const load = useCallback(() => {
-    const fail = (e: unknown) => setLoadError(message(e));
-    request<Me>("GET", "/api/me").then(setMe, fail);
-    request<PostingList>("GET", "/api/postings").then(setBoard, fail);
+  useEffect(() => {
+    if (!hasSupabase) return;
+    // Google 로그인을 취소하거나 실패하면 주소에 error를 붙여 돌아온다
+    const failed = /[?&#]error=/.test(window.location.search + window.location.hash);
+    const { data } = getSupabase().auth.onAuthStateChange((event, session) => {
+      const next = session && { id: session.user.id, email: session.user.email ?? "" };
+      setUser((u) => (u && next && u.id === next.id ? u : next)); // 토큰만 갱신됐으면 그대로 둔다
+      if (event === "INITIAL_SESSION" && failed && !session) setError("Google 로그인을 끝내지 못했어요. 다시 시도해 주세요.");
+    });
+    return () => data.subscription.unsubscribe();
   }, []);
 
-  useEffect(load, [load]);
+  const loadBoard = useCallback(() => {
+    request<PostingList>("GET", "/api/postings").then(setBoard, (e) => setLoadError(message(e)));
+  }, []);
+  useEffect(loadBoard, [loadBoard]);
+
+  const userId = user?.id;
+  const loadMe = useCallback(() => {
+    if (!userId) return;
+    let stale = false; // 계정이 바뀐 뒤에 도착한 이전 계정의 응답은 버린다
+    request<Me>("GET", "/api/me").then(
+      (m) => !stale && setMe(m),
+      (e) => !stale && setLoadError(message(e)),
+    );
+    return () => {
+      stale = true;
+      setMe(null);
+      setLoadError(null);
+    };
+  }, [userId]);
+  useEffect(loadMe, [loadMe]);
 
   const put = useCallback((s: SavedPosting) => {
     setMe((m) => {
@@ -70,6 +102,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const hasSpec = !!me?.spec;
   const value = useMemo<AppState>(
     () => ({
+      user,
+      login: async () => {
+        // 지난번에 실패한 흔적이 주소에 남아 있으면 다음 로그인도 실패로 처리되므로 지운다
+        const back = new URL(window.location.href);
+        back.hash = "";
+        for (const key of ["error", "error_code", "error_description"]) back.searchParams.delete(key);
+        try {
+          const { error: failed } = await getSupabase().auth.signInWithOAuth({
+            provider: "google",
+            options: { redirectTo: back.href, queryParams: { prompt: "select_account" } },
+          });
+          if (failed) throw failed;
+        } catch (e) {
+          setError(message(e));
+        }
+      },
+      logout: async () => {
+        // 이 브라우저에서만 로그아웃한다
+        const { error: failed } = await getSupabase().auth.signOut({ scope: "local" });
+        if (failed) setError("로그아웃하지 못했어요. 다시 시도해 주세요.");
+      },
       me,
       board,
       loadError,
@@ -79,7 +132,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       clearError: () => setError(null),
       reload: () => {
         setLoadError(null);
-        load();
+        loadBoard();
+        loadMe();
       },
       save: async (posting_id) => {
         try {
@@ -125,7 +179,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
       },
     }),
-    [me, board, loadError, error, analyzing, analyze, load, put, hasSpec],
+    [user, me, board, loadError, error, analyzing, analyze, loadBoard, loadMe, put, hasSpec],
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

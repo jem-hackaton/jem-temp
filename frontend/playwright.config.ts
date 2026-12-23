@@ -32,7 +32,7 @@ export default defineConfig({
       name: "Frontend",
       command: "npm run dev",
       url: "http://localhost:3000",
-      env: { NEXT_PUBLIC_API_URL: "http://localhost:8000", NEXT_PUBLIC_GOOGLE_CLIENT_ID: "e2e-client" },
+      env: { NEXT_PUBLIC_API_URL: "http://localhost:8000", NEXT_PUBLIC_GOOGLE_CLIENT_ID: "e2e-client", NEXT_PUBLIC_SUPABASE_URL: "https://e2e.supabase.co", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "e2e-key" },
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },

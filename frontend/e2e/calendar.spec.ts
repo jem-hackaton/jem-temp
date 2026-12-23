@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { nextDay, planEvents, toIcs } from "../src/lib/calendar";
 import type { Me, PlanCard, PlanView, Posting } from "../src/lib/types";
+import { signIn } from "./login";
 
 // 우리 API와 Google(로그인 스크립트, Calendar API)을 모두 흉내 낸다. 실제 Google 계정은 쓰지 않는다
 const API = "http://localhost:8000/api/**";
@@ -50,7 +51,7 @@ const byId = new Map(POSTINGS.map((p) => [p.id, p]));
 
 const cors = {
   "access-control-allow-origin": "*",
-  "access-control-allow-headers": "authorization,content-type,x-user-id",
+  "access-control-allow-headers": "authorization,content-type",
   "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE",
 };
 
@@ -67,6 +68,7 @@ async function mock(page: Page, { deny = false, noScript = false, failAt = Infin
     saved: POSTINGS.map((p) => ({ posting: p, saved_at: "2026-12-23", source_text: null, analysis: null, rejected: false })),
   };
   const plan: PlanView = { cards: CARDS, focus: [], warnings: [], saved_hours: 0, needs_sync: false };
+  await signIn(page);
   await page.route(API, (route) => {
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     const path = new URL(route.request().url()).pathname;

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LoginGate } from "@/components/login-gate";
 import { SiteHeader } from "@/components/site-header";
 import { AppProvider } from "@/hooks/use-app";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
@@ -17,7 +18,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div aria-hidden className="aurora absolute inset-x-0 top-0 -z-10 h-[56rem]" />
         <AppProvider>
           <SiteHeader />
-          {children}
+          <LoginGate>{children}</LoginGate>
         </AppProvider>
       </body>
     </html>
