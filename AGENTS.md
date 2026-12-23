@@ -95,10 +95,12 @@
 ## API 계약 (공통 데이터 타입)
 
 - 원본: `backend/app/schemas.py` ↔ `frontend/src/lib/types.ts`. 바꾸면 양쪽을 같이 고친다.
-- `POST /api/agent/run` `{message}` → SSE 이벤트 스트림
+- `POST /api/agent/run` `{message, session_id?}` → SSE 이벤트 스트림. 직전 `session` 이벤트의 `session_id`를 보내면 같은 대화를 이어간다. 서버에 없는 세션이면 새 대화로 시작하고 `notice`를 보낸다.
 - `POST /api/agent/approve` `{session_id, approved, feedback?}` → SSE 이벤트 스트림
-- `POST /api/reset`, `GET /health`
-- SSE 이벤트 `type`: `session` | `step` | `text` | `approval_request` | `done` | `error`
+- `POST /api/reset` `{session_id?}`: 그 세션만 지운다. `GET /health`
+- SSE 이벤트 `type`: `session` | `step` | `text` | `text_reset` | `notice` | `approval_request` | `done` | `error`
+  - `text_reset {chars}`: 방금 보낸 텍스트의 마지막 `chars` 글자(UTF-16 길이)를 지우라는 신호 (서버가 같은 턴을 재시도할 때)
+  - 스트림은 `done` / `error` / `approval_request` 중 하나로 끝나야 한다. 없이 끊기면 프론트는 "다시 보내기"를 보여준다.
 
 ## 구현 규칙
 
@@ -147,6 +149,7 @@
 - **`claude-opus-5-5`에서 400 에러** → `thinking: {type: "disabled"}`, `budget_tokens`, `tool_choice` `any`/`tool`은 이 모델에서 거부됨 → 생각 깊이는 `output_config.effort`로만 조절하고, 도구 호출은 프롬프트로 유도한다. effort 기본값은 `medium`.
 - **`DEMO_MODE=replay`에서 `녹화본 없음`** → 녹화 키가 입력 문구(승인/거절 순서 포함)의 해시라서 한 글자만 달라도 못 찾음 → 시연은 예시 질문 버튼으로 하고, 문구를 바꿨으면 `record`로 다시 녹화한다.
 - **E2E가 `녹화본 없음`으로 실패** → `e2e/agent.spec.ts`의 시나리오 문구와 `fixtures/e2e_cache` 녹화본이 안 맞음 → `backend/scripts/make_e2e_cache.py`를 같은 문구로 고치고 다시 실행.
+- **`DEMO_MODE=replay`에서 두 번째 질문만 `녹화본 없음`** → 녹화 키는 대화 전체 순서(첫 질문 → 승인 → 후속 질문)의 해시라서, 녹화 때와 다른 순서로 묻거나 `session_id` 없이 보내면 못 찾음 → 리허설과 똑같은 순서로 시연한다.
 - **배포 후 대화 세션이 사라짐 / 첫 요청이 1분 걸림** → Render free는 15분 동안 트래픽이 없으면 잠들고 디스크와 메모리가 초기화됨 → 심사 전에 `/health`로 깨우고, 상태는 Supabase에 저장한다.
 
 ### 프론트
