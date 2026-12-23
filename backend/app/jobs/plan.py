@@ -16,6 +16,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from app.config import FIXTURES_DIR
+from app.jobs import calibrate
 from app.jobs.analysis import UNTRUSTED
 from app.jobs.optimize import Job, optimize
 from app.jobs.sources import today, valid_day
@@ -198,7 +199,7 @@ def tidy(plan: Plan, saved: list[SavedPosting]) -> Plan:
     cards = merged + [c.model_copy(update={"status": status.get(c.id, "todo"), "sources": sources.get(c.id, [])}) for c in fixed]
     card_ids = {c.id for c in cards}
     return Plan(cards=cards, studies={k: v for k, v in plan.studies.items() if k in card_ids}, transfers=plan.transfers,
-                daily_hours=plan.daily_hours)
+                daily_hours=plan.daily_hours, overrides=plan.overrides, records=plan.records)
 
 
 # ---------- 날짜, 우선순위, 충돌 (코드) ----------
@@ -447,16 +448,22 @@ def build_view(plan: Plan, saved: list[SavedPosting]) -> PlanView:
             c.reuse = None
         c.title = _titled(c, by_id)
     daily = plan.daily_hours
+    hours = calibrate.apply(plan, tidied.cards)  # 여기부터 모든 계산은 고치고 보정한 시간을 쓴다
     views = (_view(c, by_id, daily) for c in tidied.cards)
     cards = sorted((c for c in views if c), key=lambda c: (c.due or "9999", STEP[c.kind], c.title))
     lines = _lines(tidied, cards, saved)
     arrived = {line.transferred_to for line in lines}
     for c in cards:
         c.transferred = c.status != "done" and bool(arrived & set(c.posting_ids))
+    for c in cards:
+        for name, value in hours[c.id].items():
+            setattr(c, name, value)
     active = _active(saved)
     prices = _prices(tidied, active)
     return PlanView(cards=cards, focus=_focus(cards, by_id, daily), today=_today(cards, plan.studies),
                     warnings=_warnings(cards, [s for s in saved if not s.rejected], daily),
                     saved_hours=sum(c.saved_hours for c in cards), needs_sync=bool(new_items(plan, saved)), lines=lines,
                     prices=prices, budget=_budget(prices, active, daily),
-                    optimization=optimize(_jobs(prices, active), daily))
+                    optimization=optimize(_jobs(prices, active), daily),
+                    calibrations=[x for kind, x in calibrate.calibrations(plan).items()
+                                  if any(c.kind == kind and c.calibrated for c in cards)])

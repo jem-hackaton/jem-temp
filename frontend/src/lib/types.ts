@@ -195,6 +195,20 @@ export type PlanCard = {
   reuse: Reuse | null;
   common_for: string[]; // 회사와 상관없이 한 번만 하는 준비면, 이 준비를 쓰는 공고 전부
   transferred: boolean; // 불합격한 공고에서 환승해 온 공고의 남은 준비
+  base_hours?: number; // 처음 잡은 예상 시간. hours는 지금 계산에 쓰는 값
+  low?: number;
+  high?: number;
+  edited?: boolean; // 사용자가 직접 고침
+  calibrated?: boolean; // 내 기록으로 보정함
+  actual_hours?: number | null;
+};
+
+/** 카드 종류별 보정 (ADR 0027) */
+export type Calibration = {
+  kind: CardKind;
+  count: number;
+  ratio: number; // 실제/예상의 평균
+  factor: number; // 남은 카드에 곱하는 값
 };
 
 /** 노선도에서 공고 하나. 여러 노선에 같은 card_id가 있으면 환승역이다 */
@@ -278,6 +292,7 @@ export type PlanView = {
   prices: Price[]; // 불합격했거나 마감이 지난 공고는 빠진다
   budget: Budget;
   optimization?: Optimization | null;
+  calibrations?: Calibration[];
 };
 
 // ---- 개취뽀: 자소서 도우미 ----

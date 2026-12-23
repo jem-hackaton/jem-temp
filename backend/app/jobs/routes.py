@@ -20,7 +20,7 @@ from app.jobs.store import get_store
 from app.schemas import (AnalyzeRequest, ApplyRecord, Card, CardUpdate, CertRequest, CertSuggestion, Documents, DocumentsView,
                          EssayQuestion, EssayQuestionInput, ExamId, ImportRequest, Insights, InterviewRequest,
                          InterviewView, Me, NextPosting, OptimizationExample, Plan, PlanUpdate, PlanView, Portfolio, Posting, PostingList, QuizRequest,
-                         Recycle, ReuseDecision, SavedPosting, SavedUpdate, SaveRequest, Spec, SpecParseRequest, StudyView,
+                         Recycle, ReuseDecision, TimeRecord, SavedPosting, SavedUpdate, SaveRequest, Spec, SpecParseRequest, StudyView,
                          TransferRequest, Version, Writing, WritingRequest)
 
 log = logging.getLogger(__name__)
@@ -268,7 +268,19 @@ async def move_card(card_id: str, req: CardUpdate, user: UserId) -> PlanView:
             if card is None:
                 raise HTTPException(404, "카드를 찾을 수 없어요. 일정을 새로 고쳐 주세요.")
             current.cards.append(card)
-        card.status = req.status
+        if req.status:
+            card.status = req.status
+            if req.status != "done":  # 끝낸 것을 취소하면 그 기록도 뺀다
+                current.records.pop(card_id, None)
+        if "hours" in req.model_fields_set:
+            if req.hours is None:
+                current.overrides.pop(card_id, None)
+            else:
+                current.overrides[card_id] = req.hours
+        if req.actual_hours is not None:
+            if card.status != "done":
+                raise HTTPException(409, "끝낸 일에만 걸린 시간을 적을 수 있어요.")
+            current.records[card_id] = TimeRecord(kind=card.kind, estimate=card.hours, actual=req.actual_hours)
         await asyncio.to_thread(get_store().put_plan, user, current)
     return plan.build_view(current, saved)
 
@@ -372,7 +384,7 @@ async def start_study(card_id: str, user: UserId) -> StudyView:
     card = _study_card(current, saved, card_id)
     if card_id not in current.studies:
         spec = await asyncio.to_thread(get_store().get_spec, user)
-        created = await _ai(study.create(card, spec))
+        created = await _ai(study.create(card.model_copy(update={"hours": current.overrides.get(card_id, card.hours)}), spec))
         async with _write_locks[user]:
             current, saved = await _load_plan(user)
             card = _study_card(current, saved, card_id)
