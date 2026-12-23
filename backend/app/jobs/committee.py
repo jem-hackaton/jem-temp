@@ -1,4 +1,4 @@
-"""모의 채용위원회: 가상 지원자 30명과 서류 심사를 받고, AI 면접 점수를 더해 최종 순위를 매긴다. 조건을 하나씩 바꿔 다시 심사받는다.
+"""모의 채용위원회: 가상 지원자 30명과 서류 심사를 받고, 원하면 AI 면접 점수를 더해 최종 순위를 매긴다. 조건을 하나씩 바꿔 다시 심사받는다.
 
 지원서 작성, 점수, 토론은 LLM이 하고 순위와 순위 변화는 코드가 계산한다. 가상 지원자의 면접 점수는 코드가 서류 점수 근처에서 뽑는다. 실제 합격률이 아니라 가상 순위다.
 서버에 저장하지 않는다. 화면이 앞 단계의 결과를 들고 있다가 다음 단계에 보낸다.
@@ -81,7 +81,7 @@ class Ranked(BaseModel):
     reasons: dict[JudgeId, str]
     average: float  # 서류 점수
     rank: int  # 서류 순위
-    interview: int | None = None  # 아래는 면접 점수를 더한 뒤에만 있다
+    interview: int | None = None  # 아래는 면접까지 봤을 때만 있다
     total: float | None = None
     final_rank: int | None = None
 
@@ -111,10 +111,10 @@ class Effect(Scenario):
     rank: int  # RUNS번 심사한 서류 순위의 중앙값
     best: int
     worst: int
-    final_before: int  # 면접 점수는 그대로 두고 서류 점수만 바꾼 최종 순위
-    final_rank: int
     score_change: float
     reason: str
+    final_before: int | None = None  # 면접까지 봤을 때, 면접 점수는 그대로 두고 서류 점수만 바꾼 최종 순위
+    final_rank: int | None = None
 
 
 class JudgeRequest(BaseModel):
@@ -123,6 +123,15 @@ class JudgeRequest(BaseModel):
 
 class RankingRequest(BaseModel):
     ranking: list[Ranked] = Field(min_length=POOL + 1, max_length=POOL + 1)
+
+
+class FinalRequest(RankingRequest):
+    effects: list[Effect] = Field(default=[], max_length=100)  # 이미 시험한 준비. 최종 순위를 붙여 돌려준다
+
+
+class Final(BaseModel):
+    ranking: list[Ranked]
+    effects: list[Effect]
 
 
 class WhatIfRequest(RankingRequest):
@@ -335,10 +344,21 @@ def _draw_interview(paper: float) -> int:
     return random.randint(low, high)
 
 
+def with_final(effect: Effect, ranking: list[Ranked]) -> Effect:
+    """면접까지 봤으면 이 준비로 바뀌는 최종 순위를 붙인다."""
+    mine = next(r for r in ranking if r.me)
+    if mine.interview is None:
+        return effect
+    total = _total(round(_clamp(mine.average + effect.score_change), 1), mine.interview)
+    return effect.model_copy(update={"final_before": mine.final_rank,
+                                     "final_rank": rank_of(total, [r.total for r in ranking if not r.me])})
+
+
 def finalize(ranking: list[Ranked], my_interview: int) -> list[Ranked]:
+    """면접을 다시 봤으면 가상 지원자의 점수는 그대로 두고 내 점수만 바꾼다."""
     scored = []
     for r in ranking:
-        interview = my_interview if r.me else _draw_interview(r.average)
+        interview = my_interview if r.me else r.interview if r.interview is not None else _draw_interview(r.average)
         scored.append(r.model_copy(update={"interview": interview, "total": _total(r.average, interview)}))
     totals = [r.total for r in scored]
     done = [r.model_copy(update={"final_rank": rank_of(r.total, totals)}) for r in scored]
@@ -389,14 +409,11 @@ async def what_if(saved: SavedPosting, questions: list[str], ranking: list[Ranke
 
     jobs = [(j, run) for run in range(RUNS) for j in JUDGES]
     reviews = dict(zip(jobs, await asyncio.gather(*(review(j, run) for j, run in jobs))))
-    averages, totals = [r.average for r in others], [r.total for r in others]
+    averages = [r.average for r in others]
     effects = []
     for v, s in enumerate(scenarios, 1):
         changes = [mean(_clamp(reviews[j, run][v].score) - _clamp(reviews[j, run][0].score) for j in JUDGES) for run in range(RUNS)]
-        papers = [round(_clamp(mine.average + c), 1) for c in changes]
-        ranks = [rank_of(p, averages) for p in papers]
-        finals = [rank_of(_total(p, mine.interview), totals) for p in papers]
-        effects.append(Effect(**s.model_dump(), rank_before=mine.rank, rank=int(median(ranks)), best=min(ranks), worst=max(ranks),
-                              final_before=mine.final_rank, final_rank=int(median(finals)),
-                              score_change=round(median(changes), 1), reason=reviews["lead", 0][v].reason))
+        ranks = [rank_of(round(_clamp(mine.average + c), 1), averages) for c in changes]
+        effects.append(with_final(Effect(**s.model_dump(), rank_before=mine.rank, rank=int(median(ranks)), best=min(ranks), worst=max(ranks),
+                              score_change=round(median(changes), 1), reason=reviews["lead", 0][v].reason), ranking))
     return sorted(effects, key=lambda e: (-(e.rank_before - e.rank) / e.hours, -e.score_change / e.hours))

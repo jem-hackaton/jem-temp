@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import demo from "../src/lib/demo.json";
-import type { Applicant, Effect, Ranked, Verdict } from "../src/lib/committee";
+import type { Applicant, Effect, Final, Ranked, Verdict } from "../src/lib/committee";
 import type { DocumentsView, Interview, Me, Writing } from "../src/lib/types";
 import { signIn } from "./login";
 import { fakeSpeech } from "./speech";
@@ -28,7 +28,7 @@ const verdict: Verdict = {
 // 면접 뒤 내가 18위에서 1위로 오르고 나머지는 한 칸씩 밀린다
 const finalRanking = [ranking[17], ...ranking.filter((r) => !r.me)].map((r, i) => ({ ...r, interview: 80, total: 90 - i, final_rank: i + 1 }));
 const effect = (title: string, hours: number, rank: number): Effect => ({
-  title, hours, kind: "study", rank_before: 18, rank, best: rank, worst: rank, final_before: 3, final_rank: rank < 18 ? 2 : 3,
+  title, hours, kind: "study", rank_before: 18, rank, best: rank, worst: rank, final_before: null, final_rank: null,
   score_change: 18 - rank, reason: "필수 요건을 채워요.",
 });
 const question: Interview = { turns: [{ kind: "기술", question: "왜 Redis를 썼나요?", answer: null, feedback: null, signals: null }], remaining: 0, report: null };
@@ -41,7 +41,7 @@ const writing: Writing = { text: "답", evidence: [], evaluation: null, note: ""
 
 test.use({ permissions: ["camera", "microphone"] });
 
-test("자소서 확인 → 면접과 서류 심사 → 최종 순위 → 남은 준비의 효과", async ({ page, request }) => {
+test("자소서 확인 → 서류 순위와 준비 효과 → 선택한 면접 → 최종 순위 → 면접만 다시 → 처음부터 다시", async ({ page, request }) => {
   test.setTimeout(90_000); // CI는 MediaPipe 모델을 CPU로 불러와 느리다
   const me: Me = await (await request.get(`${API}/me`)).json();
   for (const s of me.saved) await request.delete(`${API}/saved/${s.posting.id}`);
@@ -57,11 +57,14 @@ test("자소서 확인 → 면접과 서류 심사 → 최종 순위 → 남은 
     return r.fulfill({ json: docs.interview });
   });
   await page.route("**/committee/pool", (r) => r.fulfill({ json: Array.from({ length: 30 }, (_, i) => applicant(i + 1)) }));
-  let failJudge = true; // 서류 심사가 실패해도 면접은 이어지고, 서류 심사만 다시 할 수 있다
+  let failJudge = true;
   await page.route("**/committee/judge", (r) =>
     failJudge ? r.fulfill({ status: 502, json: { detail: "AI 분석에 실패했어요." } }) : r.fulfill({ json: verdict }),
   );
-  await page.route("**/committee/final", (r) => r.fulfill({ json: finalRanking }));
+  await page.route("**/committee/final", (r) => {
+    const { effects } = r.request().postDataJSON() as Final;
+    return r.fulfill({ json: { ranking: finalRanking, effects: effects.map((e) => ({ ...e, final_before: 3, final_rank: e.rank < 18 ? 2 : 3 })) } });
+  });
   let failTest = true; // 재심사만 실패해도 앞 단계의 결과는 남아야 한다
   await page.route("**/committee/what-if", (r) => {
     if (failTest) return r.fulfill({ status: 502, json: { detail: "AI 분석에 실패했어요." } });
@@ -80,62 +83,87 @@ test("자소서 확인 → 면접과 서류 심사 → 최종 순위 → 남은 
   const essays = page.getByRole("region", { name: "자소서를 먼저 완성해 주세요" });
   await expect(essays.getByRole("listitem")).toHaveCount(2);
   await expect(essays.getByRole("link", { name: "쓰러 가기" })).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "모의 심사 시작" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "서류 심사 시작" })).toBeHidden();
   docs.essays[QUESTIONS[1]] = writing;
   await page.reload();
-  await page.getByRole("button", { name: "모의 심사 시작" }).click();
+  await page.getByRole("button", { name: "서류 심사 시작" }).click();
 
   await expect(page.getByText("AI 분석에 실패했어요.")).toBeVisible();
-  await page.getByRole("button", { name: "화상 면접 시작" }).click();
-  await expect(page.getByRole("heading", { name: "왜 Redis를 썼나요?" })).toBeVisible({ timeout: 30_000 });
   failJudge = false;
   await page.getByRole("button", { name: "서류 심사 다시 하기" }).click();
-  await expect(page.getByText("서류 심사가 끝났어요.")).toBeVisible();
-  const result = page.getByRole("region", { name: "내 순위" });
-  await expect(result).toBeHidden(); // 순위는 면접이 끝난 뒤에 공개한다
 
-  // 새로 고쳐도 하던 면접과 서류 심사 결과가 남는다
+  // 면접 없이도 서류 순위와 준비 효과까지 본다. 재심사만 실패하면 순위는 남고 재심사만 다시 한다
+  const result = page.getByRole("region", { name: "내 순위" });
+  await expect(result).toContainText("31명 중 18위");
+  await expect(page.getByRole("region", { name: "시작 안내" })).toHaveCount(0); // 순위가 아래로 밀리지 않게 한다
+  await expect(result).toContainText("서류 순위");
+  await expect(result).toContainText("실제 합격률이 아니라");
+  await expect(page.getByText("AI 분석에 실패했어요.")).toBeVisible();
+  failTest = false;
+  await page.getByRole("button", { name: "남은 준비 시험하기" }).click();
+  await expect(result).toContainText("Docker 익히기 8시간이면 서류 7위가");
+  const effects = page.getByRole("region", { name: "무엇을 준비하면 순위가 오를까요?" });
+  await expect(effects.getByText("18위 → 7위")).toBeVisible();
+  await expect(effects.getByText("최종", { exact: true })).toHaveCount(0);
+
+  // 준비를 하나씩 눌러 내 순위가 오르는 모습을 본다. 다시 누르면 돌아간다
+  const climb = page.getByRole("region", { name: "순위 변화" });
+  const docker = climb.getByRole("button", { name: "Docker 익히기" });
+  await docker.click();
+  await expect(climb.getByRole("status")).toHaveText("7위 · 11계단 올라요");
+  await expect(climb.getByText("면접까지 합친 최종 순위")).toHaveCount(0);
+  await climb.screenshot({ path: test.info().outputPath("climb.png") });
+  await docker.click();
+  await expect(docker).toHaveAttribute("aria-pressed", "false");
+  await page.getByLabel("궁금한 조건").fill("Docker를 배웠다면?");
+  await page.getByRole("button", { name: "다시 심사", exact: true }).click();
+  await expect(effects.getByText("18위 → 9위")).toBeVisible();
+  const list = page.getByRole("region", { name: "전체 순위" });
+  await expect(list.locator("ol > li")).toHaveCount(31);
+  await list.getByText("가명1 (가상)").click();
+  await expect(list.getByText("협업 답").locator("visible=true")).toHaveCount(1);
+  await expect(list.getByText("서류 90점(1위)", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "심사위원 토론" }).getByText("배포 경험이").first()).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath("paper.png"), fullPage: true });
+
+  // 면접은 시작했다가 그만둘 수 있다
+  await page.getByRole("button", { name: "AI 면접 보기" }).click();
+  await expect(result).toBeHidden();
+  await page.getByRole("button", { name: "면접 그만두고 결과 보기" }).click();
+  await expect(result).toContainText("31명 중 18위");
+
+  // 면접 도중 새로 고쳐도 이어서 답하고, 끝나면 최종 순위를 본다
+  await page.getByRole("button", { name: "AI 면접 보기" }).click();
+  await page.getByRole("button", { name: "화상 면접 시작" }).click();
+  await expect(page.getByRole("heading", { name: "왜 Redis를 썼나요?" })).toBeVisible({ timeout: 30_000 });
   await page.reload();
   await page.getByRole("button", { name: "화상 면접 이어하기" }).click();
   await page.getByRole("button", { name: "답변 시작하기" }).click({ timeout: 30_000 });
   await page.evaluate(() => ((window as unknown as { __say: string }).__say = "느려서요"));
   await page.getByRole("button", { name: "답변 끝내기" }).click();
-
   await expect(result).toContainText("31명 중 1위");
   await expect(result).toContainText("서류 18위에서 면접 뒤 1위로 올랐어요");
-  await expect(result).toContainText("실제 합격률이 아니라");
   await expect(result).toContainText("무작위로 정했어요");
-  const list = page.getByRole("region", { name: "전체 순위" });
-  await expect(list.locator("ol > li")).toHaveCount(31);
-  await expect(list.getByText("가명1 (가상)")).toBeVisible();
-  await list.getByText("가명1 (가상)").click();
-  await expect(list.getByText("협업 답").locator("visible=true")).toHaveCount(1);
-  await expect(page.getByRole("region", { name: "심사위원 토론" }).getByText("배포 경험이").first()).toBeVisible();
+  await expect(result).toContainText("Docker 익히기 8시간이면 서류 7위, 최종 2위가");
+  await expect(effects.getByText("3위 → 2위").first()).toBeVisible();
   await page.getByText("AI 면접 피드백 80점").click();
   await expect(page.getByText("근거가 분명해요.")).toBeVisible();
-  await expect(page.getByText("AI 분석에 실패했어요.")).toBeVisible();
-
-  failTest = false;
-  await page.getByRole("button", { name: "남은 준비 시험하기" }).click();
-  await expect(result).toContainText("Docker 익히기 8시간이면 서류는 7위, 최종은 2위");
-  const effects = page.getByRole("region", { name: "무엇을 준비하면 순위가 오를까요?" });
-  await expect(effects.getByText("18위 → 7위")).toBeVisible();
-  await expect(effects.getByText("3위 → 2위")).toBeVisible();
-  await expect(effects.getByText("18위 그대로")).toBeVisible();
-  await page.getByLabel("궁금한 조건").fill("Docker를 배웠다면?");
-  await page.getByRole("button", { name: "다시 심사", exact: true }).click();
-  await expect(effects.getByText("18위 → 9위")).toBeVisible();
-  await page.screenshot({ path: test.info().outputPath("wide.png"), fullPage: true });
 
   // 새로 고쳐도 결과가 남고, 좁은 화면에서 가로로 넘치지 않는다
   await page.setViewportSize({ width: 375, height: 800 });
   await page.reload();
-  await expect(effects.getByText("18위 → 9위")).toBeVisible();
+  await expect(result).toContainText("31명 중 1위");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: test.info().outputPath("narrow.png"), fullPage: true });
 
-  // 다시 심사하면 면접부터 새로 본다
-  await page.getByRole("button", { name: "처음부터 다시 심사" }).click();
+  // 면접만 다시 보다가 그만두면 앞선 최종 순위가 남는다
+  await page.getByRole("button", { name: "면접만 다시 보기" }).click();
   await expect(page.getByRole("button", { name: "화상 면접 시작" })).toBeVisible();
-  await expect(result).toBeHidden();
+  await page.getByRole("button", { name: "면접 그만두고 결과 보기" }).click();
+  await expect(result).toContainText("31명 중 1위");
+
+  // 처음부터 다시 심사하면 지난 순위와 비교한다
+  await page.getByRole("button", { name: "처음부터 다시 심사" }).click();
+  await expect(result).toContainText("지난 심사와 비교하면 서류는 18위 그대로");
+  await expect(page.getByRole("button", { name: "AI 면접 보기" })).toBeVisible();
 });

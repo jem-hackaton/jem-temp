@@ -32,7 +32,7 @@ export function Page({
           </div>
         )}
         <div className="wrap">
-          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5 pt-36 pb-8 md:pt-32 lg:min-h-80 lg:pb-10">
+          <div className="rise flex flex-wrap items-end justify-between gap-x-8 gap-y-5 pt-36 pb-8 md:pt-32 lg:min-h-80 lg:pb-10">
             <div className="max-w-3xl min-w-0">
               {above && <div className="mb-3 font-medium">{above}</div>}
               <h1 className={cn("page-title", title.length > 24 && "text-3xl sm:text-4xl lg:text-5xl")}>{title}</h1>
@@ -42,7 +42,7 @@ export function Page({
           </div>
         </div>
       </div>
-      <div className="wrap">
+      <div className="rise-children wrap">
         <StepGuide />
         {children}
       </div>

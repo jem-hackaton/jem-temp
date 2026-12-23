@@ -39,8 +39,10 @@ test("공고 2개 담기 → 가격 → 공통 준비 완료 → 둘 다 할인 
   await expect(page.getByRole("heading", { name: "누리페이 지원서 제출하기" })).toBeVisible();
   await page.getByRole("button", { name: "자소서 공통 문항 쓰기 시작" }).click();
   await page.getByRole("button", { name: "자소서 공통 문항 쓰기 완료" }).click();
-  await expect(page.getByText("공고 2개의 가격이 내려갔어요")).toBeVisible();
-  await expect(page.getByText(`예상 ${before}시간 → ${before - 6}시간`)).toHaveCount(2);
+  await expect(page.getByText("공고 2개의 예상 시간이 줄었어요")).toBeVisible();
+  const drops = page.getByRole("region", { name: "준비 시간 변경" });
+  await expect(drops.getByRole("listitem")).toHaveCount(2);
+  for (const i of [0, 1]) await expect(drops.getByRole("listitem").nth(i)).toContainText(`예상 ${before}시간 → ${before - 6}시간`);
   expect(await fits()).toBe(true);
 
   await page.goto("/saved");

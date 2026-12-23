@@ -98,8 +98,8 @@ def run(client):
     return r.json()
 
 
-def final(client, verdict) -> list[dict]:
-    r = client.post(f"{BASE}/final", json={"ranking": verdict["ranking"]}, headers=A)
+def final(client, ranking, effects=()) -> dict:
+    r = client.post(f"{BASE}/final", json={"ranking": ranking, "effects": list(effects)}, headers=A)
     assert r.status_code == 200, r.text
     return r.json()
 
@@ -145,7 +145,7 @@ def test_final_ranking_adds_interview(client, llm):
     get_store().put_documents(USER, "a", interviewed(None))
     assert client.post(f"{BASE}/final", json={"ranking": v["ranking"]}, headers=A).status_code == 409  # 면접이 끝나지 않았다
     get_store().put_documents(USER, "a", interviewed(70))
-    ranking = final(client, v)
+    ranking = final(client, v["ranking"])["ranking"]
     me = next(r for r in ranking if r["me"])
     assert (me["interview"], me["total"]) == (70, 58)  # 40*0.4 + 70*0.6
     assert me["final_rank"] == rank_of(58, [r["total"] for r in ranking])
@@ -156,23 +156,39 @@ def test_final_ranking_adds_interview(client, llm):
     assert [r["total"] for r in ranking] == sorted((r["total"] for r in ranking), reverse=True)
 
 
+def test_retaking_the_interview_keeps_the_others(client, llm):
+    first = final(client, run(client)["ranking"])["ranking"]
+    get_store().put_documents(USER, "a", interviewed(95))
+    second = final(client, first)["ranking"]
+    scores = [{r["alias"]: r["interview"] for r in ranking if not r["me"]} for ranking in (first, second)]
+    assert scores[0] == scores[1]
+    ranks = [next(r["final_rank"] for r in ranking if r["me"]) for ranking in (first, second)]
+    assert ranks[1] < ranks[0]
+    second[0]["interview"] = None  # 일부만 면접 점수가 있으면 거절한다
+    assert client.post(f"{BASE}/final", json={"ranking": second}, headers=A).status_code == 422
+
+
 def test_what_if_counts_only_the_difference_and_sorts_by_hours(client, llm):
     v = run(client)
-    assert client.post(f"{BASE}/what-if", json={"ranking": v["ranking"]}, headers=A).status_code == 422  # 면접 점수가 아직 없다
-    v["ranking"] = final(client, v)
     effects = client.post(f"{BASE}/what-if", json={"ranking": v["ranking"]}, headers=A).json()
     assert effects[0]["title"] == "Docker 익히기"
     others = [r["average"] for r in v["ranking"] if not r["me"]]
     assert effects[0]["rank"] == effects[0]["best"] == effects[0]["worst"] == rank_of(60, others) < effects[0]["rank_before"]
-    totals = [r["total"] for r in v["ranking"] if not r["me"]]
-    assert effects[0]["final_rank"] == rank_of(66, totals) <= effects[0]["final_before"]  # 60*0.4 + 70*0.6
+    assert effects[0]["final_rank"] is None  # 면접을 보지 않으면 서류 순위만 있다
+    calls = len(llm)
+    done = final(client, v["ranking"], effects)
+    assert len(llm) == calls  # 면접 뒤에는 LLM 없이 다시 계산한다
+    totals = [r["total"] for r in done["ranking"] if not r["me"]]
+    docker = done["effects"][0]
+    assert docker["final_rank"] == rank_of(66, totals) <= docker["final_before"]  # 60*0.4 + 70*0.6
+    again = client.post(f"{BASE}/what-if", json={"ranking": done["ranking"]}, headers=A).json()
+    assert again == done["effects"]  # 면접 뒤에 시험해도 결과가 같다
     aws = next(e for e in effects if e["title"] == "AWS 익히기")
     assert (aws["rank"], aws["score_change"]) == (aws["rank_before"], 0)  # 점수가 흔들려도 순위는 오르지 않는다
 
 
 def test_custom_condition(client, llm):
     v = run(client)
-    v["ranking"] = final(client, v)
     body = {"ranking": v["ranking"], "custom": {"title": "Docker를 배웠다면?", "hours": 8}}
     effects = client.post(f"{BASE}/what-if", json=body, headers=A).json()
     assert [e["title"] for e in effects] == ["Docker를 배웠다면?"] and effects[0]["score_change"] == 20

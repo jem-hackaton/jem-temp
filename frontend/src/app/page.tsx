@@ -4,6 +4,7 @@ import { ArrowUpRight } from "lucide-react";
 import { ThemeArt } from "@/components/theme-art";
 import type { ArtName } from "@/lib/art";
 import Link from "next/link";
+import { MergeStory } from "@/components/merge-story";
 import { useApp } from "@/hooks/use-app";
 import { STEPS } from "@/components/step-guide";
 import { usePageScroll } from "@/hooks/use-page-scroll";
@@ -19,15 +20,6 @@ const SERVICES: { title: string; body: string; href: string; art: ArtName }[] = 
   { title: "서류와 면접", body: "자소서를 쓰고 평가받고, AI 면접을 연습해요.", href: "/saved", art: "mic" },
   { title: "준비 다시 쓰기", body: "불합격해도 해 둔 준비로 지원할 수 있는 다른 공고를 찾아 줘요.", href: "/saved", art: "rings" },
 ];
-
-// 공고 2개를 담은 예시. [준비, 따로 할 때 시간, 합쳤을 때 시간]
-const EXAMPLE: [string, number, number][] = [
-  ["SQL 연습", 40, 20],
-  ["Docker 익히기", 16, 8],
-  ["지원서 2개 쓰기", 12, 12],
-];
-const sum = (i: 1 | 2) => EXAMPLE.reduce((total, row) => total + row[i], 0);
-const SAVED = sum(1) - sum(2);
 
 const heading = "text-4xl leading-[1.1] font-semibold tracking-[-0.028em] break-keep sm:text-5xl lg:text-[clamp(3rem,7.4svh,4.5rem)]";
 const number = "text-5xl leading-none font-semibold tracking-[-0.03em] tabular-nums";
@@ -97,10 +89,6 @@ function ClosingSoon() {
 export default function LandingPage() {
   const { me, board } = useApp();
   const { ref, active, goTo } = usePageScroll();
-  const closing = board?.postings.filter((p) => {
-    const days = daysLeft(p.deadline);
-    return days !== null && days >= 0 && days <= 3;
-  }).length;
   const counts = (Object.keys(TYPE_LABELS) as PostingType[]).map((t) => [TYPE_LABELS[t], board?.postings.filter((p) => p.type === t).length] as const);
 
   return (
@@ -142,47 +130,17 @@ export default function LandingPage() {
 
       <section aria-label={PAGES[1]} className={page}>
         <div className="wrap flex flex-1 flex-col justify-center gap-8 lg:gap-[5svh]">
-          <h2 className={heading}>
-            공고마다 겹치는 준비는
-            <br />
-            <span className="text-primary dark:text-[#4f83ff]">한 번만 해요</span>
-          </h2>
-          <div className="grid gap-4 lg:h-[min(30rem,54svh)] lg:grid-cols-3 lg:grid-rows-[1fr_1.05fr]">
-            <div className="not-dark:shadow-(--lift) relative isolate min-h-80 overflow-hidden rounded-3xl lg:row-span-2 lg:min-h-0">
-              <ThemeArt art="cubes" fill sizes="(min-width: 1024px) 26rem, 100vw" className="-z-10 object-cover" />
-              <p className="glass absolute bottom-4 left-4 rounded-full px-4 py-2 text-sm">
-                예시: 공고 2개에 <strong className="tabular-nums">{sum(1)}시간 → {sum(2)}시간</strong>
-              </p>
-            </div>
-            <div className="flex flex-col justify-between gap-5 lg:col-span-2 lg:pl-4">
-              <p className="max-w-3xl text-xl leading-snug font-medium tracking-[-0.01em] break-keep sm:text-2xl lg:text-[1.7rem] lg:leading-snug">
-                같은 자격증, 같은 기술 공부, 비슷한 자소서 문항을 찾아 카드 하나로 묶어요. 담은 공고가 늘어도 할 일은 그만큼 늘지 않아요.
-              </p>
-              <PillLink href="/plan" tone="line" className="w-fit lg:mb-4">
-                내 일정 보기
-              </PillLink>
-            </div>
-            <div className="paper flex min-h-52 flex-col justify-between gap-4 p-6 lg:min-h-0">
-              <div>
-                <p className={number}>{SAVED}시간</p>
-                <p className="mt-2 text-sm break-keep text-ink/70">예시에서 겹치는 준비를 묶어 아낀 시간</p>
-              </div>
-              <ul className="space-y-1 text-sm font-semibold lg:[@media(max-height:820px)]:hidden">
-                {EXAMPLE.map(([name, apart, merged]) => (
-                  <li key={name} className="flex justify-between gap-3 border-t border-ink/12 pt-1">
-                    {name}
-                    <span className="text-primary tabular-nums">{apart === merged ? `${merged}시간` : `${apart} → ${merged}시간`}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="not-dark:shadow-(--lift) relative isolate flex min-h-52 flex-col justify-end overflow-hidden rounded-3xl p-6 lg:min-h-0">
-              <ThemeArt art="hourglass" fill sizes="(min-width: 1024px) 52rem, 200vw" className="-z-10 scale-150 object-cover object-[62%_50%]" />
-              <div aria-hidden className="absolute inset-0 -z-10 bg-linear-to-t from-background/95 to-transparent dark:from-black/85" />
-              <p className={number}>{closing ?? "-"}개</p>
-              <p className="mt-2 text-sm break-keep text-foreground/85 dark:text-white/85">3일 안에 마감되는 공고. 마감일부터 거꾸로 일정을 짜 드려요.</p>
-            </div>
+          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+            <h2 className={heading}>
+              공고마다 겹치는 준비는
+              <br />
+              <span className="text-primary dark:text-[#4f83ff]">한 번만 해요</span>
+            </h2>
+            <PillLink href="/plan" tone="line">
+              내 일정 보기
+            </PillLink>
           </div>
+          <MergeStory active={active === 1} />
         </div>
       </section>
 

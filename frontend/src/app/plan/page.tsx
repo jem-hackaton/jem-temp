@@ -9,7 +9,7 @@ import { CalendarExport } from "@/components/calendar-export";
 import { InsightsPanel } from "@/components/insights-panel";
 import { Optimizer } from "@/components/optimizer";
 import { Page } from "@/components/page";
-import { PriceDrops } from "@/components/price";
+import { PriceDrops } from "@/components/price-drops";
 import { ReusePanel } from "@/components/reuse-panel";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
@@ -518,7 +518,7 @@ function PostingFilter({ list, cards, only, onChange }: { list: Posting[]; cards
 
 export default function PlanPage() {
   const { me, analyzing, loadError } = useApp();
-  const { plan, cards, error, syncing, drops, closeDrops, move, setDaily, decideReuse, addCert, reload } = usePlan();
+  const { plan, cards, error, syncing, drops, finished, closeDrops, move, setDaily, decideReuse, addCert, reload } = usePlan();
   const postings = new Map(me?.saved.map((s) => [s.posting.id, s.posting]));
   const active = (me?.saved ?? []).filter((s) => !s.rejected).map((s) => s.posting);
   active.sort((a, b) => (a.deadline ?? "9999").localeCompare(b.deadline ?? "9999"));
@@ -633,7 +633,7 @@ export default function PlanPage() {
           </>
         )
       )}
-      <PriceDrops drops={drops} names={new Map([...postings].map(([id, p]) => [id, p.org ?? p.title]))} onClose={closeDrops} />
+      <PriceDrops title={finished} drops={drops} names={new Map([...postings].map(([id, p]) => [id, p.org ?? p.title]))} onClose={closeDrops} />
     </Page>
   );
 }
