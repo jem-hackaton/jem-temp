@@ -154,7 +154,7 @@ def test_analyze_maps_evidence_and_rejects_unsupported_claims(client, monkeypatc
     a = client.post("/api/saved/job-1/analyze", json={}, headers=A).json()["analysis"]
     assert "[S3] 기술: Java" in prompts[0]
     assert [(r["status"], r["evidence"]) for r in a["requirements"]] == [("met", ["기술: Java"]), ("gap", []), ("check", [])]
-    assert (a["score"], a["basis"]) == (50, "original")
+    assert (a["score"], a["basis"]) == (None, "original")  # 판정한 요건이 2개뿐이라 점수를 내지 않는다
 
 
 def test_bootcamp_curriculum_is_not_sent_as_requirement(client, monkeypatch):
@@ -184,8 +184,8 @@ def test_llm_failure_is_502_and_keeps_saved_posting(client, monkeypatch):
 
 def test_score_ignores_unknown_conditions():
     r = lambda kind, status: Requirement(text="t", kind=kind, status=status, evidence=[])  # noqa: E731
-    assert analysis.score_of([r("required", "met"), r("preferred", "gap"), r("required", "check")]) == 67
-    assert analysis.score_of([r("required", "check")]) is None
+    assert analysis.score_of([r("required", "met"), r("certificate", "gap"), r("preferred", "met"), r("required", "check")]) == 60
+    assert analysis.score_of([r("required", "met")] * 2 + [r("required", "check")]) is None
 
 
 # ---------- Supabase 저장소 ----------

@@ -70,7 +70,7 @@ export type PostingList = { postings: Posting[]; sources: PostingSource[] };
 export type Requirement = {
   text: string;
   kind: "required" | "preferred" | "certificate";
-  met: boolean;
+  status: "met" | "gap" | "check"; // check: 스펙으로 알 수 없어 본인이 확인할 조건 (점수에서 제외)
   evidence: string[];
 };
 

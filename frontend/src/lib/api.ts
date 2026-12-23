@@ -62,3 +62,32 @@ export async function postJson<T>(path: string, body?: unknown): Promise<T> {
   if (!res.ok) throw new Error(`요청 실패 (${res.status})`);
   return res.json() as Promise<T>;
 }
+
+/** 로그인 대신 브라우저마다 만든 UUID로 사용자를 구분한다 */
+function getUserId(): string {
+  let id = localStorage.getItem("user_id");
+  if (!id) {
+    id = crypto.randomUUID();
+    localStorage.setItem("user_id", id);
+  }
+  return id;
+}
+
+/** 사용자별 JSON API. 실패하면 서버가 보낸 안내 문구로 에러를 던진다 */
+export async function request<T>(method: "GET" | "POST" | "PUT" | "DELETE", path: string, body?: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      method,
+      headers: { "Content-Type": "application/json", "X-User-Id": getUserId() },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new Error("서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.");
+  }
+  if (!res.ok) {
+    const detail: unknown = (await res.json().catch(() => null))?.detail;
+    throw new Error(typeof detail === "string" ? detail : `요청을 처리하지 못했어요 (${res.status}).`);
+  }
+  return (res.status === 204 ? undefined : await res.json()) as T;
+}

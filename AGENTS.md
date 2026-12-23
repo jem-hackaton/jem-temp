@@ -21,6 +21,7 @@
 | 일정, 제출물, 심사 기준을 확인할 때 | `docs/2026-15th-ai-sw-hackathon-info.md` |
 | 기술이나 구조를 정하거나 바꿀 때 | `docs/adr/` (작성 규칙은 `docs/adr/README.md`) |
 | 이상하게 동작하거나 막혔을 때 | 이 문서의 "Gotchas" |
+| 서비스 기능과 범위를 확인할 때 | `docs/idea-spec.md` |
 | 아이디어 회의를 할 때 | `docs/2026-15th-topic-candidates.md` |
 
 `TASKS.md`는 뼈대를 만들 때 생성한다. 아직 없으면 사용자에게 담당 범위를 물어본다.
@@ -98,6 +99,10 @@
 - `POST /api/agent/run` `{message, session_id?}` → SSE 이벤트 스트림. 직전 `session` 이벤트의 `session_id`를 보내면 같은 대화를 이어간다. 서버에 없는 세션이면 새 대화로 시작하고 `notice`를 보낸다.
 - `POST /api/agent/approve` `{session_id, approved, feedback?}` → SSE 이벤트 스트림
 - `POST /api/reset` `{session_id?}`: 그 세션만 지운다. `GET /health`
+- 아래 API는 `X-User-Id`(브라우저가 만든 UUID) 헤더가 필요하다. 단, `GET /api/postings`와 `POST /api/spec/parse`는 필요 없다.
+  - `GET /api/postings`: 모집 중인 공고와 출처별 실시간 여부. `GET /api/me`: 내 스펙, 담은 공고
+  - `POST /api/spec/parse` `{text}` → 스펙 초안(저장 안 함). `PUT /api/spec`: 저장
+  - `POST /api/saved` `{posting_id}`, `POST /api/saved/import` `{text, url?}`, `POST /api/saved/{id}/analyze` `{text?}`, `DELETE /api/saved/{id}`
 - SSE 이벤트 `type`: `session` | `step` | `text` | `text_reset` | `notice` | `approval_request` | `done` | `error`
   - `text_reset {chars}`: 방금 보낸 텍스트의 마지막 `chars` 글자(UTF-16 길이)를 지우라는 신호 (서버가 같은 턴을 재시도할 때)
   - 스트림은 `done` / `error` / `approval_request` 중 하나로 끝나야 한다. 없이 끊기면 프론트는 "다시 보내기"를 보여준다.
@@ -156,8 +161,12 @@
 - **`gpt-6-luna`가 제출 도구를 안 부르고 "휴학 기간, 사유를 알려주세요"라고 되물음** → 질문에 필요한 값이 빠지면 모델이 도구 호출 전에 확인부터 함 → 시연 질문과 녹화 질문에는 필요한 값을 모두 넣는다 (`smoke_live.py` 참고).
 - **배포 후 대화 세션이 사라짐 / 첫 요청이 1분 걸림** → Render free는 15분 동안 트래픽이 없으면 잠들고 디스크와 메모리가 초기화됨 → 심사 전에 `/health`로 깨우고, 상태는 Supabase에 저장한다.
 
+- **링커리어를 서버에서 불러오면 403** → curl로는 열려도 httpx 요청은 거절함 → 우회하지 않는다. 허용된 출처만 쓴다 (ADR 0009).
+- **담은 공고와 스펙이 서버 재시작 후 사라짐** → `SUPABASE_URL`/`SUPABASE_SECRET_KEY`가 없으면 메모리에 저장함 → Supabase SQL Editor에서 `backend/sql/schema.sql`을 실행하고 환경 변수를 넣는다.
+
 ### 프론트
 
+- **E2E에서 `getByText`가 이전 페이지 요소까지 잡음** → Cache Components가 켜져 있어 지나온 페이지가 숨겨진 채 DOM에 남음 → `getByRole`이나 `exact: true`로 좁힌다.
 - **SSE를 `EventSource`로 받으면 POST를 못 보냄** → `EventSource`는 GET 전용 → `src/lib/api.ts`의 `streamEvents()`(fetch + 스트림 파싱)를 쓴다.
 - **shadcn 컴포넌트가 `import { cn } from "cn"`** → shadcn base-nova 스타일은 `cn` 패키지를 씀 (오타 아님) → 그대로 둔다.
 - **CI에서만 `Cannot find name 'LayoutProps'`** → `LayoutProps`/`PageProps`는 Next.js가 생성하는 타입이라 `next dev`/`build`를 안 한 깨끗한 환경에선 없음 → `tsc` 대신 `npm run typecheck`(`next typegen && tsc --noEmit`)를 쓴다.

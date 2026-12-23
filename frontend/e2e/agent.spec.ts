@@ -5,7 +5,7 @@ const SCENARIO = "휴학 신청서 작성해서 제출해줘";
 const FOLLOW_UP = "언제부터 휴학이 적용돼?";
 
 test("예시 질문 → 도구 실행 → 승인 → 완료", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/agent");
   await page.getByRole("button", { name: SCENARIO }).click();
 
   // 에이전트 타임라인과 승인 카드
@@ -21,7 +21,7 @@ test("예시 질문 → 도구 실행 → 승인 → 완료", async ({ page }) =
 });
 
 test("처음부터 버튼이 화면을 초기화한다", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/agent");
   await page.getByRole("button", { name: SCENARIO }).click();
   await expect(page.getByRole("button", { name: "승인하고 실행" })).toBeVisible();
 
@@ -31,7 +31,7 @@ test("처음부터 버튼이 화면을 초기화한다", async ({ page }) => {
 });
 
 test("녹화되지 않은 질문은 에러를 보여준다", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/agent");
   const input = page.getByPlaceholder("무엇을 도와드릴까요?");
   await input.fill("녹화 안 된 질문");
   await input.press("Enter");
@@ -39,7 +39,7 @@ test("녹화되지 않은 질문은 에러를 보여준다", async ({ page }) =>
 });
 
 test("완료 후 이어지는 질문은 같은 대화로 답한다", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/agent");
   await page.getByRole("button", { name: SCENARIO }).click();
   await page.getByRole("button", { name: "승인하고 실행" }).click();
   await expect(page.getByText("휴학 신청서 제출이 완료됐어요.")).toBeVisible();
@@ -65,7 +65,7 @@ test("스트림이 끊기면 안내와 다시 보내기 버튼이 보인다", as
     });
   });
 
-  await page.goto("/");
+  await page.goto("/agent");
   await page.getByRole("button", { name: SCENARIO }).click();
   await expect(page.getByText("연결이 끊겼어요.", { exact: false })).toBeVisible();
 

@@ -1,0 +1,48 @@
+import type { Posting, PostingType, Spec } from "./types";
+
+export const TYPE_LABELS: Record<PostingType, string> = {
+  job: "채용",
+  intern_conversion: "채용연계형 인턴",
+  intern_experience: "체험형 인턴",
+  intern: "인턴",
+  bootcamp: "부트캠프",
+  contest: "공모전",
+  club: "동아리",
+};
+
+/** 오늘(한국 시간)부터 마감까지 남은 날. 마감일이 없으면 null */
+export function daysLeft(deadline: string | null): number | null {
+  if (!deadline) return null;
+  const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
+  return Math.round((Date.parse(deadline) - Date.parse(today)) / 86_400_000);
+}
+
+export function ddayLabel(days: number | null): string {
+  if (days === null) return "상시";
+  if (days < 0) return "마감";
+  return days === 0 ? "오늘" : `D-${days}`;
+}
+
+/** 외부에서 온 링크는 http(s)만 허용한다 */
+export function safeUrl(url: string | null): string | undefined {
+  return url && /^https?:\/\//i.test(url) ? url : undefined;
+}
+
+function contains(text: string, term: string): boolean {
+  const t = term.toLowerCase().trim();
+  if (!t) return false;
+  // 영문 기술명은 단어 단위로 비교한다 (Java가 JavaScript에 걸리지 않게)
+  if (/^[\x20-\x7e]+$/.test(t)) {
+    const pattern = t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*");
+    return new RegExp(`(?<![a-z0-9+#])${pattern}(?![a-z0-9+#])`).test(text);
+  }
+  return text.replace(/\s/g, "").includes(t.replace(/\s/g, ""));
+}
+
+/** 내 희망 직무와 기술 중 공고에 나오는 것 */
+export function matchedKeywords(posting: Posting, spec: Spec | null): string[] {
+  if (!spec) return [];
+  const text = [posting.title, ...posting.tags, posting.details["지원 자격"] ?? ""].join(" ").toLowerCase();
+  const roles = spec.desired_roles.map((r) => r.replace(/\s*(개발자|엔지니어|개발)$/, ""));
+  return [...new Set([...roles, ...spec.skills])].filter((k) => contains(text, k));
+}
