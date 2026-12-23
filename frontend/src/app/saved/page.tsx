@@ -120,7 +120,7 @@ function SavedItem({ item }: { item: SavedPosting }) {
         <div className="min-w-0 flex-1">
           <p className="text-sm text-muted-foreground">
             {TYPE_LABELS[posting.type]} <span className="text-foreground">{posting.org}</span>
-            {rejected && <strong className="ml-2 text-foreground">불합격</strong>}
+            {rejected && <strong className="ml-2 rounded-full bg-secondary px-2.5 py-1 text-xs text-foreground">불합격</strong>}
           </p>
           <h2 className="mt-1 text-xl leading-snug font-bold break-keep sm:text-2xl">{posting.title}</h2>
           <div className="mt-4 flex flex-wrap items-center gap-2">

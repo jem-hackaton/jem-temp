@@ -114,7 +114,7 @@ export function RecyclePanel({ postingId }: { postingId: string }) {
           <div className="crt crt-on p-6 sm:p-8">
             <p className="text-base break-keep">
               여기에 쓴 {recycle.spent_hours}시간 중{" "}
-              <strong className="text-[2rem] font-normal whitespace-nowrap">{recycle.kept_hours}시간</strong>은 남아 있어요.
+              <strong className="mx-1 text-5xl leading-tight font-normal whitespace-nowrap sm:text-[4rem]">{recycle.kept_hours}시간</strong>은 남아 있어요.
             </p>
             <ul className="mt-4 space-y-1.5 text-base">
               {recycle.works
@@ -153,7 +153,7 @@ export function RecyclePanel({ postingId }: { postingId: string }) {
       )}
       {!!next?.length && (
         <div>
-          <h3 className="font-semibold">조금만 더하면 지원할 수 있어요</h3>
+          <h3 className="text-xl font-bold">조금만 더하면 지원할 수 있어요</h3>
           <ul className="mt-3 space-y-3">
             {next.map((n) => (
               <NextItem key={n.posting.id} next={n} />
