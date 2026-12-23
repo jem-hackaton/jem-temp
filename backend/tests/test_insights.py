@@ -131,7 +131,7 @@ def test_record_and_stages_stay_in_step(client):
     s = record(client, "b", result="failed", stage="interview").json()
     assert [x["result"] for x in s["stages"]] == ["passed", "rejected"]
     stages = [{"name": "서류", "result": "passed"}, {"name": "코딩테스트", "result": "rejected"}, {"name": "면접"}]
-    s = client.patch("/api/saved/x", json={"stages": stages}, headers=A).json()
+    s = client.patch("/api/saved/a", json={"stages": stages}, headers=A).json()
     assert s["rejected"] and (s["record"]["result"], s["record"]["stage"]) == ("failed", "test")
-    s = record(client, "x", result="passed", stage="test").json()
+    s = record(client, "a", result="passed", stage="test").json()
     assert not s["rejected"] and [x["result"] for x in s["stages"]] == ["passed", "passed", None]
