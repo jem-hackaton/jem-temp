@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
 import { usePlan } from "@/hooks/use-plan";
-import { daysLeft, ddayLabel, prepareHref, safeUrl } from "@/lib/postings";
+import { daysLeft, ddayLabel, prepareHref, safeUrl, type PrepareTab } from "@/lib/postings";
 import type { CardKind, CardStatus, ExamInfo, PlanCard, PlanView, Posting } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +18,13 @@ const KIND_LABELS: Record<CardKind, string> = {
   test: "시험",
   interview: "면접",
   submit: "제출",
+};
+
+// AI 도우미가 있는 카드
+const HELPERS: Partial<Record<CardKind, { tab: PrepareTab; label: string }>> = {
+  resume: { tab: "resume", label: "AI와 함께 쓰기" },
+  essay: { tab: "essay", label: "AI와 함께 쓰기" },
+  interview: { tab: "interview", label: "AI 면접 보기" },
 };
 
 const COLUMNS: { status: CardStatus; label: string; empty: string }[] = [
@@ -70,6 +77,7 @@ function PlanCardItem({
   onMove: (id: string, status: CardStatus) => void;
 }) {
   const days = daysLeft(card.due);
+  const helper = HELPERS[card.kind];
   const done = card.status === "done";
   const names = card.posting_ids.flatMap((id) => {
     const p = postings.get(id);
@@ -103,7 +111,7 @@ function PlanCardItem({
         names[0] && <p className="mt-1 truncate text-muted-foreground">{names[0].short}</p>
       )}
       {!done && card.exam && <Exam exam={card.exam} />}
-      {!done && (card.kind === "resume" || card.kind === "essay") && (
+      {!done && helper && (
         <ul className="mt-2 space-y-1">
           {names.map((n) => (
             <li key={n.id}>
@@ -111,11 +119,11 @@ function PlanCardItem({
                 className="font-medium text-phosphor underline underline-offset-4"
                 href={prepareHref(
                   n.id,
-                  card.kind === "resume" ? "resume" : "essay",
+                  helper.tab,
                   card.sources.find((s) => s.posting_id === n.id)?.text,
                 )}
               >
-                {names.length > 1 ? `${n.short}에 쓰기` : "AI와 함께 쓰기"}
+                {names.length > 1 ? `${n.short}에 쓰기` : helper.label}
               </Link>
             </li>
           ))}

@@ -152,6 +152,7 @@ export type EssayQuestion = { text: string; limit: number | null };
 export type DocumentsView = {
   resume: Writing | null;
   essays: Record<string, Writing>;
+  interview: Interview | null;
   questions: EssayQuestion[];
   questions_basis: "original" | "common"; // common: 공고에 문항이 없어 흔한 문항을 씀
 };
@@ -161,3 +162,18 @@ export type WritingRequest = {
   text?: string;
   note?: string;
 };
+
+// ---- 개취뽀: AI 면접 ----
+
+export type InterviewTurn = {
+  kind: "기술" | "인성" | "자소서 확인" | "꼬리 질문";
+  question: string;
+  answer: string | null;
+  feedback: { score: number; good: string; improve: string; example: string } | null;
+};
+export type Interview = {
+  turns: InterviewTurn[]; // 물어본 질문. 마지막 하나만 답이 없을 수 있다
+  remaining: number; // 지금 질문 뒤에 남은 질문 수 (꼬리 질문 제외)
+  report: { score: number; summary: string; strengths: string[]; improvements: string[] } | null;
+};
+export type InterviewRequest = { action: "start" | "answer" | "finish"; answer?: string };

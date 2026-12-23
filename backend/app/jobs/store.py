@@ -62,7 +62,7 @@ class MemoryStore:
         return self.documents.get((user, posting_id), Documents()).model_copy(deep=True)
 
     def put_documents(self, user, posting_id, docs):
-        self.documents[user, posting_id] = docs
+        self.documents[user, posting_id] = docs.model_copy(deep=True)
 
 
 class SupabaseStore:

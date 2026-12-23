@@ -282,13 +282,55 @@ class EssayQuestion(BaseModel):
     limit: int | None  # 글자 수 제한
 
 
+class AnswerFeedback(BaseModel):
+    score: int  # 0~100
+    good: str
+    improve: str
+    example: str  # 내 사실로 쓴 모범 답안
+
+
+class InterviewTurn(BaseModel):
+    kind: Literal["기술", "인성", "자소서 확인", "꼬리 질문"]
+    question: str
+    answer: str | None = None
+    feedback: AnswerFeedback | None = None
+
+
+class InterviewReport(BaseModel):
+    score: int  # 답변 점수의 평균
+    summary: str
+    strengths: list[str]
+    improvements: list[str]
+
+
+class Interview(BaseModel):
+    turns: list[InterviewTurn]  # 물어본 질문. 마지막 하나만 답이 없을 수 있다
+    waiting: list[InterviewTurn] = []  # 아직 묻지 않은 질문
+    report: InterviewReport | None = None
+
+
+class InterviewView(BaseModel):
+    turns: list[InterviewTurn]
+    remaining: int  # 지금 질문 뒤에 남은 질문 수 (꼬리 질문 제외)
+    report: InterviewReport | None
+
+
+class InterviewRequest(BaseModel):
+    action: Literal["start", "answer", "finish"]
+    answer: str = Field(default="", max_length=3000)
+
+
 class Documents(BaseModel):
     """공고 하나에 저장하는 글."""
     resume: Writing | None = None
     essays: dict[str, Writing] = {}  # 문항 -> 답
+    interview: Interview | None = None
 
 
-class DocumentsView(Documents):
+class DocumentsView(BaseModel):
+    resume: Writing | None
+    essays: dict[str, Writing]
+    interview: InterviewView | None
     questions: list[EssayQuestion]
     questions_basis: Literal["original", "common"]  # common: 공고에 문항이 없어 흔한 문항을 씀
 

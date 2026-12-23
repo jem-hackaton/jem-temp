@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { InterviewRoom } from "@/components/interview";
 import { WritingEditor } from "@/components/writing-editor";
 import { useApp } from "@/hooks/use-app";
 import { request } from "@/lib/api";
@@ -13,6 +14,7 @@ import { cn } from "@/lib/utils";
 const TABS: { id: PrepareTab; label: string }[] = [
   { id: "resume", label: "이력서" },
   { id: "essay", label: "자기소개서" },
+  { id: "interview", label: "AI 면접" },
 ];
 
 export function Prepare() {
@@ -83,7 +85,7 @@ function PreparePosting({ id, tab, question }: { id: string; tab: string | null;
           <Link href="/spec" className="font-medium text-phosphor underline underline-offset-4">
             내 스펙을 등록
           </Link>
-          해야 초안을 쓸 수 있어요.
+          해야 초안을 쓰고 면접을 볼 수 있어요.
         </p>
       )}
       {error && (
@@ -100,6 +102,15 @@ function PreparePosting({ id, tab, question }: { id: string; tab: string | null;
             limit={null}
             writing={docs.resume}
             onSaved={(resume) => setDocs((d) => d && { ...d, resume })}
+          />
+        </div>
+      )}
+      {docs && active === "interview" && (
+        <div className="mt-6">
+          <InterviewRoom
+            postingId={id}
+            interview={docs.interview}
+            onChange={(interview) => setDocs((d) => d && { ...d, interview })}
           />
         </div>
       )}
