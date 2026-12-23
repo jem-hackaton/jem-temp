@@ -50,6 +50,7 @@ function QuizForm({ lesson, day, busy, onSubmit }: {
               >
                 <input
                   type="radio"
+                  className="shrink-0 accent-primary"
                   name={`quiz-${i}`}
                   required
                   checked={picked[i] === n}
@@ -234,10 +235,15 @@ function CardStudy({ id }: { id: string }) {
       {study && day && (
         <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
           <section aria-label="날짜별 공부" className="glass p-3 lg:sticky lg:top-24">
-            <p className="flex items-center gap-3 px-3 py-2 font-semibold">
-              끝낸 날 <span aria-hidden className="leader" />
-              <span className="font-pixel text-base font-normal text-phosphor">
-                {finished}/{study.days.length}
+            <p className="crt mb-3 px-5 py-4 text-base">
+              <span className="flex items-baseline justify-between gap-4">
+                끝낸 날{" "}
+                <span className="text-[2rem] leading-none">
+                  {finished}/{study.days.length}
+                </span>
+              </span>
+              <span aria-hidden className="mt-2 block leading-none">
+                [{"=".repeat(Math.round((finished / study.days.length) * 20)).padEnd(20, ".")}]
               </span>
             </p>
             {card.due && lastDate && lastDate > card.due && finished < study.days.length && (
