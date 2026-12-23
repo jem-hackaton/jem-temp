@@ -1,0 +1,44 @@
+{
+ "scores": [
+  {
+   "number": 1,
+   "score": 74,
+   "reason": "학식 API를 800ms에서 120ms로 개선했고 Docker 이미지·실행 실습도 있어요."
+  },
+  {
+   "number": 2,
+   "score": 70,
+   "reason": "실사용 학식 API의 성능 개선은 강점이나 Docker는 학습 수준에 머물러요."
+  },
+  {
+   "number": 3,
+   "score": 73,
+   "reason": "사용자 300명이 쓴 API를 개선했고 EC2 배포 실습도 확인돼요."
+  },
+  {
+   "number": 4,
+   "score": 68,
+   "reason": "학식 API 성능 개선과 운영 사용자 근거는 좋지만 배포·테스트 경험이 없어요."
+  },
+  {
+   "number": 5,
+   "score": 66,
+   "reason": "학식 API 개선 성과는 뚜렷하지만 추가 활동은 직무와 무관해요."
+  },
+  {
+   "number": 6,
+   "score": 71,
+   "reason": "실사용 API 성능 개선에 더해 JUnit 학습 이력이 있으나 작성 경험은 불분명해요."
+  },
+  {
+   "number": 7,
+   "score": 69,
+   "reason": "학식 API 개선은 강점이고 REST 실습은 이미 확인된 API 경험을 보완해요."
+  },
+  {
+   "number": 8,
+   "score": 67,
+   "reason": "사용자 300명 서비스의 API 개선은 강점이나 Docker·배포·테스트 근거가 없어요."
+  }
+ ]
+}

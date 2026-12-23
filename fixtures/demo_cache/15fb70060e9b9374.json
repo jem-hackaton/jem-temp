@@ -1,0 +1,64 @@
+{
+ "scores": [
+  {
+   "number": 1,
+   "score": 55,
+   "reason": "학식 API 성능 개선과 300명 사용은 강점이나 배포·테스트 근거가 없어요."
+  },
+  {
+   "number": 2,
+   "score": 62,
+   "reason": "학식 API 성능 개선은 강점이고 관련 실습도 했지만 실무 적용은 확인되지 않아요."
+  },
+  {
+   "number": 3,
+   "score": 61,
+   "reason": "학식 API 성과에 테스트·Docker·EC2 실습이 더해졌지만 실제 적용 근거는 약해요."
+  },
+  {
+   "number": 4,
+   "score": 57,
+   "reason": "학식 API 성과와 EC2 실습은 확인되나 Docker·테스트 경험은 드러나지 않아요."
+  },
+  {
+   "number": 5,
+   "score": 59,
+   "reason": "학식 API 성과에 JUnit·Docker 실습이 있으나 EC2 배포 경험은 없어요."
+  },
+  {
+   "number": 6,
+   "score": 51,
+   "reason": "학식 API 성과는 강점이나 관련 없는 취미 외에 필수 배포·테스트 근거가 없어요."
+  },
+  {
+   "number": 7,
+   "score": 54,
+   "reason": "학식 API 성능 개선은 강점이고 JUnit 실습은 있으나 배포 경험이 부족해요."
+  },
+  {
+   "number": 8,
+   "score": 60,
+   "reason": "학식 API 성과와 Docker·EC2 실습은 있으나 실제 배포와 테스트는 입증되지 않아요."
+  },
+  {
+   "number": 9,
+   "score": 56,
+   "reason": "학식 API 성과에 Docker 실습은 더해지지만 EC2와 단위 테스트 근거가 없어요."
+  },
+  {
+   "number": 10,
+   "score": 53,
+   "reason": "학식 API 성능 개선과 사용자 성과는 좋지만 필수 배포·테스트 증거가 빠졌어요."
+  },
+  {
+   "number": 11,
+   "score": 58,
+   "reason": "학식 API 성과에 JUnit·EC2 실습이 있으나 Docker 경험은 확인되지 않아요."
+  },
+  {
+   "number": 12,
+   "score": 52,
+   "reason": "학식 API 성과와 REST 실습은 있으나 Docker·EC2·테스트 근거가 부족해요."
+  }
+ ]
+}

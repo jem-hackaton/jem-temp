@@ -28,8 +28,9 @@ const verdict: Verdict = {
 // 면접 뒤 내가 18위에서 1위로 오르고 나머지는 한 칸씩 밀린다
 const finalRanking = [ranking[17], ...ranking.filter((r) => !r.me)].map((r, i) => ({ ...r, interview: 80, total: 90 - i, final_rank: i + 1 }));
 const effect = (title: string, hours: number, rank: number): Effect => ({
-  title, hours, kind: "study", rank_before: 18, rank, best: rank, worst: rank, final_before: null, final_rank: null,
-  score_change: 18 - rank, reason: "필수 요건을 채워요.",
+  title, hours, kind: "study", card_id: title, rank_before: 18, rank, best: rank, worst: rank, final_before: null, final_rank: null,
+  score_change: 18 - rank, reason: "필수 요건을 채워요.", changes: [18 - rank, 18 - rank, 18 - rank],
+  check: { twin: [0, -1, 0.5], placebo: [-0.5, 0, 0.3], placebo_title: "캘리그라피 배우기", noise: 1 }, grade: rank < 18 ? "clear" : "none",
 });
 const question: Interview = { id: null, at: null, turns: [{ kind: "기술", question: "왜 Redis를 썼나요?", answer: null, feedback: null, signals: null }], remaining: 0, report: null };
 const finished: Interview = {
@@ -71,12 +72,17 @@ test("자소서 확인 → 서류 순위와 준비 효과 → 면접 보러 가�
     picked.push(interview_id);
     return r.fulfill({ json: { ranking: finalRanking, effects: effects.map((e) => ({ ...e, final_before: 3, final_rank: e.rank < 18 ? 2 : 3 })) } });
   });
+  let failCombo = true; // 조합 심사만 실패해도 준비별 효과는 남고, 조합만 다시 심사한다
   let failTest = true; // 재심사만 실패해도 앞 단계의 결과는 남아야 한다
   await page.route("**/committee/what-if", (r) => {
     if (failTest) return r.fulfill({ status: 502, json: { detail: "AI 분석에 실패했어요." } });
     const custom = (r.request().postDataJSON() as { custom?: { title: string; hours: number } }).custom;
-    return r.fulfill({ json: custom ? [effect(custom.title, custom.hours, 9)] : [effect("자격증 따기", 40, 18), effect("Docker 익히기", 8, 7)] });
+    return r.fulfill({ json: custom ? [{ ...effect(custom.title, custom.hours, 9), kind: "custom", card_id: null }] : [effect("자격증 따기", 40, 18), effect("Docker 익히기", 8, 7)] });
   });
+
+  await page.route("**/committee/combo", (r) =>
+    failCombo ? r.fulfill({ status: 502, json: { detail: "AI 분석에 실패했어요." } }) : r.fulfill({ json: [effect("Docker 익히기", 8, 7), effect("자격증 따기", 40, 18)] }),
+  );
 
   await page.goto("/saved");
   await page.getByRole("button", { name: "공고 직접 등록" }).click();
@@ -108,6 +114,10 @@ test("자소서 확인 → 서류 순위와 준비 효과 → 면접 보러 가�
   failTest = false;
   await page.getByRole("button", { name: "남은 준비 시험하기" }).click();
   await expect(result).toContainText("Docker 익히기 8시간이면 서류 7위가");
+  await expect(page.getByRole("link", { name: "일정 관리의 먼저 할 일" })).toHaveCount(0);
+  failCombo = false;
+  await page.getByRole("button", { name: "준비 조합을 찾아 일정에 반영하기" }).click();
+  await expect(page.getByRole("link", { name: "일정 관리의 먼저 할 일" })).toHaveAttribute("href", "/plan");
   const effects = page.getByRole("region", { name: "무엇을 준비하면 순위가 오를까요?" });
   await expect(effects.getByText("18위 → 7위")).toBeVisible();
   await expect(effects.getByText("최종", { exact: true })).toHaveCount(0);
@@ -124,6 +134,15 @@ test("자소서 확인 → 서류 순위와 준비 효과 → 면접 보러 가�
   await page.getByLabel("궁금한 조건").fill("Docker를 배웠다면?");
   await page.getByRole("button", { name: "다시 심사", exact: true }).click();
   await expect(effects.getByText("18위 → 9위")).toBeVisible();
+
+  // 효과가 우연이 아닌지 대조군으로 확인한 근거를 본다
+  await effects.getByText("이 심사를 믿어도 될까요?").click();
+  await expect(effects.getByText("무관한 준비 (캘리그라피 배우기)")).toBeVisible();
+  await effects.getByText("효과 뚜렷").first().click();
+  await expect(effects.getByText("3번 모두 우연(최대 1점)보다 많이 올랐어요.").first()).toBeVisible();
+
+  await effects.screenshot({ path: test.info().outputPath("trust.png") });
+
   const list = page.getByRole("region", { name: "전체 순위" });
   await expect(list.locator("ol > li")).toHaveCount(31);
   await list.getByText("가명1 (가상)").click();

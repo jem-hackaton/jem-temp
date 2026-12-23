@@ -1,0 +1,39 @@
+{
+ "scores": [
+  {
+   "number": 1,
+   "score": 53,
+   "reason": "학식 알리미의 실사용 API 개선은 강점이나 배포와 테스트 경험이 확인되지 않아요."
+  },
+  {
+   "number": 2,
+   "score": 57,
+   "reason": "학식 알리미 경험은 강점이고 EC2 학습도 보태지만, 실배포 근거는 없어요."
+  },
+  {
+   "number": 3,
+   "score": 52,
+   "reason": "사용자 300명의 API 성과는 돋보이나 Docker·EC2·JUnit 경험이 빠져 있어요."
+  },
+  {
+   "number": 4,
+   "score": 56,
+   "reason": "Docker 이미지·실행 학습은 관련 있지만, 실제 서비스 적용 경험은 아니에요."
+  },
+  {
+   "number": 5,
+   "score": 55,
+   "reason": "JUnit 학습은 우대사항과 맞지만, 실무 테스트 작성이나 배포 경험은 부족해요."
+  },
+  {
+   "number": 6,
+   "score": 51,
+   "reason": "학식 알리미의 API 성능 개선은 근거가 있으나 필수 배포 경험이 확인되지 않아요."
+  },
+  {
+   "number": 7,
+   "score": 54,
+   "reason": "실제 API 개발은 강점이고 REST 학습도 했지만, Docker·EC2 경험이 빠져 있어요."
+  }
+ ]
+}

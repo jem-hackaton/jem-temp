@@ -57,7 +57,7 @@ def isolated(monkeypatch):
 
 @pytest.fixture
 def llm(monkeypatch):
-    """지원자 n의 점수는 n*3. 내 점수는 40이고, 재심사에서는 Docker가 20점, 나머지는 0점을 더한다."""
+    """지원자 n의 점수는 n*3. 내 점수는 40이고, 재심사에서는 Docker가 20점, 둘 다 하면 45점, 나머지는 0점을 더한다."""
     prompts = []
 
     async def generate(prompt, schema, system=None):
@@ -79,7 +79,8 @@ def llm(monkeypatch):
 
         def score(a):
             if again:  # 회차마다 전체 점수가 흔들려도 차이는 같다
-                return 50 + int(prompt[0]) * 5 + (20 if "Docker" in str(a) else 0)
+                docker, aws = "Docker" in str(a), "AWS" in str(a)
+                return 40 + int(prompt[0]) * 5 + (45 if docker and aws else 20 if docker else 1 if aws else 0)
             return 40 if a["skills"] == ["나의기술"] else a["번호"] * 3
         return DraftScores.model_validate({"scores": [{"number": a["번호"], "score": score(a), "reason": "이유"} for a in items]})
     monkeypatch.setattr(committee, "generate_structured", generate)
@@ -186,7 +187,7 @@ def test_what_if_counts_only_the_difference_and_sorts_by_hours(client, llm):
     again = client.post(f"{BASE}/what-if", json={"ranking": done["ranking"]}, headers=A).json()
     assert again == done["effects"]  # 면접 뒤에 시험해도 결과가 같다
     aws = next(e for e in effects if e["title"] == "AWS 익히기")
-    assert (aws["rank"], aws["score_change"]) == (aws["rank_before"], 0)  # 점수가 흔들려도 순위는 오르지 않는다
+    assert (aws["rank"], aws["grade"]) == (aws["rank_before"], "none")  # 점수가 흔들려도 순위는 오르지 않는다
 
 
 def test_custom_condition(client, llm):
@@ -206,3 +207,63 @@ def test_needs_analysis_and_a_valid_ranking(client, llm):
     get_store().put_saved(USER, saved(analyzed=False))
     assert client.post(f"{BASE}/pool", headers=A).status_code == 409
     assert client.post("/api/saved/none/committee/pool", headers=A).status_code == 404
+
+
+def test_grade_needs_every_run_to_beat_the_noise():
+    grade = committee.grade_of
+    assert grade([3, 4, 5], 2, [9, 9, 9], 14) == "clear"
+    assert grade([2, 4, 5], 2, [9, 9, 9], 14) == "unsure"  # 한 번은 우연과 같다
+    assert grade([3, 4, 5], 2, [9, 9, 14], 14) == "unsure"  # 한 번은 순위가 그대로다
+    assert grade([1, 2, 9], 2, [9, 9, 9], 14) == "none"
+    assert grade([3, 4, 5], 2, [14, 14, 14], 14) == "none"
+
+
+def test_controls_are_hidden_from_the_judges_and_set_the_noise(client, llm):
+    v = run(client)
+    before = len(llm)
+    effects = client.post(f"{BASE}/what-if", json={"ranking": v["ranking"]}, headers=A).json()
+    assert len(llm) - before == committee.RUNS * 3  # 대조군을 넣어도 호출 수는 그대로다
+    sheets = [json.loads(re.search(r"심사할 지원서: (.*)", p)[1]) for p in llm[before:]]
+    assert all(sum(not a["experiences"][1:] for a in s) == 2 for s in sheets)  # 원래 지원서와 쌍둥이
+    assert all(sum("캘리그라피" in str(a) for a in s) == 1 for s in sheets)
+    assert not any(w in p for p in llm[before:] for w in ("쌍둥이", "가짜 준비", "거의 같"))
+    assert effects[0]["check"] == {"twin": [0, 0, 0], "placebo": [0, 0, 0], "placebo_title": "캘리그라피 배우기", "noise": 0}
+    assert effects[0]["grade"] == "clear"
+
+
+def test_combos_to_test_fit_the_hours():
+    check = committee.Check(twin=[0], placebo=[0], placebo_title="", noise=0)
+
+    def effect(title, hours, change, kind="study"):
+        return committee.Effect(title=title, hours=hours, kind=kind, card_id=None if kind == "custom" else title, reason="", rank_before=9, rank=5, best=5, worst=5,
+                                score_change=change, changes=[change], check=check, grade="clear")
+    effects = [effect("가나", 5, 4), effect("다라", 6, 4), effect("마바", 4, 2), effect("사아", 8, 1), effect("헛수고", 1, 0), effect("직접", 1, 9, "custom")]
+    combos = committee.combos_to_test(effects, 15)
+    assert len(combos) == committee.MAX_COMBOS and all(sum(e.hours for e in c) <= 15 for c in combos)
+    assert [[e.title for e in c] for c in combos[:2]] == [["가나", "다라"], ["가나", "다라", "마바"]]
+    assert not any(e.title in ("헛수고", "직접") for c in combos for e in c)
+
+
+def test_combo_is_judged_beside_each_single_and_saved_to_the_plan(client, llm):
+    posting = saved()
+    posting.posting.deadline = "2999-01-01"
+    get_store().put_saved(USER, posting)
+    v = run(client)
+    effects = client.post(f"{BASE}/what-if", json={"ranking": v["ranking"]}, headers=A).json()
+    assert {e["card_id"] for e in effects} == {"docker", "aws"}
+    before = len(llm)
+    found = client.post(f"{BASE}/combo", json={"ranking": v["ranking"], "effects": effects}, headers=A).json()
+    assert len(llm) - before == committee.RUNS * 3
+    assert {e["title"] for e in found} == {"AWS 익히기", "Docker 익히기"}
+    trials = get_store().get_plan(USER).trials["a"]
+    assert [set(t.card_ids) for t in trials if len(t.card_ids) > 1] == [{"docker", "aws"}]
+    assert max(trials, key=lambda t: t.score_change).score_change == 45
+    assert client.post(f"{BASE}/combo", json={"ranking": v["ranking"], "effects": []}, headers=A).json() == []
+
+
+def test_custom_condition_is_judged_beside_the_plan(client, llm):
+    v = run(client)
+    before = len(llm)
+    client.post(f"{BASE}/what-if", json={"ranking": v["ranking"], "custom": {"title": "Docker를 배웠다면?", "hours": 8}}, headers=A)
+    sheet = json.loads(re.search(r"심사할 지원서: (.*)", llm[before])[1])
+    assert "Docker를 배웠다 (8시간" in str(sheet) and "AWS 익히기" in str(sheet)

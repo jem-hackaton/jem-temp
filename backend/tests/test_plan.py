@@ -4,7 +4,7 @@ import pytest
 
 import app.jobs.plan as plan
 from app.jobs.store import get_store
-from app.schemas import Analysis, Card, CardSource, Plan, Posting, Requirement, SavedPosting
+from app.schemas import Analysis, Card, CardSource, Plan, Posting, Requirement, SavedPosting, Trial
 
 A = {"X-User-Id": "00000000-0000-4000-8000-00000000000a"}
 USER = A["X-User-Id"]
@@ -288,3 +288,47 @@ def test_cards_without_dates_follow_preparation_order_and_show_the_company():
     assert order == ["study", "essay", "essay", "submit", "interview", "interview"]
     assert c["submit:a"].title == "아이펠 지원서 제출하기"
     assert c["common:essay"].title == "자소서 공통 문항 쓰기" and c["c1"].title == "c1"
+
+
+# ---------- 시뮬레이션 결과로 먼저 할 일 고르기 ----------
+
+def trial(ids, rank, worst=None, change=5.0) -> Trial:
+    return Trial(card_ids=list(ids), rank_before=19, rank=rank, worst=worst or rank, score_change=change)
+
+
+def focused(cards, postings, trials, daily=4):
+    v = plan.build_view(Plan(cards=cards, trials={"a": trials}, daily_hours=daily), postings)
+    return {f.card_id: f.reason for f in v.focus}, [f.card_id for f in v.focus]
+
+
+def test_focus_puts_the_best_simulated_combo_first():
+    cards = [card("x"), card("y"), card("z"), card("w", ids=("a", "b"))]
+    reasons, order = focused(cards, [saved("a", gaps=["Docker"]), saved("b", gaps=["Docker"])], [trial("z", 16), trial("yz", 13)])
+    assert set(order[:2]) == {"y", "z"}
+    assert "다른 준비와 함께 하면 서류 19위가 13위로" in reasons["y"]
+
+
+def test_simulated_combo_does_not_beat_an_urgent_deadline():
+    cards = [card("x"), card("urgent", ids=("b",))]
+    _, order = focused(cards, [saved("a", deadline="2027-02-20", gaps=["Docker"]), saved("b", deadline="2027-01-06", gaps=["Docker"])], [trial("x", 10)])
+    assert "urgent" in order and ("x" not in order or order.index("urgent") < order.index("x"))
+
+
+def test_simulated_pick_prefers_less_time_when_rank_ranges_overlap():
+    cards = [card("x", hours=5), card("y", hours=4), card("z", hours=6)]
+
+    def picked(*trials, daily=4, deadline="2027-02-20", done=()):
+        mine = [c.model_copy(update={"status": "done"}) if c.id in done else c for c in cards]
+        v = plan.build_view(Plan(cards=mine, daily_hours=daily), [saved("a", deadline=deadline, gaps=["Docker"])])
+        return set(plan._picks({"a": list(trials)}, v.cards, [saved("a", deadline=deadline, gaps=["Docker"])], daily))
+    both, every, one = trial("xy", 13), trial("xyz", 12, worst=13), trial("x", 13, worst=14)
+    assert picked(both, every, one) == {"x", "y"}  # x만 하면 한 번 범위를 벗어났다
+    assert picked(both, trial("xyz", 8, worst=9), one) == {"x", "y", "z"}  # 확실히 더 좋으면 시간이 더 들어도 고른다
+    assert picked(both, every, one, daily=1, deadline="2027-01-05") == {"x"}  # 5시간뿐이면 x만 된다
+    assert picked(both, trial("xyz", 12), done=("z",)) == {"x", "y", "z"}  # 이미 끝낸 준비는 시간을 세지 않는다
+    assert picked(trial(["x", "gone"], 5)) == set()  # 사라진 카드가 든 조합은 쓰지 않는다
+
+
+def test_tidy_keeps_trials_only_for_saved_postings():
+    tidied = plan.tidy(Plan(trials={"a": [trial("x", 5)], "gone": [trial("x", 5)]}), [saved("a")])
+    assert set(tidied.trials) == {"a"}

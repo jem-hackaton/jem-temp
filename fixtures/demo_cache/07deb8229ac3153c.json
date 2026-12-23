@@ -1,0 +1,39 @@
+{
+ "scores": [
+  {
+   "number": 1,
+   "score": 58,
+   "reason": "학식 API의 실사용·성능 개선이 강점이며 EC2는 단기 학습에 그쳐 배포 근거가 약해요."
+  },
+  {
+   "number": 2,
+   "score": 56,
+   "reason": "실사용 API 개선은 강점이나 REST 교육은 단기 준비라 Docker·EC2 경험 공백이 커요."
+  },
+  {
+   "number": 3,
+   "score": 57,
+   "reason": "학식 API 성과는 뚜렷하지만 JUnit은 짧은 준비뿐이라 단위 테스트 근거가 약해요."
+  },
+  {
+   "number": 4,
+   "score": 53,
+   "reason": "API 성능 개선은 구체적이나 캘리그라피 학습은 직무 요건과 무관해 보완이 제한돼요."
+  },
+  {
+   "number": 5,
+   "score": 55,
+   "reason": "학식 조회 API의 사용자 성과는 구체적이나 Docker·EC2·JUnit 증거가 없어 아쉬워요."
+  },
+  {
+   "number": 6,
+   "score": 59,
+   "reason": "학식 API의 실사용·성능 개선이 강점이고 Docker 실습은 있으나 실무 배포는 아니에요."
+  },
+  {
+   "number": 7,
+   "score": 54,
+   "reason": "백엔드 API의 실사용 성과는 좋지만 필수 Docker·EC2 배포와 테스트가 확인되지 않아요."
+  }
+ ]
+}

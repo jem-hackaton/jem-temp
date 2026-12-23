@@ -22,7 +22,7 @@ from app.jobs.optimize import Job, optimize
 from app.jobs.sources import today, valid_day
 from app.llm.client import generate_structured
 from app.schemas import (Budget, Card, CardKind, CardSource, CardView, ExamId, ExamInfo, Focus, Line, Plan, PlanView,
-                         Price, PriceItem, SavedPosting, Station, Study, StudyToday, TransferOption)
+                         Price, PriceItem, SavedPosting, Station, Study, StudyToday, TransferOption, Trial)
 
 MERGEABLE = {"study", "cert", "essay"}
 # 서류 마감일에서 며칠 전까지 끝낼지
@@ -233,6 +233,7 @@ def tidy(plan: Plan, saved: list[SavedPosting]) -> Plan:
     card_ids = {c.id for c in cards}
     return Plan(cards=cards, studies={k: v for k, v in plan.studies.items() if k in card_ids}, transfers=plan.transfers,
                 daily_hours=plan.daily_hours, overrides=plan.overrides, records=plan.records, done_at=plan.done_at,
+                trials={k: v for k, v in plan.trials.items() if k in ids},
                 keywords=plan.keywords)
 
 
@@ -340,14 +341,43 @@ def _fit(ids: list[str], saved: dict[str, SavedPosting]) -> int:
     return max(((s.score or 0) if (s := saved[i].analysis) else 0) for i in ids)
 
 
-def _focus(cards: list[CardView], saved: dict[str, SavedPosting], daily: int) -> list[Focus]:
+OPEN_DAYS = 14  # 마감일이 없는 공고에 쓸 수 있다고 보는 날
+
+
+def hours_until(s: SavedPosting, daily: int) -> int:
+    """이 공고의 마감까지 준비할 수 있는 시간."""
+    d = valid_day(s.posting.deadline)
+    return max(_days(today(), d) + 1 if d else OPEN_DAYS, 0) * daily
+
+
+def _picks(trials: dict[str, list[Trial]], cards: list[CardView], saved: list[SavedPosting], daily: int) -> dict[str, Trial]:
+    """시뮬레이션에서 본 조합 가운데 공고마다 가장 좋은 것. 카드 id -> 그 카드가 든 조합.
+
+    남은 시간 안에 끝낼 수 있는 것만 본다. 3번 모두 가장 좋은 조합의 순위 범위 안에 든 것은 같은 순위로 보고, 남은 시간이 가장 적은 것을 고른다.
+    """
+    left = {c.id: c.hours if c.status != "done" else 0 for c in cards}
+    out: dict[str, Trial] = {}
+    for s in saved:
+        fits = [(sum(left[i] for i in t.card_ids), t) for t in trials.get(s.posting.id, []) if all(i in left for i in t.card_ids)]
+        fits = [(h, t) for h, t in fits if h <= hours_until(s, daily)]
+        if not fits:
+            continue
+        top = min(fits, key=lambda x: (x[1].rank, x[0]))[1]
+        best = min((x for x in fits if x[1].worst <= top.worst), key=lambda x: (x[0], x[1].rank))[1]
+        for i in best.card_ids:
+            if i not in out or best.rank_before - best.rank > out[i].rank_before - out[i].rank:
+                out[i] = best
+    return out
+
+
+def _focus(cards: list[CardView], saved: dict[str, SavedPosting], daily: int, picks: dict[str, Trial]) -> list[Focus]:
     def slack(c: CardView) -> int:
         """지금 시작했을 때 남는 여유 일수."""
         return _days(today(), c.due) + 1 - math.ceil(c.hours / daily)
 
     def rank(c: CardView):
         s = slack(c)
-        return (0 if s <= 0 else 1 if s <= 3 else 2 if s <= 7 else 3, -len(c.posting_ids), -_fit(c.posting_ids, saved), c.due)
+        return (0 if s <= 0 else 1 if s <= 3 else 2 if s <= 7 else 3, c.id not in picks, -len(c.posting_ids), -_fit(c.posting_ids, saved), c.due)
 
     # 제출은 마감일에 하는 일이라, 당일이 아니면 먼저 할 일에서 뺀다
     ready = [c for c in cards if c.status != "done" and c.due and c.due >= today()
@@ -356,7 +386,10 @@ def _focus(cards: list[CardView], saved: dict[str, SavedPosting], daily: int) ->
     for c in sorted(ready, key=rank)[:3]:
         left = _days(today(), c.due)
         reasons = [f"{_md(c.due)}까지 끝내야 해요" if left else "오늘 끝내야 해요"]
-        if len(c.posting_ids) > 1:
+        if t := picks.get(c.id):
+            how = "다른 준비와 함께 하면" if len(t.card_ids) > 1 else "이 준비로"
+            reasons.append(f"취업 시뮬레이션에서 {how} 서류 {t.rank_before}위가 {t.rank}위로 올랐어요")
+        elif len(c.posting_ids) > 1:
             reasons.append(f"공고 {len(c.posting_ids)}개에 함께 쓰여요")
         elif (fit := _fit(c.posting_ids, saved)) >= 60:
             reasons.append(f"적합도 {fit}점인 공고예요")
@@ -502,7 +535,7 @@ def build_view(plan: Plan, saved: list[SavedPosting]) -> PlanView:
             setattr(c, name, value)
     active = _active(saved)
     prices = _prices(tidied, active)
-    return PlanView(cards=cards, focus=_focus(cards, by_id, daily), today=_today(cards, plan.studies),
+    return PlanView(cards=cards, focus=_focus(cards, by_id, daily, _picks(tidied.trials, cards, active, daily)), today=_today(cards, plan.studies),
                     warnings=_warnings(cards, [s for s in saved if not s.rejected], daily),
                     saved_hours=sum(c.saved_hours for c in cards), needs_sync=bool(new_items(plan, saved)), lines=lines,
                     prices=prices, budget=_budget(prices, active, daily),

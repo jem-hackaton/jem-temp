@@ -6,8 +6,8 @@ from fastapi import APIRouter, HTTPException
 
 from app.auth import UserId
 from app.jobs import committee, plan
-from app.jobs.committee import Applicant, Effect, Final, FinalRequest, JudgeRequest, RankingRequest, Verdict, WhatIfRequest
-from app.jobs.routes import _ai, _get_saved, _load_plan, _require_spec, sync_plan
+from app.jobs.committee import Applicant, ComboRequest, Effect, Final, FinalRequest, JudgeRequest, RankingRequest, Verdict, WhatIfRequest
+from app.jobs.routes import _ai, _get_saved, _load_plan, _require_spec, _write_locks, sync_plan
 from app.jobs.store import get_store
 from app.jobs.writing import questions_of
 from app.schemas import Documents, SavedPosting
@@ -90,9 +90,27 @@ async def what_if(posting_id: str, req: WhatIfRequest, user: UserId) -> list[Eff
     _check_ranking(req)
     questions = [q.text for q in questions_of(await _written(user, posting_id))]
     saved = await _analyzed(user, posting_id)
-    if req.custom:
-        scenarios = [req.custom]
-    else:
+    if not req.custom:
         await sync_plan(user)  # 일정 화면을 아직 열지 않았어도 요건별 준비 카드가 있어야 한다
-        scenarios = committee.scenarios_of(plan.build_view(*await _load_plan(user)).cards, posting_id)
-    return await _ai(committee.what_if(saved, questions, req.ranking, scenarios)) if scenarios else []
+    left = committee.scenarios_of(plan.build_view(*await _load_plan(user)).cards, posting_id)
+    if req.custom:
+        return await _ai(committee.what_if(saved, questions, req.ranking, [req.custom], beside=left))
+    return await _ai(committee.what_if(saved, questions, req.ranking, left)) if left else []
+
+
+@router.post("/combo")
+async def combo(posting_id: str, req: ComboRequest, user: UserId) -> list[Effect]:
+    """마감까지 할 수 있는 준비 조합을 골라 준비 하나씩과 나란히 다시 심사하고, 결과를 일정의 '먼저 할 일'에 쓰게 저장한다."""
+    _check_size(req)
+    _check_ranking(req)
+    questions = [q.text for q in questions_of(await _written(user, posting_id))]
+    saved = await _analyzed(user, posting_id)
+    if not any(e.card_id for e in req.effects):
+        return []
+    daily = (await _load_plan(user))[0].daily_hours
+    effects, trials = await _ai(committee.find_combo(saved, questions, req.ranking, req.effects, plan.hours_until(saved, daily)))
+    async with _write_locks[user]:  # 심사하는 동안 바뀐 일정에 결과만 더한다
+        current, _ = await _load_plan(user)
+        current.trials[posting_id] = trials
+        await asyncio.to_thread(get_store().put_plan, user, current)
+    return effects

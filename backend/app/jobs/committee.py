@@ -8,6 +8,7 @@ import asyncio
 import json
 import random
 import re
+from itertools import combinations
 from statistics import mean, median
 from typing import Literal
 
@@ -17,7 +18,7 @@ from app.jobs.analysis import UNTRUSTED, records
 from app.jobs.portfolio import chunks
 from app.jobs.writing import questions_of
 from app.llm.client import generate_structured
-from app.schemas import CardView, Documents, SavedPosting, Spec
+from app.schemas import CardView, Documents, SavedPosting, Spec, Trial
 
 LEVELS = {"상": "요건을 대부분 갖추고 관련 경험이 뚜렷하다", "중": "요건을 절반쯤 갖췄다", "하": "이제 막 준비를 시작해 요건을 조금만 갖췄다"}
 POOL = 30
@@ -45,6 +46,8 @@ RUNS = 3  # 같은 조건을 반복해 심사하는 횟수. LLM 점수는 매번
 ANCHORS = 10  # 재심사에서 잣대로 보여 줄 지원자 수
 CONTESTED = 3  # 내 지원서와 함께 토론할, 의견이 가장 갈린 지원자 수
 MAX_SCENARIOS = 6
+MAX_COMBOS = 5  # 한 번에 시험할, 준비 2개 이상의 조합 수
+PLACEBOS = ("캘리그라피 배우기", "분재 가꾸기")  # 직무와 무관한 가짜 준비. 디자인 공고에는 뒤의 것을 쓴다
 SCENARIO_KINDS = {"study", "cert", "work"}  # 자소서는 모두 써야 심사를 시작하므로 시험하지 않는다
 
 JudgeId = Literal["lead", "hr", "skeptic"]
@@ -104,17 +107,32 @@ class Scenario(BaseModel):
     title: str = Field(min_length=2, max_length=200)
     hours: int = Field(ge=1, le=500)
     kind: Literal["study", "cert", "work", "custom"] = "custom"
+    card_id: str | None = None  # 일정의 준비 카드. 직접 적은 조건은 null
 
 
-class Effect(Scenario):
+class Check(BaseModel):
+    """같은 심사에 몰래 섞은 대조군. 숫자는 회차마다 원래 지원서와 벌어진 점수다."""
+    twin: list[float]  # 원래 지원서와 똑같은 지원서
+    placebo: list[float]  # 직무와 무관한 준비를 넣은 지원서
+    placebo_title: str
+    noise: float  # 대조군이 가장 크게 벌어진 점수. 이보다 큰 변화만 효과로 본다
+
+
+class Measured(BaseModel):
     rank_before: int
     rank: int  # RUNS번 심사한 서류 순위의 중앙값
     best: int
     worst: int
     score_change: float
-    reason: str
+    changes: list[float]  # 회차마다 바뀐 점수
+    check: Check
+    grade: Literal["clear", "unsure", "none"]
     final_before: int | None = None  # 면접까지 봤을 때, 면접 점수는 그대로 두고 서류 점수만 바꾼 최종 순위
     final_rank: int | None = None
+
+
+class Effect(Scenario, Measured):
+    reason: str
 
 
 class JudgeRequest(BaseModel):
@@ -137,6 +155,10 @@ class Final(BaseModel):
 
 class WhatIfRequest(RankingRequest):
     custom: Scenario | None = None  # 없으면 내 일정에 남은 준비를 모두 시험한다
+
+
+class ComboRequest(RankingRequest):
+    effects: list[Effect] = Field(max_length=100)  # 하나씩 시험한 결과
 
 
 class DraftApplicant(BaseModel):
@@ -345,7 +367,7 @@ def _draw_interview(paper: float) -> int:
     return random.randint(low, high)
 
 
-def with_final(effect: Effect, ranking: list[Ranked]) -> Effect:
+def with_final[M: Measured](effect: M, ranking: list[Ranked]) -> M:
     """면접까지 봤으면 이 준비로 바뀌는 최종 순위를 붙인다."""
     mine = next(r for r in ranking if r.me)
     if mine.interview is None:
@@ -373,48 +395,116 @@ def scenarios_of(cards: list[CardView], posting_id: str) -> list[Scenario]:
     left = [c for c in cards if posting_id in c.posting_ids and c.status != "done" and c.kind in SCENARIO_KINDS
             and not (c.exam and c.exam.in_time is False)]
     left.sort(key=lambda c: c.title)
-    return [Scenario(title=c.title[:200], hours=max(c.hours, 1), kind=c.kind) for c in left[:MAX_SCENARIOS]]
+    return [Scenario(title=c.title[:200], hours=max(c.hours, 1), kind=c.kind, card_id=c.id) for c in left[:MAX_SCENARIOS]]
 
 
-def _variant(mine: Application, s: Scenario) -> dict:
-    """바꾼 조건 하나만 다른 지원서."""
+def _variant(mine: Application, parts: list[Scenario]) -> dict:
+    """parts를 끝낸 것만 다른 지원서."""
     data = mine.model_dump()
-    if s.kind == "cert":
-        data["certificates"] = [*data["certificates"], f"{s.title} (취득 완료)"]
-    else:
-        data["experiences"] = [*data["experiences"], f"'{s.title}' 완료 ({s.hours}시간 준비, 실무 경험은 아님)"]
+    for s in parts:
+        if s.kind == "cert":
+            data["certificates"].append(f"{s.title} (취득 완료)")
+        elif s.kind == "custom":  # "Docker를 배웠다면?"은 "Docker를 배웠다"로 적는다
+            data["experiences"].append(f"{re.sub(r'다면[ ?]*$', '다', s.title)} ({s.hours}시간 준비, 실무 경험은 아님)")
+        else:
+            data["experiences"].append(f"'{s.title}' 완료 ({s.hours}시간 준비, 실무 경험은 아님)")
     return data
 
 
-async def what_if(saved: SavedPosting, questions: list[str], ranking: list[Ranked], scenarios: list[Scenario]) -> list[Effect]:
-    """원래 지원서도 매번 함께 심사해 그 차이만 내 점수에 더한다. LLM 점수의 흔들림이 순위 변화로 보이지 않게 한다."""
+def grade_of(changes: list[float], noise: float, ranks: list[int], before: int) -> Literal["clear", "unsure", "none"]:
+    if median(changes) <= noise or median(ranks) >= before:
+        return "none"
+    return "clear" if min(changes) > noise and max(ranks) < before else "unsure"
+
+
+async def _experiment(saved: SavedPosting, questions: list[str], ranking: list[Ranked], tries: list[list[Scenario]]) -> list[tuple[Measured, str]]:
+    """조건을 바꾼 지원서들을 원래 지원서, 쌍둥이, 가짜 준비와 섞어 RUNS번 심사한다. 원래 지원서와의 차이만 내 점수에 더한다.
+
+    지원서들이 거의 같다고 심사위원에게 알려 주지 않는다. 알려 주면 쌍둥이에 늘 같은 점수를 줘서 우연의 크기를 잴 수 없다 (ADR 0041).
+    함께 심사하는 지원서가 달라지면 잣대도 달라진다. 서로 견줄 조건은 반드시 한 번에 넘긴다.
+    """
     mine = next(r for r in ranking if r.me)
     others = sorted((r for r in ranking if not r.me), key=lambda r: (r.rank, r.number))
     anchors = [others[round(i * (len(others) - 1) / (ANCHORS - 1))] for i in range(ANCHORS)]
-    variants = [mine.application.model_dump(), *(_variant(mine.application, s) for s in scenarios)]
+    placebo = Scenario(title=PLACEBOS["디자인" in _posting(saved)], hours=8, kind="study")
+    variants = [_variant(mine.application, parts) for parts in ([], [], [placebo], *tries)]
 
     async def review(j: JudgeId, run: int) -> dict[int, DraftScore]:
         order = list(range(len(variants)))
         random.Random(run).shuffle(order)  # 순서와 번호로 원래 지원서를 알아채지 못하게 한다
         seen = _dump([{"점수": r.scores[j], **r.application.model_dump()} for r in anchors])
         data = _dump([{"번호": n, **variants[v]} for n, v in enumerate(order, 1)])
-        draft = await generate_structured(
-            f"{run + 1}회차 심사\n<자료>\n{_posting(saved)}\n{_asked(questions)}\n이미 심사한 지원자: {seen}\n심사할 지원서: {data}\n</자료>", DraftScores,
-            system=JUDGES[j] + " 이미 심사한 지원자들의 점수와 같은 잣대로, 심사할 지원서를 하나도 빠짐없이 심사한다. 지원서들은 거의 같고 일부만 다르다. "
-                   "다른 부분이 이 공고의 요건을 실제로 채우는 만큼만 점수를 다르게 주고, 도움이 되지 않으면 같은 점수를 준다. " + SCALE
-                   + "reason은 다른 부분이 점수에 준 영향을 40자 안팎의 해요체로 쓰고, 번호나 다른 지원서는 언급하지 않는다. " + UNTRUSTED)
-        got = {order[s.number - 1]: s for s in draft.scores if 1 <= s.number <= len(order)}
-        if len(got) < len(order):
-            raise RuntimeError("심사하지 않은 지원서가 있다")
-        return got
+        for _ in range(2):  # 빠뜨린 지원서가 있으면 한 번 더 심사한다
+            draft = await generate_structured(
+                f"{run + 1}회차 심사\n<자료>\n{_posting(saved)}\n{_asked(questions)}\n이미 심사한 지원자: {seen}\n심사할 지원서: {data}\n</자료>", DraftScores,
+                system=JUDGES[j] + " 이미 심사한 지원자들의 점수와 같은 잣대로, 심사할 지원서를 하나도 빠짐없이 심사한다. " + SCALE
+                       + "reason은 활동과 자격증 가운데 점수에 가장 영향을 준 것과 그 까닭을 40자 안팎의 해요체로 쓰고, 번호나 다른 지원서는 언급하지 않는다. " + UNTRUSTED)
+            got = {order[s.number - 1]: s for s in draft.scores if 1 <= s.number <= len(order)}
+            if len(got) == len(order):
+                return got
+        raise RuntimeError("심사하지 않은 지원서가 있다")
 
     jobs = [(j, run) for run in range(RUNS) for j in JUDGES]
     reviews = dict(zip(jobs, await asyncio.gather(*(review(j, run) for j, run in jobs))))
+    points = [[mean(_clamp(reviews[j, run][v].score) for j in JUDGES) for run in range(RUNS)] for v in range(len(variants))]
+    original, twin = points[0], points[1]
+    # 똑같은 두 지원서의 평균과 견줘 기준 점수의 흔들림을 줄인다
+    changes = [[round(p - (a + b) / 2, 1) for p, a, b in zip(ps, original, twin)] for ps in points[2:]]
+    twins = [round(b - a, 1) for a, b in zip(original, twin)]
+    check = Check(twin=twins, placebo=changes[0], placebo_title=placebo.title, noise=max(map(abs, twins + changes[0])))
     averages = [r.average for r in others]
-    effects = []
-    for v, s in enumerate(scenarios, 1):
-        changes = [mean(_clamp(reviews[j, run][v].score) - _clamp(reviews[j, run][0].score) for j in JUDGES) for run in range(RUNS)]
-        ranks = [rank_of(round(_clamp(mine.average + c), 1), averages) for c in changes]
-        effects.append(with_final(Effect(**s.model_dump(), rank_before=mine.rank, rank=int(median(ranks)), best=min(ranks), worst=max(ranks),
-                              score_change=round(median(changes), 1), reason=reviews["lead", 0][v].reason), ranking))
+    out = []
+    for v, change in enumerate(changes[1:], 3):
+        ranks = [rank_of(round(_clamp(mine.average + c), 1), averages) for c in change]
+        measured = Measured(rank_before=mine.rank, rank=int(median(ranks)), best=min(ranks), worst=max(ranks), score_change=median(change),
+                            changes=change, check=check, grade=grade_of(change, check.noise, ranks, mine.rank))
+        out.append((with_final(measured, ranking), reviews["lead", 0][v].reason))
+    return out
+
+
+async def what_if(saved: SavedPosting, questions: list[str], ranking: list[Ranked], scenarios: list[Scenario],
+                  beside: list[Scenario] | None = None) -> list[Effect]:
+    """준비를 하나씩 끝냈다고 보고 다시 심사한다. beside는 같은 잣대로 재려고 함께 심사만 하고 돌려주지 않는다."""
+    found = await _experiment(saved, questions, ranking, [[s] for s in [*scenarios, *(beside or [])]])
+    return _by_value([_effect(s, *f) for s, f in zip(scenarios, found)])
+
+
+def _effect(s: Scenario, m: Measured, reason: str) -> Effect:
+    return Effect(**{k: getattr(s, k) for k in Scenario.model_fields}, **m.model_dump(), reason=reason)
+
+
+def _by_value(effects: list[Effect]) -> list[Effect]:
     return sorted(effects, key=lambda e: (-(e.rank_before - e.rank) / e.hours, -e.score_change / e.hours))
+
+
+# ---------- 5. 시간 안에서 가장 좋은 조합 ----------
+
+def usable(effects: list[Effect], hours: int) -> list[Effect]:
+    """조합에 넣어 볼 준비. 직접 적은 조건은 일정의 준비와 겹칠 수 있어서 뺀다."""
+    return [e for e in effects if e.card_id and e.score_change > 0 and e.hours <= hours][:MAX_SCENARIOS]
+
+
+def combos_to_test(effects: list[Effect], hours: int) -> list[list[Effect]]:
+    """시간 안에 드는 2개 이상의 조합 가운데 시험할 것. 개수마다 점수가 가장 오를 만한 하나씩, 남는 자리는 시간 대비 효과가 큰 순서다."""
+    left = usable(effects, hours)
+    fits = [list(c) for n in range(2, len(left) + 1) for c in combinations(left, n) if sum(e.hours for e in c) <= hours]
+
+    def gain(c: list[Effect]) -> float:
+        return sum(e.score_change for e in c)
+
+    picked = [max((c for c in fits if len(c) == n), key=lambda c: (gain(c), -sum(e.hours for e in c)))
+              for n in sorted({len(c) for c in fits})]
+    rest = sorted((c for c in fits if c not in picked), key=lambda c: -gain(c) / sum(e.hours for e in c))
+    return (picked + rest)[:MAX_COMBOS]
+
+
+async def find_combo(saved: SavedPosting, questions: list[str], ranking: list[Ranked], effects: list[Effect], hours: int) -> tuple[list[Effect], list[Trial]]:
+    """준비 하나씩과 조합을 한자리에서 다시 심사한다. 준비별 효과와, 효과가 뚜렷한 조합(준비 하나짜리도)을 돌려준다."""
+    def scenarios(c: list[Effect]) -> list[Scenario]:
+        return [Scenario(**{k: getattr(e, k) for k in Scenario.model_fields}) for e in c]
+    singles = scenarios([e for e in effects if e.card_id][:MAX_SCENARIOS])
+    tries = [[s] for s in singles] + [scenarios(c) for c in combos_to_test(effects, hours)]
+    found = await _experiment(saved, questions, ranking, tries)
+    trials = [Trial(card_ids=[s.card_id for s in parts], **m.model_dump(include={"rank_before", "rank", "worst", "score_change"}))
+              for parts, (m, _) in zip(tries, found) if m.grade == "clear"]
+    return _by_value([_effect(s, *f) for s, f in zip(singles, found)]), trials
