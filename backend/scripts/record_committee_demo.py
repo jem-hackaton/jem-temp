@@ -75,17 +75,18 @@ with TestClient(app) as client:
 
     for q in QUESTIONS:  # 쓴 순서가 면접 녹화 키에 들어가므로 차례로 쓴다
         draft(q)
-    with ThreadPoolExecutor() as threads:  # 화면처럼 면접과 서류 심사를 함께 진행한다
+    with ThreadPoolExecutor() as threads:  # 빨리 끝나게 면접과 서류 심사를 함께 녹화한다
         report, verdict = threads.submit(interview), threads.submit(papers)
         print("면접", report.result()["score"], report.result()["summary"])
         verdict = verdict.result()
-        ranking = call("POST", f"{base}/final", {"ranking": verdict["ranking"]})
+        bodies = [{"ranking": verdict["ranking"], "custom": c} for c in (None, CUSTOM)]
+        effects = [e for found in threads.map(lambda b: call("POST", f"{base}/what-if", b), bodies) for e in found]
+        result = call("POST", f"{base}/final", {"ranking": verdict["ranking"], "effects": effects})
+        ranking = result["ranking"]
         for r in ranking:
             print(f"  최종 {r['final_rank']}위(서류 {r['rank']}위) {r['alias'] or '(나)'} {r['total']} = 서류 {r['average']} {r['scores']}, 면접 {r['interview']}. {r['tagline']}")
         for r in [next(r for r in ranking if r["me"]), ranking[0], ranking[-1]]:
             print(json.dumps(r["application"], ensure_ascii=False, indent=1))
         for t in verdict["debate"]:
             print(f"  {t['judge']} -> {t['number']}번 ({t['before']}->{t['after']}): {t['text']}")
-        bodies = [{"ranking": ranking, "custom": c} for c in (None, CUSTOM)]
-        for effects in threads.map(lambda b: call("POST", f"{base}/what-if", b), bodies):
-            show(effects)
+        show(result["effects"])
