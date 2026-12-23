@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { CalendarExport } from "@/components/calendar-export";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
 import { usePlan } from "@/hooks/use-plan";
@@ -306,6 +307,7 @@ export default function PlanPage() {
               </p>
             )}
             <Summary plan={plan} />
+            <CalendarExport cards={cards} postings={postings} />
             <div className="mt-6 grid items-start gap-4 md:grid-cols-3">
               {COLUMNS.map((col) => (
                 <Column
