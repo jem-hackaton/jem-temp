@@ -162,7 +162,7 @@ export default function LandingPage() {
                     art={art}
                     fill
                     sizes="(min-width: 1024px) 30rem, 100vw"
-                    className="-z-10 object-cover transition-transform duration-700 ease-out group-hover:scale-105 motion-reduce:transition-none"
+                    className={cn("-z-10 object-cover transition-transform duration-700 ease-out group-hover:scale-105 motion-reduce:transition-none", (art === "papers" || art === "cubes") && "object-[78%_50%]")}
                   />
                   <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(rgb(245_248_255/0.95),transparent_40%,rgb(245_248_255/0.8)_65%,#f5f8ff_90%)] dark:bg-[linear-gradient(rgb(2_3_6/0.7),transparent_35%,transparent_50%,rgb(2_3_6/0.94)_82%)]" />
                   <span className="flex items-start justify-between gap-3">
