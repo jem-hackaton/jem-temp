@@ -436,9 +436,19 @@ class Lesson(BaseModel):
     sites: list[Site]  # fixtures/study_sites.json 에서만 고른다
 
 
+class StudyTask(BaseModel):
+    text: str
+    kind: str = ""  # 읽기, 따라 하기, 직접 만들기, 문제 풀기
+    method: list[str] = []  # 어떻게 하는지 2~3단계
+    minutes: int
+    done_when: str = ""  # 끝났다고 볼 수 있는 기준
+    done: bool = False
+
+
 class StudyDay(BaseModel):
     title: str
     tasks: list[str]
+    plan: list[StudyTask] = []  # 할 일별 방법과 시간. 예전에 만든 루틴에는 없다
     sites: list[Site] = []  # 학습지를 열기 전에도 보여 줄 곳
     lesson: Lesson | None = None  # 그날 공부를 열 때 만든다
     answers: list[int] | None = None  # 마지막으로 낸 퀴즈 답
