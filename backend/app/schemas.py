@@ -836,12 +836,16 @@ class InterviewReport(BaseModel):
 
 
 class Interview(BaseModel):
+    id: str | None = None  # 끝난 면접에만 있다
+    at: str | None = None  # 끝난 시각. 기록을 쌓기 전에 본 면접은 끝나도 None이다
     turns: list[InterviewTurn]  # 물어본 질문. 마지막 하나만 답이 없을 수 있다
     waiting: list[InterviewTurn] = []  # 아직 묻지 않은 질문
     report: InterviewReport | None = None
 
 
 class InterviewView(BaseModel):
+    id: str | None
+    at: str | None
     turns: list[InterviewTurn]
     remaining: int  # 지금 질문 뒤에 남은 질문 수 (꼬리 질문 제외)
     report: InterviewReport | None
@@ -857,12 +861,22 @@ class Documents(BaseModel):
     """공고 하나에 저장하는 글."""
     questions: list[EssayQuestion] = []  # 사용자가 직접 추가한 문항
     essays: dict[str, Writing] = {}  # 문항 -> 답
-    interview: Interview | None = None
+    interview: Interview | None = None  # 진행 중인 면접
+    interviews: list[Interview] = []  # 끝난 면접. 오래된 것부터
+
+    @model_validator(mode="after")
+    def _keep_finished(self):
+        """끝난 면접을 하나만 저장하던 때의 데이터를 기록으로 옮긴다."""
+        if self.interview and self.interview.report:
+            self.interviews.append(self.interview.model_copy(update={"id": self.interview.id or "first"}))
+            self.interview = None
+        return self
 
 
 class DocumentsView(BaseModel):
     essays: dict[str, Writing]
-    interview: InterviewView | None
+    interview: InterviewView | None  # 진행 중인 면접
+    interviews: list[InterviewView]  # 끝난 면접 기록. 최근 것부터
     questions: list[EssayQuestion]
 
 

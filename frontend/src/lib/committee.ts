@@ -72,9 +72,7 @@ export interface Final {
 export interface Review {
   at: string;
   verdict: Verdict | null; // null: 서류 심사가 아직 안 끝났다
-  interview: Interview | null; // 최종 순위에 넣은 면접
-  interviewing?: boolean; // 면접을 보는 중
-  attempt?: Interview | null; // 보는 중인 면접. 최종 순위에 넣으면 interview로 옮긴다
+  interview: Interview | null; // 최종 순위에 넣은 면접 기록
   previous?: { rank: number; final_rank: number | null } | null; // 직전 심사의 내 순위
   effects: Effect[] | null; // null: 재심사를 아직 못 했다
 }

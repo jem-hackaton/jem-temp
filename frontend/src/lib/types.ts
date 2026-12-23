@@ -318,7 +318,8 @@ export type EssayQuestionInput = { text: string; limit: number | null }; // limi
 export type EssayQuestion = EssayQuestionInput & { id: string };
 export type DocumentsView = {
   essays: Record<string, Writing>;
-  interview: Interview | null;
+  interview: Interview | null; // 진행 중인 면접
+  interviews: Interview[]; // 끝난 면접 기록. 최근 것부터
   questions: EssayQuestion[];
 };
 export type WritingRequest = {
@@ -353,6 +354,8 @@ export type InterviewTurn = {
   signals: AnswerSignals | null;
 };
 export type Interview = {
+  id: string | null; // 끝난 면접에만 있다
+  at: string | null; // 끝난 시각. 기록을 쌓기 전에 본 면접은 끝나도 null이다
   turns: InterviewTurn[]; // 물어본 질문. 마지막 하나만 답이 없을 수 있다
   remaining: number; // 지금 질문 뒤에 남은 질문 수 (꼬리 질문 제외)
   report: {

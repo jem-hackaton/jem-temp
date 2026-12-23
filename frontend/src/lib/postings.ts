@@ -36,9 +36,17 @@ export function deadlineLabel(deadline: string | null): string {
 
 export type PrepareTab = "essay" | "interview";
 
+/** 공고별 AI 면접 주소 */
+export const interviewHref = (postingId: string) => `/interview?${new URLSearchParams({ posting: postingId })}`;
+
+/** 면접 기록을 부르는 이름 */
+export const recordDate = (at: string | null) =>
+  at ? new Date(at).toLocaleString("ko-KR", { month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }) : "이전에 본 면접";
+
 /** 공고별 자소서·면접 도우미 주소 */
 export function prepareHref(postingId: string, tab: PrepareTab, question?: string): string {
-  const params = new URLSearchParams({ posting: postingId, tab });
+  if (tab === "interview") return interviewHref(postingId);
+  const params = new URLSearchParams({ posting: postingId });
   if (question) params.set("q", question);
   return `/prepare?${params}`;
 }

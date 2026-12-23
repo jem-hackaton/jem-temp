@@ -126,6 +126,7 @@ class RankingRequest(BaseModel):
 
 
 class FinalRequest(RankingRequest):
+    interview_id: str  # 가져온 AI 면접 기록
     effects: list[Effect] = Field(default=[], max_length=100)  # 이미 시험한 준비. 최종 순위를 붙여 돌려준다
 
 
