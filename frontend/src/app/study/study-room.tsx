@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { request } from "@/lib/api";
 import { daysLeft, ddayLabel } from "@/lib/postings";
-import type { Lesson, StudyDay, StudyTask, StudyView } from "@/lib/types";
+import type { StudyGuide, StudyTask, StudyView } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "알 수 없는 오류가 났어요.");
@@ -28,124 +28,6 @@ function Rich({ text }: { text: string }) {
   );
 }
 
-function QuizForm({ lesson, day, busy, onSubmit }: {
-  lesson: Lesson;
-  day: StudyDay;
-  busy: boolean;
-  onSubmit: (answers: number[]) => Promise<boolean>;
-}) {
-  const [picked, setPicked] = useState<(number | null)[]>(() => day.answers ?? lesson.quiz.map(() => null));
-  const [graded, setGraded] = useState(!!day.answers);
-  const correct = lesson.quiz.filter((q, i) => picked[i] === q.answer).length;
-
-  return (
-    <form
-      className="space-y-6"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        if (await onSubmit(picked as number[])) setGraded(true);
-      }}
-    >
-      {lesson.quiz.map((q, i) => (
-        <fieldset key={i} disabled={graded || busy}>
-          <legend className="font-semibold break-keep">
-            {i + 1}. <Rich text={q.question} />
-          </legend>
-          <div className="mt-2 space-y-1.5">
-            {q.choices.map((c, n) => (
-              <label
-                key={n}
-                className={cn(
-                  "flex cursor-pointer gap-3 rounded-2xl border bg-card px-5 py-3 break-keep has-checked:border-brand has-checked:bg-paper dark:has-checked:bg-secondary",
-                  graded && "cursor-default",
-                  graded && n === q.answer && "border-brand font-semibold",
-                  graded && picked[i] === n && n !== q.answer && "border-urgent has-checked:border-urgent",
-                )}
-              >
-                <input
-                  type="radio"
-                  className="shrink-0 accent-primary"
-                  name={`quiz-${i}`}
-                  required
-                  checked={picked[i] === n}
-                  onChange={() => setPicked((p) => p.map((x, k) => (k === i ? n : x)))}
-                />
-                <span className="flex-1"><Rich text={c} /></span>
-                {graded && n === q.answer && <span className="shrink-0 text-sm text-brand">정답</span>}
-                {graded && picked[i] === n && n !== q.answer && <span className="shrink-0 text-sm text-urgent">내 답</span>}
-              </label>
-            ))}
-          </div>
-          {graded && <p className="mt-2 text-sm break-keep text-muted-foreground"><Rich text={q.explanation} /></p>}
-        </fieldset>
-      ))}
-      {graded ? (
-        <div className="flex flex-wrap items-center gap-4">
-          <p role="status" className="font-semibold">
-            {lesson.quiz.length}문제 중 {correct}문제를 맞혔어요.{" "}
-            {day.done ? "이날 공부를 끝냈어요." : "3분의 2 이상 맞히면 끝낼 수 있어요."}
-          </p>
-          <Button
-            variant="outline"
-            onClick={() => {
-              setPicked(lesson.quiz.map(() => null));
-              setGraded(false);
-            }}
-          >
-            다시 풀기
-          </Button>
-        </div>
-      ) : (
-        <Button type="submit" disabled={busy}>
-          채점하기
-        </Button>
-      )}
-    </form>
-  );
-}
-
-function LessonView({ lesson, day, busy, onSubmit }: {
-  lesson: Lesson;
-  day: StudyDay;
-  busy: boolean;
-  onSubmit: (answers: number[]) => Promise<boolean>;
-}) {
-  return (
-    <>
-      <section aria-label="핵심 요약" className="border-t pt-8 first:border-t-0 first:pt-0">
-        <h2 className="section-title">핵심 요약</h2>
-        <ul className="mt-4 list-disc space-y-2.5 pl-5 leading-relaxed break-keep">
-          {lesson.summary.map((s, i) => (
-            <li key={i}><Rich text={s} /></li>
-          ))}
-        </ul>
-      </section>
-      {lesson.problems.length > 0 && (
-        <section aria-label="추천 문제" className="border-t pt-8 first:border-t-0 first:pt-0">
-          <h2 className="section-title">직접 해 보기</h2>
-          <ol className="mt-4 space-y-5">
-            {lesson.problems.map((p, i) => (
-              <li key={i} className="break-keep">
-                <p className="font-medium">
-                  {i + 1}. <Rich text={p.question} />
-                </p>
-                <details className="mt-1.5 text-sm">
-                  <summary className="cursor-pointer text-muted-foreground">답 보기</summary>
-                  <p className="mt-1.5 whitespace-pre-line"><Rich text={p.answer} /></p>
-                </details>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
-      <section aria-label="퀴즈" className="border-t pt-8 first:border-t-0 first:pt-0">
-        <h2 className="mb-4 section-title">이해했는지 확인하기</h2>
-        <QuizForm lesson={lesson} day={day} busy={busy} onSubmit={onSubmit} />
-      </section>
-    </>
-  );
-}
-
 /** 할 일과 시간만 보이고, 방법과 완료 기준은 펼쳐서 본다 */
 function TaskList({ tasks, busy, onCheck }: { tasks: StudyTask[]; busy: boolean; onCheck: (index: number, done: boolean) => void }) {
   return (
@@ -159,8 +41,16 @@ function TaskList({ tasks, busy, onCheck }: { tasks: StudyTask[]; busy: boolean;
                 <Rich text={t.text} />
               </span>
             </label>
-            <span className="shrink-0 text-sm font-medium tabular-nums text-brand">{t.minutes}분</span>
+            <span className="shrink-0 text-sm font-medium tabular-nums text-brand">
+              {t.amount && `${t.amount} · `}
+              {t.minutes}분
+            </span>
           </div>
+          {t.site && (
+            <a className="mt-1 ml-7 inline-block text-sm font-medium text-brand underline underline-offset-4" href={t.site.url} target="_blank" rel="noreferrer">
+              {t.site.name}
+            </a>
+          )}
           <details className="mt-1 text-sm">
             <summary className="cursor-pointer text-muted-foreground">{t.kind || "공부"} 방법과 완료 기준</summary>
             <ol className="mt-2 list-decimal space-y-1 pl-5">
@@ -178,6 +68,39 @@ function TaskList({ tasks, busy, onCheck }: { tasks: StudyTask[]; busy: boolean;
   );
 }
 
+/** 전체 공부법. 단계만 보이고 이유, 실수, 막혔을 때는 펼쳐서 본다 */
+function Guide({ guide }: { guide: StudyGuide }) {
+  return (
+    <section aria-label="전체 공부법" className="panel p-5 sm:p-8">
+      <h2 className="section-title">이렇게 공부해요</h2>
+      <p className="mt-2 font-semibold break-keep">{guide.approach}</p>
+      <ol className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {guide.steps.map((step, i) => (
+          <li key={i} className="rounded-2xl bg-tint px-4 py-3 break-keep">
+            <p className="font-semibold">
+              <span className="text-brand">{i + 1}</span> {step.title}
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">{step.goal}</p>
+          </li>
+        ))}
+      </ol>
+      <details className="mt-4 text-sm break-keep">
+        <summary className="cursor-pointer font-medium">왜 이 방식인지, 흔한 실수, 막혔을 때</summary>
+        <p className="mt-3">{guide.reason}</p>
+        <p className="mt-3 font-semibold">흔히 하는 실수</p>
+        <ul className="mt-1 list-disc space-y-1 pl-5">
+          {guide.mistakes.map((m, i) => (
+            <li key={i}>{m}</li>
+          ))}
+        </ul>
+        <p className="mt-3">
+          <span className="font-semibold">막혔을 때</span> {guide.stuck}
+        </p>
+      </details>
+    </section>
+  );
+}
+
 export function StudyRoom() {
   const id = useSearchParams().get("card") ?? "";
   return <CardStudy key={id} id={id} />;
@@ -188,6 +111,7 @@ function CardStudy({ id }: { id: string }) {
   const [chosen, setChosen] = useState<number | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const started = useRef(false);
   const path = `/api/plan/cards/${encodeURIComponent(id)}/study`;
 
   useEffect(() => {
@@ -207,6 +131,16 @@ function CardStudy({ id }: { id: string }) {
       setBusy(null);
     }
   };
+
+  const create = () => run("공부법을 만들고 있어요. 20초쯤 걸려요.", path);
+  const needsGuide = view !== null && !view.study && view.card.status !== "done";
+
+  // 루틴이 없는 카드를 열면 바로 만든다. 두 번 만들지 않게 한 번만 부른다
+  useEffect(() => {
+    if (!needsGuide || started.current) return;
+    started.current = true;
+    create();
+  });
 
   const notice = (
     <>
@@ -239,8 +173,7 @@ function CardStudy({ id }: { id: string }) {
   const firstOpen = study?.days.findIndex((d) => !d.done) ?? 0;
   const current = chosen ?? Math.max(firstOpen, 0);
   const day = study?.days[current];
-  // 루틴을 나눌 때 고른 곳과 학습지를 만들 때 고른 곳을 합친다
-  const sites = [...new Map([...(day?.sites ?? []), ...(day?.lesson?.sites ?? [])].map((s) => [s.url, s])).values()];
+  const sites = day?.plan?.length ? [] : (day?.sites ?? []); // 할 일이 있으면 링크는 할 일 옆에 단다
   const lastDate = study && addDays(study.started_on, study.days.length - 1);
   // 오늘 분량은 아직 안 끝낸 첫 날이다. 일정 페이지의 "오늘 할 공부"와 같은 계산이다
   const late = study && firstOpen >= 0 ? -(daysLeft(study.started_on) ?? 0) - firstOpen : -1;
@@ -260,19 +193,18 @@ function CardStudy({ id }: { id: string }) {
     >
 
       {!study && (
-        <div className="panel max-w-3xl space-y-6 p-5 text-lg sm:p-8">
-          <p className="break-keep">
-            하루 준비 시간에 맞춰 날짜별로 할 일을 정해 드려요.
-          </p>
-          <Button onClick={() => run("내 스펙에서 이미 아는 것을 빼고 날짜를 나누고 있어요.", path)} disabled={!!busy}>
-            오늘부터 시작
-          </Button>
+        <div className="panel max-w-3xl space-y-4 p-5 sm:p-8">
           {notice}
+          {!busy && (
+            <Button onClick={create}>{error ? "다시 만들기" : "공부법 만들기"}</Button>
+          )}
         </div>
       )}
 
+      {study?.guide && <Guide guide={study.guide} />}
+
       {study && day && (
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+        <div className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
           <section aria-label="날짜별 공부" className="panel p-4 lg:sticky lg:top-28">
             <p className="section-title flex items-baseline justify-between px-3 pt-1">
               끝낸 날{" "}
@@ -348,28 +280,21 @@ function CardStudy({ id }: { id: string }) {
                   </ul>
                 </div>
               )}
-              {!day.lesson && (
+              {!day.plan?.length && (
                 <Button
                   className="mt-5"
+                  variant={day.done ? "outline" : "default"}
                   disabled={!!busy}
-                  onClick={() => run("요약과 문제, 퀴즈를 만들고 있어요. 10초쯤 걸려요.", `${path}/${current}`)}
+                  onClick={() => run("저장하고 있어요.", `${path}/${current}`, { done: !day.done }, "PATCH")}
                 >
-                  학습지 열기
+                  {day.done ? "끝내기 취소" : "이 날 끝내기"}
                 </Button>
               )}
             </section>
             {notice}
+            {day.done && <p className="font-semibold text-brand">이날 공부를 끝냈어요.</p>}
             {card.status === "done" && (
               <p className="font-semibold text-brand">모든 날을 끝내서 일정의 카드를 완료로 옮겼어요.</p>
-            )}
-            {day.lesson && (
-              <LessonView
-                key={current}
-                lesson={day.lesson}
-                day={day}
-                busy={!!busy}
-                onSubmit={(answers) => run("채점하고 있어요.", `${path}/${current}/quiz`, { answers })}
-              />
             )}
             {day.done && current + 1 < study.days.length && (
               <Button onClick={() => setChosen(current + 1)}>다음 날 공부로</Button>
