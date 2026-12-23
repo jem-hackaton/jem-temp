@@ -481,6 +481,15 @@ class Calibration(BaseModel):
     factor: float  # 남은 카드에 곱하는 값 (1.0 쪽으로 당긴 값)
 
 
+class Trial(BaseModel):
+    """취업 시뮬레이션에서 순위를 우연보다 뚜렷하게 올린 준비 조합 (ADR 0039)."""
+    card_ids: list[str]
+    rank_before: int
+    rank: int  # 3번 심사한 서류 순위의 중앙값
+    worst: int
+    score_change: float
+
+
 class Plan(BaseModel):
     """저장하는 것. 날짜와 우선순위는 볼 때마다 계산한다."""
     cards: list[Card] = []
@@ -490,6 +499,7 @@ class Plan(BaseModel):
     overrides: dict[str, int] = {}  # 카드 id -> 사용자가 고친 예상 시간
     records: dict[str, TimeRecord] = {}  # 카드 id -> 실제 걸린 시간
     done_at: dict[str, str] = {}  # 카드 id -> 끝낸 시각. 크루 소식의 순서에 쓴다
+    trials: dict[str, list[Trial]] = {}  # 공고 id -> 시뮬레이션에서 효과를 본 조합. 먼저 할 일을 고를 때 쓴다
 
     @field_validator("cards", mode="before")
     @classmethod
