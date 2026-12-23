@@ -322,6 +322,7 @@ test("담은 공고 → 겹치는 준비를 합친 일정 → 버튼과 끌어�
   await page.getByRole("button", { name: "Docker 익히기 시작" }).click();
   await expect(column("진행 중").getByRole("heading", { name: "Docker 익히기" })).toBeVisible();
 
+  await page.setViewportSize({ width: 1280, height: 2400 }); // 누른 채로 스크롤되면 옆 카드가 잡힌다
   await column("할 일").getByRole("listitem").filter({ hasText: "지원서 제출하기" }).dragTo(column("완료"));
   await expect(column("완료").getByRole("heading", { name: "지원서 제출하기" })).toBeVisible();
 
