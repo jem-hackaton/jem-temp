@@ -44,13 +44,14 @@ test("담은 공고 → 겹치는 준비를 합친 일정 → 버튼과 끌어�
   const column = (name: string) => page.getByRole("region", { name, exact: true });
   await expect(page.getByRole("group", { name: "요약" })).toContainText("8시간");
   await expect(page.getByRole("region", { name: "먼저 할 일" })).toContainText("Docker 익히기");
-  await expect(column("할 일").getByText("공고 2개 공통, 8시간 절약")).toBeVisible();
+  await expect(column("할 일").getByText(/공고 2개 공통/).first()).toBeVisible();
 
-  // 공통 문항은 펼치지 않아도 보이고, 등록한 공고가 모두 나온다
-  const essay = column("할 일").getByRole("listitem").filter({ has: page.getByRole("heading", { name: "자소서 공통 문항 쓰기" }) });
-  await essay.getByText("자세히").click();
+  // 카드를 누르면 공통 문항과 등록한 공고가 모두 나온다
+  await column("할 일").getByRole("button", { name: "자소서 공통 문항 쓰기", exact: true }).click();
+  const essay = page.getByRole("dialog", { name: "자소서 공통 문항 쓰기" });
   await expect(essay.getByText("성장 과정과 가치관")).toBeVisible();
   await expect(essay.getByText("협업 경험을 써 주세요.").first()).toBeVisible();
+  await essay.getByRole("button", { name: "닫기" }).click();
   const filter = page.getByRole("region", { name: "공고별로 보기" });
   await expect(filter.getByRole("button")).toHaveText([/전체/, /D-2, 남은 준비 3개/, /D-9, 남은 준비 2개/]);
   await filter.getByRole("button", { name: /D-9/ }).click();
@@ -241,6 +242,7 @@ test("공부법 안내 → 할 일을 모두 체크하면 카드 완료", async 
   await page.goto("/postings");
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("link", { name: "일정 관리", exact: true }).click();
+  await page.getByRole("button", { name: "Docker 익히기", exact: true }).click();
   await page.getByRole("link", { name: "AI와 공부하기" }).click();
   await expect(page.getByRole("region", { name: "전체 공부법" })).toContainText("컨테이너 익히기"); // 열면 바로 만든다
   await expect(page.getByRole("link", { name: "첫 Dockerfile 쓰기" })).toBeVisible();

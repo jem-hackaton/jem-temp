@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { TimeBudget } from "@/components/budget";
 import { CalendarExport } from "@/components/calendar-export";
-import { ActualHours, EstimateHours, type CardChange } from "@/components/card-hours";
 import { InsightsPanel } from "@/components/insights-panel";
 import { KeywordAdvice } from "@/components/keyword-advice";
 import { Optimizer } from "@/components/optimizer";
@@ -15,45 +14,11 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
 import { usePlan } from "@/hooks/use-plan";
 import { request } from "@/lib/api";
-import { daysLeft, ddayLabel, prepareHref, safeUrl, type PrepareTab } from "@/lib/postings";
-import type { CardKind, CardStatus, CertSuggestion, ExamInfo, PlanCard, PlanView, Posting, StudyToday } from "@/lib/types";
+import { daysLeft, ddayLabel, prepareHref } from "@/lib/postings";
+import type { CardStatus, CertSuggestion, PlanCard, PlanView, Posting, StudyToday } from "@/lib/types";
 import { cn } from "@/lib/utils";
-
-const KIND_LABELS: Record<CardKind, string> = {
-  study: "공부",
-  cert: "자격증·어학",
-  essay: "자기소개서",
-  work: "작품",
-  test: "시험",
-  interview: "면접",
-  submit: "제출",
-};
-
-// AI 도우미가 있는 카드
-const HELPERS: Partial<Record<CardKind, { tab: PrepareTab; label: string }>> = {
-  essay: { tab: "essay", label: "AI와 함께 쓰기" },
-  interview: { tab: "interview", label: "AI 면접 보기" },
-};
-
-const STUDY_KINDS: CardKind[] = ["study", "cert", "test"];
-
-const COLUMNS: { status: CardStatus; label: string; empty: string }[] = [
-  { status: "todo", label: "할 일", empty: "남은 할 일이 없어요." },
-  { status: "doing", label: "진행 중", empty: "시작한 일을 여기로 옮기세요." },
-  { status: "done", label: "완료", empty: "끝낸 일이 여기에 모여요." },
-];
-
-const MOVES: Record<CardStatus, { to: CardStatus; label: string }[]> = {
-  todo: [{ to: "doing", label: "시작" }],
-  doing: [
-    { to: "done", label: "완료" },
-    { to: "todo", label: "할 일로" },
-  ],
-  done: [{ to: "doing", label: "다시 하기" }],
-};
-
-// 열마다 마감이 급한 카드만 먼저 보여 준다
-const SHOWN = 4;
+import { Board } from "./board";
+import { Exam, HELPERS, KIND_LABELS, linkClass, STUDY_KINDS, studyHref } from "./card-parts";
 
 const TABS = [
   { id: "todo", label: "할 일" },
@@ -61,248 +26,12 @@ const TABS = [
   { id: "cert", label: "자격증·키워드" },
 ] as const;
 
-const studyHref = (cardId: string) => `/study?card=${encodeURIComponent(cardId)}`;
-const linkClass = "font-medium text-brand underline underline-offset-4";
-
-const md = (day: string) => `${Number(day.slice(5, 7))}.${Number(day.slice(8))}`;
-const range = (a: string, b: string) => (a === b ? md(a) : `${md(a)}~${md(b)}`);
-
 const CERT_COUNT = 18; // backend/app/jobs/certs.py 의 CERTS
 const CERT_FIT: Record<CertSuggestion["fit"], string> = {
   named: "공고에 적혀 있어요",
   high: "핵심 업무와 잘 맞아요",
   some: "일부 업무에 도움이 돼요",
 };
-
-function Exam({ exam }: { exam: ExamInfo }) {
-  return (
-    <div className="mt-2 text-xs">
-      <p>
-        {exam.name} {exam.round}
-      </p>
-      <p className="tabular-nums">
-        {exam.apply && `접수 ${range(...exam.apply)}, `}시험 {md(exam.exam_date)}
-      </p>
-      {exam.in_time === false && <p className="text-urgent">이번 지원 마감 전에는 결과가 나오지 않아요.</p>}
-      {!exam.verified && (
-        <p className="text-muted-foreground">
-          확정된 일정이 아니에요.{" "}
-          <a className="underline underline-offset-2" href={safeUrl(exam.url)} target="_blank" rel="noreferrer">
-            공식 사이트에서 확인
-          </a>
-        </p>
-      )}
-    </div>
-  );
-}
-
-function PlanCardItem({
-  card,
-  postings,
-  onMove,
-  asking,
-  onUpdate,
-  onAsked,
-}: {
-  card: PlanCard;
-  postings: Map<string, Posting>;
-  onMove: (id: string, status: CardStatus) => void;
-  asking: boolean;
-  onUpdate: (id: string, change: CardChange) => void;
-  onAsked: () => void;
-}) {
-  const days = daysLeft(card.due);
-  const helper = HELPERS[card.kind];
-  const done = card.status === "done";
-  const commonEssay = card.kind === "essay" && card.common_for.length > 0;
-  const names = card.posting_ids.flatMap((id) => {
-    const p = postings.get(id);
-    return p ? [{ id, short: p.org ?? p.title, full: [p.org, p.title].filter(Boolean).join(" ") }] : [];
-  });
-  // 공통 자소서는 그 문항이 실제로 있는 공고에서만 쓴다. 다른 공고로 보내면 공통 문항이 아닌 문항이 열린다
-  const targets = commonEssay
-    ? names.filter((n) => card.sources.some((s) => s.posting_id === n.id))
-    : card.common_for.length
-      ? names.slice(0, 1)
-      : names;
-  return (
-    <li
-      draggable
-      onDragStart={(e) => {
-        e.dataTransfer.setData("text/plain", card.id);
-        e.dataTransfer.effectAllowed = "move";
-      }}
-      className={cn(
-        "cursor-grab rounded-2xl border border-foreground/8 bg-card p-5 text-sm outline-none hover:border-ring active:cursor-grabbing",
-        done && "bg-card/50",
-      )}
-    >
-      <div className="flex items-start justify-between gap-2 text-xs">
-        {done ? (
-          <span className="rounded-full bg-tint px-2.5 py-1 font-medium">
-            {KIND_LABELS[card.kind]} {card.hours}시간
-          </span>
-        ) : (
-          <EstimateHours card={card} kind={KIND_LABELS[card.kind]} onChange={(change) => onUpdate(card.id, change)} />
-        )}
-        {!done && days !== null && (
-          <span className={cn("font-semibold tabular-nums text-brand", days <= 3 && "text-urgent")}>
-            {days < 0 ? "기한 지남" : ddayLabel(days)}
-          </span>
-        )}
-      </div>
-      <h3 className={cn("mt-3 text-lg leading-snug font-semibold tracking-[-0.01em] break-keep", done && "text-muted-foreground")}>{card.title}</h3>
-      {names.length > 1 ? (
-        <p className="mt-1.5 text-xs font-medium text-brand">
-          공고 {names.length}개 공통{card.saved_hours > 0 && `, ${card.saved_hours}시간 절약`}
-        </p>
-      ) : (
-        names[0] && <p className="mt-1 truncate text-muted-foreground">{names[0].short}</p>
-      )}
-      {!done && (card.reuse?.applied || card.transferred) && (
-        <p className="mt-2 flex gap-1.5 text-xs font-semibold">
-          {card.reuse?.applied && <span className="rounded-full bg-secondary px-2.5 py-1">보완 필요</span>}
-          {card.transferred && <span className="rounded-full bg-secondary px-2.5 py-1">환승</span>}
-        </p>
-      )}
-      {!done && card.exam?.in_time === false && <p className="mt-2 text-xs text-urgent">마감 전에 시험 결과가 안 나와요.</p>}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-        <ul className="flex min-w-0 flex-wrap gap-x-3 gap-y-1">
-          {STUDY_KINDS.includes(card.kind) && (
-            <li>
-              <Link className={linkClass} href={studyHref(card.id)}>
-                {done ? "공부한 내용 보기" : "AI와 공부하기"}
-              </Link>
-            </li>
-          )}
-          {!done &&
-            helper &&
-            targets.map((n) => (
-              <li key={n.id}>
-                <Link className={linkClass} href={prepareHref(n.id, helper.tab, card.sources.find((s) => s.posting_id === n.id)?.text)}>
-                  {commonEssay || (names.length > 1 && !card.common_for.length) ? `${n.short}에 쓰기` : helper.label}
-                </Link>
-              </li>
-            ))}
-        </ul>
-        <div className="ml-auto flex shrink-0 gap-1">
-          {MOVES[card.status].map((m) => (
-            <Button
-              key={m.to}
-              size="sm"
-              variant={m.to === "todo" ? "ghost" : "outline"}
-              aria-label={`${card.title} ${m.label}`}
-              onClick={() => onMove(card.id, m.to)}
-            >
-              {m.label}
-            </Button>
-          ))}
-        </div>
-      </div>
-      {done && <ActualHours card={card} asking={asking} onChange={(change) => onUpdate(card.id, change)} onClose={onAsked} />}
-      <details className="mt-3 border-t pt-2 text-muted-foreground">
-        <summary className="cursor-pointer text-xs">자세히</summary>
-        <div className="mt-2 space-y-2 break-keep">
-          {card.start && card.due && <p className="tabular-nums">권장 기간 {range(card.start, card.due)}</p>}
-          {card.recommended && <p>추천받아 넣은 자격증</p>}
-          {!done && card.exam && <Exam exam={card.exam} />}
-          {commonEssay ? (
-            <div className="text-foreground">
-              <p className="font-semibold">공통 문항 {card.steps.length}개</p>
-              <ol className="mt-1.5 list-decimal space-y-1 pl-4">
-                {card.steps.map((s) => (
-                  <li key={s}>{s}</li>
-                ))}
-              </ol>
-            </div>
-          ) : (
-            card.steps.length > 0 && (
-              <ol className="list-decimal space-y-1 pl-4 text-foreground">
-                {card.steps.map((s, i) => (
-                  <li key={i}>{s}</li>
-                ))}
-              </ol>
-            )
-          )}
-          <ul className="space-y-1">
-            {names.map((n) => {
-              const texts = card.sources.filter((s) => s.posting_id === n.id).map((s) => s.text);
-              return (
-                <li key={n.id}>
-                  {n.full}
-                  {texts.length > 0 && `: ${texts.join(", ")}`}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </details>
-    </li>
-  );
-}
-
-function Column({
-  label,
-  empty,
-  cards,
-  postings,
-  onDropCard,
-  onMove,
-  asking,
-  onUpdate,
-  onAsked,
-}: {
-  label: string;
-  empty: string;
-  cards: PlanCard[];
-  postings: Map<string, Posting>;
-  onDropCard: (id: string) => void;
-  onMove: (id: string, status: CardStatus) => void;
-  asking: string | null;
-  onUpdate: (id: string, change: CardChange) => void;
-  onAsked: () => void;
-}) {
-  const [over, setOver] = useState(false);
-  const [open, setOpen] = useState(false);
-  // 방금 끝낸 카드는 접히지 않게 맨 위에 둔다
-  const sorted = [...cards].sort((a, b) => Number(b.id === asking) - Number(a.id === asking) || (a.due ?? "9999").localeCompare(b.due ?? "9999"));
-  const hidden = cards.length - SHOWN;
-  return (
-    <section
-      aria-label={label}
-      onDragOver={(e) => {
-        e.preventDefault();
-        setOver(true);
-      }}
-      onDragLeave={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false);
-      }}
-      onDrop={(e) => {
-        e.preventDefault();
-        setOver(false);
-        onDropCard(e.dataTransfer.getData("text/plain"));
-      }}
-      className={cn("panel min-h-40 p-3", over && "ring-2 ring-ring")}
-    >
-      <h2 className="flex items-baseline justify-between px-3 pt-2 text-lg font-bold">
-        {label} <span className="text-brand tabular-nums">{cards.length}</span>
-      </h2>
-      {cards.length === 0 && (
-        <p className="mt-3 rounded-2xl border border-dashed border-input py-8 text-center text-sm text-muted-foreground">{empty}</p>
-      )}
-      <ul className="mt-3 space-y-2.5">
-        {(open ? sorted : sorted.slice(0, SHOWN)).map((c) => (
-          <PlanCardItem key={c.id} card={c} postings={postings} onMove={onMove} asking={c.id === asking} onUpdate={onUpdate} onAsked={onAsked} />
-        ))}
-      </ul>
-      {hidden > 0 && (
-        <Button variant="outline" className="mt-3 w-full" aria-expanded={open} onClick={() => setOpen(!open)}>
-          {open ? "접기" : `나머지 ${hidden}개 더 보기`}
-        </Button>
-      )}
-    </section>
-  );
-}
 
 /** 가장 먼저 할 카드 하나를 크게 보여 주고, 바로 시작할 수 있게 한다 */
 function FocusCard({
@@ -650,24 +379,15 @@ export default function PlanPage() {
             </div>
             <div role="tabpanel" id="panel-todo" aria-labelledby="tab-todo" hidden={tab !== "todo"}>
               <PostingFilter list={active} cards={cards} only={only} onChange={setPicked} />
-              <div className="mt-4 grid items-stretch gap-4 md:grid-cols-3">
-                {COLUMNS.map((col) => (
-                  <Column
-                    key={col.status}
-                    label={col.label}
-                    empty={col.empty}
-                    cards={cards.filter((c) => c.status === col.status && (!only || c.posting_ids.includes(only)))}
-                    postings={postings}
-                    onMove={moveCard}
-                    onDropCard={(id) => {
-                      if (cards.some((c) => c.id === id && c.status !== col.status)) moveCard(id, col.status);
-                    }}
-                    asking={asking}
-                    onUpdate={updateCard}
-                    onAsked={() => setAsking(null)}
-                  />
-                ))}
-              </div>
+              <Board
+                cards={cards.filter((c) => !only || c.posting_ids.includes(only))}
+                postings={postings}
+                asking={asking}
+                error={error}
+                onMove={moveCard}
+                onUpdate={updateCard}
+                onAsked={() => setAsking(null)}
+              />
               <CalendarExport cards={cards} postings={postings} />
             </div>
             <div role="tabpanel" id="panel-time" aria-labelledby="tab-time" hidden={tab !== "time"}>
