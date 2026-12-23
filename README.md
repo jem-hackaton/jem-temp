@@ -10,7 +10,7 @@ cd backend
 python -m venv .venv
 .venv/Scripts/activate        # macOS/Linux: source .venv/bin/activate
 pip install -r requirements-dev.txt   # 앱 + pytest
-cp .env.example .env          # ANTHROPIC_API_KEY 입력
+cp .env.example .env          # OPENAI_API_KEY 입력 (Claude를 쓰면 LLM_PROVIDER=anthropic + ANTHROPIC_API_KEY)
 uvicorn app.main:app --reload --port 8000
 
 # 프론트 (http://localhost:3000)

@@ -88,9 +88,9 @@
 | 영역 | 기술 | 배포 |
 |---|---|---|
 | 프론트 | Next.js 16 (App Router) + TypeScript + Tailwind v4 + shadcn/ui (base-nova) | Vercel (`frontend/`) |
-| 백엔드 | Python + FastAPI + Pydantic v2 + Anthropic SDK | Render (`render.yaml`, `backend/`) |
+| 백엔드 | Python + FastAPI + Pydantic v2 + OpenAI SDK / Anthropic SDK | Render (`render.yaml`, `backend/`) |
 | DB | Supabase | 프론트는 publishable key, 백엔드는 secret key |
-| LLM | `claude-opus-5-5` (env `CLAUDE_MODEL`) | |
+| LLM | `LLM_PROVIDER=openai`(기본): `gpt-6-luna` (env `OPENAI_MODEL`, Responses API) / `anthropic`: `claude-opus-5-5` (env `CLAUDE_MODEL`) | |
 
 ## API 계약 (공통 데이터 타입)
 
@@ -106,12 +106,13 @@
 
 - 새 에이전트 도구는 `backend/app/agent/tools.py`의 `TOOLS`에 추가한다. 입력은 `ToolInput`을 상속한 Pydantic 모델로 만든다. 되돌리기 어려운 작업에는 `requires_approval=True`를 붙인다.
 - 단발성 분류·요약·추출에는 `generate_structured(prompt, PydanticModel)`을 쓴다.
+- LLM 호출은 `backend/app/llm/providers.py`의 제공사 어댑터에서만 한다. `loop.py`는 제공사와 무관하게 쓰고, 대화 기록은 우리 서버 세션에 둔다 (OpenAI `previous_response_id` 안 씀). 실제 API 확인은 `backend/scripts/smoke_live.py` (과금됨).
 - 서버 디스크에 상태를 저장하지 않는다 (Render는 재시작하면 파일이 사라진다). Supabase나 커밋된 `fixtures/`를 쓴다.
 
 ## 테스트
 
 - 백엔드 (pytest): `cd backend && .venv/Scripts/python -m pytest` (macOS: `.venv/bin/python`)
-  - Claude는 `tests/conftest.py`의 `fake_claude(turn(...), ...)`로 대체한다. 테스트에서 실제 API를 호출하지 않는다.
+  - LLM은 `tests/conftest.py`의 `fake_claude(turn(...), ...)` / `fake_openai(o_response(...), ...)`로 대체한다. 테스트에서 실제 API를 호출하지 않는다.
   - 새 도구나 엔드포인트를 만들면 `tests/`에 테스트를 추가한다.
 - E2E (Playwright): `cd frontend && npm run test:e2e` (처음 한 번 `npx playwright install chromium`)
   - 백엔드를 `DEMO_MODE=replay` + `fixtures/e2e_cache`로 자동 실행한다 (API 키 불필요).
@@ -143,13 +144,16 @@
 - **`backend/.env`에 `DEMO_CACHE_DIR=`를 빈 값으로 두면 녹화본이 현재 폴더에 쌓임** → 빈 문자열이 경로로 해석됨 → 쓰지 않을 때는 줄을 주석 처리한다.
 - **`frontend/.env.example`이 커밋되지 않음** → create-next-app의 `.gitignore`가 `.env*`를 무시 → `!.env.example` 예외 추가 (이미 처리됨).
 
-### 백엔드 / Claude API
+### 백엔드 / LLM API
 
-- **API 키가 없을 때 `AuthenticationError`가 아니라 `TypeError: Could not resolve authentication method`** → SDK가 요청을 만들 때 자격 증명을 못 찾음 → `loop.py`가 마지막 `except Exception`에서 에러 이벤트로 바꿔 보낸다. 로컬은 `backend/.env`의 `ANTHROPIC_API_KEY`를 확인.
-- **`claude-opus-5-5`에서 400 에러** → `thinking: {type: "disabled"}`, `budget_tokens`, `tool_choice` `any`/`tool`은 이 모델에서 거부됨 → 생각 깊이는 `output_config.effort`로만 조절하고, 도구 호출은 프롬프트로 유도한다. effort 기본값은 `medium`.
+- (Claude 사용 당시) **API 키가 없을 때 `AuthenticationError`가 아니라 `TypeError: Could not resolve authentication method`** → SDK가 요청을 만들 때 자격 증명을 못 찾음 → `loop.py`가 마지막 `except Exception`에서 에러 이벤트로 바꿔 보낸다. 로컬은 `backend/.env`의 `ANTHROPIC_API_KEY`를 확인.
+- (Claude 사용 당시) **`claude-opus-5-5`에서 400 에러** → `thinking: {type: "disabled"}`, `budget_tokens`, `tool_choice` `any`/`tool`은 이 모델에서 거부됨 → 생각 깊이는 `output_config.effort`로만 조절하고, 도구 호출은 프롬프트로 유도한다. effort 기본값은 `medium`.
 - **`DEMO_MODE=replay`에서 `녹화본 없음`** → 녹화 키가 입력 문구(승인/거절 순서 포함)의 해시라서 한 글자만 달라도 못 찾음 → 시연은 예시 질문 버튼으로 하고, 문구를 바꿨으면 `record`로 다시 녹화한다.
 - **E2E가 `녹화본 없음`으로 실패** → `e2e/agent.spec.ts`의 시나리오 문구와 `fixtures/e2e_cache` 녹화본이 안 맞음 → `backend/scripts/make_e2e_cache.py`를 같은 문구로 고치고 다시 실행.
 - **`DEMO_MODE=replay`에서 두 번째 질문만 `녹화본 없음`** → 녹화 키는 대화 전체 순서(첫 질문 → 승인 → 후속 질문)의 해시라서, 녹화 때와 다른 순서로 묻거나 `session_id` 없이 보내면 못 찾음 → 리허설과 똑같은 순서로 시연한다.
+- **OpenAI 두 번째 요청에서 `400 Unknown parameter: 'input[2].parsed_arguments'`** → `responses.stream()` 도우미가 응답 항목에 SDK 전용 필드를 붙여서, 그대로 기록에 넣어 다시 보내면 거부됨 → `responses.create(stream=True)` 원시 스트림을 쓴다 (`providers.py`에서 처리됨).
+- **스크립트에서 `TestClient`로 두 번째 요청부터 `Event loop is closed`** → `with` 없이 쓰면 요청마다 이벤트 루프가 새로 생기는데, `lru_cache`된 API 클라이언트는 첫 루프에 묶여 있음 → `TestClient`를 `with`(또는 `__enter__`)로 열어 루프 하나를 유지하고, `asyncio.run` 전에는 `get_openai_client.cache_clear()`. uvicorn 서버에서는 루프가 하나라 문제없음.
+- **`gpt-6-luna`가 제출 도구를 안 부르고 "휴학 기간, 사유를 알려주세요"라고 되물음** → 질문에 필요한 값이 빠지면 모델이 도구 호출 전에 확인부터 함 → 시연 질문과 녹화 질문에는 필요한 값을 모두 넣는다 (`smoke_live.py` 참고).
 - **배포 후 대화 세션이 사라짐 / 첫 요청이 1분 걸림** → Render free는 15분 동안 트래픽이 없으면 잠들고 디스크와 메모리가 초기화됨 → 심사 전에 `/health`로 깨우고, 상태는 Supabase에 저장한다.
 
 ### 프론트
