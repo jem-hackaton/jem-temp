@@ -77,7 +77,7 @@ for (const width of [375, 640, 768, 1024, 1440]) {
 
     const nav = page.getByRole("navigation", { name: "주 메뉴" });
     await expect(nav.getByRole("link")).toHaveCount(7);
-    await nav.getByRole("link", { name: "내 스펙" }).click({ trial: true }); // 밀어서 마지막 메뉴까지 누를 수 있다
+    await nav.getByRole("link", { name: "지원 현황" }).click({ trial: true }); // 밀어서 마지막 메뉴까지 누를 수 있다
     const [navBox, logoBox, barBox] = await Promise.all([
       nav.boundingBox(),
       page.getByRole("link", { name: "취뽀챌린저" }).boundingBox(),

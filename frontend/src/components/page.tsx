@@ -1,4 +1,5 @@
 import Image, { type StaticImageData } from "next/image";
+import { StepGuide } from "@/components/step-guide";
 import { cn } from "@/lib/utils";
 
 /** 제목과 내용이 있는 기본 화면. 내용은 panel 같은 카드에 담는다. 새 화면은 이것으로 만든다 */
@@ -20,7 +21,7 @@ export function Page({
   return (
     <main className="relative isolate flex-1 overflow-x-clip pb-24">
       {/* 그림은 검은 바탕에 렌더링한 것이라, 라이트에서도 그림이 있는 머리는 어둡게 둔다 */}
-      <div className={cn(art && "dark relative isolate mb-8 overflow-clip bg-background dark:isolation-auto dark:mb-0 dark:overflow-visible dark:bg-transparent")}>
+      <div className={cn(art && "dark relative isolate mb-8 overflow-clip rounded-b-[2.5rem] bg-background shadow-[0_28px_56px_-28px_rgb(26_79_224/0.65)] dark:rounded-none dark:shadow-none dark:isolation-auto dark:mb-0 dark:overflow-visible dark:bg-transparent")}>
         {art && (
           <div
             aria-hidden
@@ -40,7 +41,10 @@ export function Page({
           </div>
         </div>
       </div>
-      <div className="wrap">{children}</div>
+      <div className="wrap">
+        <StepGuide />
+        {children}
+      </div>
     </main>
   );
 }

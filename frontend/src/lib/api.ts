@@ -84,13 +84,19 @@ export async function requestBlob(method: Method, path: string): Promise<Blob> {
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
+/** 로그인해야 받을 수 있는 파일 */
+export async function requestFile(path: string): Promise<Blob> {
+  return (await send("GET", path)).blob();
+}
+
 async function send(method: Method, path: string, body?: unknown): Promise<Response> {
+  const form = body instanceof FormData; // 파일을 보낼 때는 브라우저가 Content-Type을 정한다
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
       method,
-      headers: { "Content-Type": "application/json", ...(path === "/api/postings" ? {} : await authHeader()) },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: { ...(form ? {} : { "Content-Type": "application/json" }), ...(path === "/api/postings" ? {} : await authHeader()) },
+      body: form ? body : body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
     throw new Error("서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.");

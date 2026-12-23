@@ -30,3 +30,8 @@ alter table public.saved_postings enable row level security;
 alter table public.plans enable row level security;
 alter table public.documents enable row level security;
 grant select, insert, update, delete on public.specs, public.saved_postings, public.plans, public.documents to service_role;
+
+-- 포트폴리오 PDF. 비공개 버킷이고 정책이 없어 브라우저는 직접 열 수 없다. 백엔드 secret key만 읽고 쓴다.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('portfolios', 'portfolios', false, 10485760, array['application/pdf'])
+on conflict (id) do nothing;

@@ -18,8 +18,7 @@ def isolated(monkeypatch):
     get_store.cache_clear()
     get_store().put_saved(USER, SavedPosting(saved_at="2027-01-01", posting=Posting(
         id="a", type="job", org="회사", title="백엔드", deadline=None, tags=[], url=None, apply_url=None, source="테스트", details={})))
-    get_store().put_spec(USER, Spec(name=None, school=None, major=None, grade=None, gpa=None, desired_roles=[], skills=["Java"],
-                                    projects=[], experiences=[], certificates=[], awards=[], languages=[], links=[]))
+    get_store().put_spec(USER, Spec.model_validate({"skills": ["Java"]}))
     yield
     get_store.cache_clear()
 

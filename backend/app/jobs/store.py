@@ -14,6 +14,9 @@ class Store(Protocol):
 
     def get_spec(self, user: str) -> Spec | None: ...
     def put_spec(self, user: str, spec: Spec) -> None: ...
+    def get_portfolio(self, user: str) -> bytes | None: ...
+    def put_portfolio(self, user: str, pdf: bytes) -> None: ...
+    def delete_portfolio(self, user: str) -> None: ...
     def list_saved(self, user: str) -> list[SavedPosting]: ...
     def get_saved(self, user: str, posting_id: str) -> SavedPosting | None: ...
     def put_saved(self, user: str, saved: SavedPosting) -> None: ...
@@ -30,6 +33,7 @@ class MemoryStore:
 
     def __init__(self):
         self.specs: dict[str, Spec] = {}
+        self.portfolios: dict[str, bytes] = {}
         self.saved: dict[str, dict[str, SavedPosting]] = defaultdict(dict)
         self.plans: dict[str, Plan] = {}
         self.documents: dict[tuple[str, str], Documents] = {}
@@ -39,6 +43,15 @@ class MemoryStore:
 
     def put_spec(self, user, spec):
         self.specs[user] = spec
+
+    def get_portfolio(self, user):
+        return self.portfolios.get(user)
+
+    def put_portfolio(self, user, pdf):
+        self.portfolios[user] = pdf
+
+    def delete_portfolio(self, user):
+        self.portfolios.pop(user, None)
 
     def list_saved(self, user):
         return sorted(self.saved[user].values(), key=lambda s: s.saved_at, reverse=True)
@@ -79,6 +92,18 @@ class SupabaseStore:
 
     def put_spec(self, user, spec):
         get_db().table("specs").upsert({"user_id": user, "data": spec.model_dump()}).execute()
+
+    def _files(self):
+        return get_db().storage.from_("portfolios")
+
+    def get_portfolio(self, user):
+        return self._files().download(f"{user}/portfolio.pdf")
+
+    def put_portfolio(self, user, pdf):
+        self._files().upload(f"{user}/portfolio.pdf", pdf, {"content-type": "application/pdf", "upsert": "true"})
+
+    def delete_portfolio(self, user):
+        self._files().remove([f"{user}/portfolio.pdf"])
 
     def _saved(self, user):
         return get_db().table("saved_postings").select("data").eq("user_id", user)

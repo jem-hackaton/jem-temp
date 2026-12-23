@@ -30,12 +30,6 @@ def fake_llm(monkeypatch, *picks):
     return prompts
 
 
-def spec(**kw) -> Spec:
-    base = dict(name=None, school=None, major=None, grade=None, gpa=None, desired_roles=[], skills=[], projects=[],
-                experiences=[], certificates=[], awards=[], languages=[], links=[])
-    return Spec(**base | kw)
-
-
 def test_suggests_known_certs_with_schedule(client, monkeypatch):
     put(saved("a", deadline="2027-02-01"))
     fake_llm(monkeypatch, ("sqld", ["P0", "P9"]), ("sqld", ["P0"]), ("toeic", ["P9"]))
@@ -46,7 +40,8 @@ def test_suggests_known_certs_with_schedule(client, monkeypatch):
 
 def test_skips_owned_and_planned_certs(client, monkeypatch):
     put(saved("a", gaps=["정보처리기사"]))
-    get_store().put_spec(USER, spec(certificates=["SQLD"], languages=["TOEIC 850"]))
+    get_store().put_spec(USER, Spec.model_validate(
+        {"certificates": [{"name": "SQLD", "issuer": None, "acquired": None}], "languages": [{"test": "TOEIC", "score": "850", "acquired": None}]}))
     get_store().put_plan(USER, Plan(cards=[Card(id="c", kind="cert", title="기사", hours=8, steps=[], exam_id="ntq-engineer",
                                                 sources=[CardSource(posting_id="a", text="정보처리기사")])]))
     prompts = fake_llm(monkeypatch, ("sqld", ["P0"]), ("adsp", ["P0"]))

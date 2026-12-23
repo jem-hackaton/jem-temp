@@ -83,27 +83,138 @@ AgentEvent = Annotated[
 PostingType = Literal["club", "bootcamp", "intern_experience", "intern_conversion", "intern", "contest", "job"]
 
 
-class Project(BaseModel):
-    name: str
-    role: str | None
-    stack: list[str]
-    outcomes: list[str]
+# 스펙의 모든 칸은 비워 둘 수 있다. 달은 YYYY-MM, 날짜는 YYYY-MM-DD다
+
+class Military(BaseModel):
+    status: Literal["군필", "복무 중", "미필", "면제", "해당 없음"] | None
+    start: str | None
+    end: str | None
+
+
+class HighSchool(BaseModel):
+    name: str | None
+    start: str | None
+    end: str | None
+
+
+class University(BaseModel):
+    name: str | None
+    major: str | None
+    start: str | None
+    end: str | None  # 졸업(예정)년월
+    status: Literal["재학", "휴학", "졸업예정", "졸업", "수료", "중퇴"] | None
+    gpa: str | None
+    gpa_max: str | None
+
+
+class Career(BaseModel):
+    employment: Literal["정규직", "계약직", "인턴", "아르바이트", "프리랜서", "기타"] | None
+    company: str | None
+    department: str | None
+    start: str | None
+    end: str | None  # 재직 중이면 null
+    position: str | None
+    duties: str | None
+
+
+class Activity(BaseModel):
+    kind: Literal["동아리", "학생회", "봉사", "서포터즈", "교육", "기타"] | None
+    name: str | None
+    start: str | None
+    end: str | None
+    description: str | None
+
+
+class GlobalExperience(BaseModel):
+    kind: Literal["교환학생", "어학연수", "유학", "해외 인턴", "봉사", "워킹홀리데이", "거주", "기타"] | None
+    country: str | None
+    start: str | None
+    end: str | None
+    language: str | None
+    note: str | None
+
+
+class Certificate(BaseModel):
+    name: str | None
+    issuer: str | None
+    acquired: str | None
+
+
+class LanguageScore(BaseModel):
+    test: str | None
+    score: str | None
+    acquired: str | None
+
+
+class Award(BaseModel):
+    name: str | None
+    organizer: str | None
+    date: str | None
+    description: str | None
+
+
+class Portfolio(BaseModel):
+    """올린 PDF. 파일은 저장소에 있고 여기에는 PDF에서 뽑은 글자만 둔다. 읽지 못한 PDF는 text가 비어 있다."""
+    filename: str
+    size: int
+    uploaded_at: str
+    text: str
+
+
+def _from_old_spec(old: dict) -> dict:
+    """학교 하나와 한 줄짜리 목록으로 저장하던 예전 스펙을 옮긴다. 프로젝트는 옮기지 않는다 (ADR 0022)."""
+    grade = old.get("grade") or ""
+    gpa, _, gpa_max = (old.get("gpa") or "").partition("/")
+    school = {"name": old.get("school"), "major": old.get("major"), "start": None, "end": None,
+              "status": next((s for s in ("졸업예정", "휴학", "재학", "졸업") if s in grade.replace(" ", "")), None),
+              "gpa": gpa.strip() or None, "gpa_max": gpa_max.strip() or None}
+
+    def score(text: str) -> dict:
+        found = re.fullmatch(r"(.+?)\s+([A-Z]{1,3}\d?|\d\S*)", text.strip())
+        return {"test": found[1] if found else text, "score": found[2] if found else None, "acquired": None}
+    return {**{k: old.get(k) for k in ("name", "desired_roles", "skills", "links")},
+            "universities": [school] if any(school.values()) else [],
+            "activities": [{"kind": "기타", "name": x, "start": None, "end": None, "description": None}
+                           for x in old.get("experiences") or []],
+            "certificates": [{"name": x, "issuer": None, "acquired": None} for x in old.get("certificates") or []],
+            "awards": [{"name": x, "organizer": None, "date": None, "description": None} for x in old.get("awards") or []],
+            "languages": [score(x) for x in old.get("languages") or []]}
 
 
 class Spec(BaseModel):
+    # 이름부터 장애 여부까지는 저장만 하고 LLM에 보내지 않는다 (analysis.spec_items)
     name: str | None
-    school: str | None
-    major: str | None
-    grade: str | None  # "3학년", "졸업예정" 등
-    gpa: str | None  # "3.62/4.5"
+    birth_date: str | None
+    gender: Literal["남", "여"] | None
+    email: str | None
+    phone: str | None
+    military: Military | None
+    nationality: str | None
+    veteran: Literal["대상", "비대상"] | None
+    disability: Literal["대상", "비대상"] | None
     desired_roles: list[str]
+    high_schools: list[HighSchool]
+    universities: list[University]
+    careers: list[Career]
+    activities: list[Activity]
+    global_experiences: list[GlobalExperience]
+    certificates: list[Certificate]
+    languages: list[LanguageScore]
+    awards: list[Award]
     skills: list[str]
-    projects: list[Project]
-    experiences: list[str]
-    certificates: list[str]
-    awards: list[str]
-    languages: list[str]  # "TOEIC 850"
     links: list[str]
+    portfolio: Portfolio | None  # PUT /api/spec/portfolio 로만 바꾼다
+
+    @model_validator(mode="before")
+    @classmethod
+    def _fill(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        if "school" in data:
+            data = _from_old_spec(data)
+        lists = ("desired_roles", "high_schools", "universities", "careers", "activities", "global_experiences",
+                 "certificates", "languages", "awards", "skills", "links")
+        return {**{k: [] if k in lists else None for k in cls.model_fields}, **data}
 
 
 class Posting(BaseModel):
