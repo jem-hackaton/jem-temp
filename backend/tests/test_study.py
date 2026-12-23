@@ -1,12 +1,9 @@
 """공부 루틴: 날짜 나누기, 공부법, 할 일 체크와 카드 완료."""
 
-from types import SimpleNamespace
-
 import pytest
 
 import app.jobs.plan as plan
 import app.jobs.study as study
-import app.llm.client as client_module
 from app.jobs.store import get_store
 from app.jobs.study import DraftStudy
 from app.schemas import Analysis, Card, CardSource, Plan, Posting, Requirement, SavedPosting, Portfolio, Spec
@@ -179,12 +176,3 @@ def test_only_short_spec_lines_are_sent(client, llm, monkeypatch):
                                     portfolio=Portfolio(filename="p.pdf", size=1, uploaded_at="", text="긴 포트폴리오 글")))
     client.post(URL, headers=A)
     assert "Java" in prompts[0] and "긴 포트폴리오 글" not in prompts[0] and "github.com/x" not in prompts[0]
-
-
-def test_usage_is_logged_without_content(caplog):
-    usage = SimpleNamespace(input_tokens=100, output_tokens=50, input_tokens_details=SimpleNamespace(cached_tokens=10),
-                            output_tokens_details=SimpleNamespace(reasoning_tokens=30))
-    with caplog.at_level("INFO", logger="uvicorn.error"):
-        client_module._log_usage("DraftStudy", SimpleNamespace(usage=usage))
-        client_module._log_usage("DraftStudy", SimpleNamespace())
-    assert [r.getMessage() for r in caplog.records] == ["LLM DraftStudy 입력=100 캐시=10 출력=50 추론=30"]

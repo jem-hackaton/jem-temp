@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 import app.agent.loop as loop
 from app.auth import current_user
 from app.config import get_settings
+from app.llm import usage
 from app.main import app
 
 
@@ -25,6 +26,14 @@ def isolated_settings(monkeypatch, tmp_path):
     yield
     get_settings.cache_clear()
     loop.SESSIONS.clear()
+
+
+@pytest.fixture(autouse=True)
+def usages(monkeypatch) -> list[usage.Usage]:
+    """개발자의 .env가 실제 DB를 가리켜도 테스트가 사용량을 저장하지 않게 하고, 저장하려던 값을 모은다."""
+    saved: list[usage.Usage] = []
+    monkeypatch.setattr(usage, "_save", saved.append)
+    return saved
 
 
 @pytest.fixture(autouse=True)

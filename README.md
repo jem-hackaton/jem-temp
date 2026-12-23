@@ -36,6 +36,17 @@ python scripts/collect_postings.py             # 전체 (공고당 약 $0.016)
 
 이미 찾은 공고는 다시 찾지 않는다. 중간에 멈췄으면 같은 명령을 다시 실행한다. 서버 화면에는 최대 10분 뒤에 반영된다.
 
+## AI 비용 보기
+
+AI를 부를 때마다 기능, 모델, 토큰 수가 Supabase의 `llm_usage`에 쌓인다 (ADR 0037). `backend`에서 표로 본다. 과금되지 않는다.
+
+```bash
+python scripts/usage_report.py                            # 최근 7일
+python scripts/usage_report.py --since 2026-12-24T14:00   # 이 시각부터 (한국 시간)
+```
+
+비용을 줄인 과정과 잰 결과는 [docs/ai-cost.md](docs/ai-cost.md)에 모은다.
+
 ## 테스트
 
 ```bash
