@@ -321,7 +321,7 @@ test("담은 공고 → 겹치는 준비를 합친 일정 → 버튼과 끌어�
   await page.goto("/postings");
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("button", { name: "프론트엔드 채용 담기" }).click();
-  await page.getByRole("link", { name: "일정", exact: true }).click();
+  await page.getByRole("link", { name: "일정 관리", exact: true }).click();
 
   const column = (name: string) => page.getByRole("region", { name, exact: true });
   await expect(page.getByRole("group", { name: "요약" })).toContainText("8시간");
@@ -500,7 +500,7 @@ test("공부법 안내 → 할 일을 모두 체크하면 카드 완료", async 
   await mockApi(page);
   await page.goto("/postings");
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
-  await page.getByRole("link", { name: "일정", exact: true }).click();
+  await page.getByRole("link", { name: "일정 관리", exact: true }).click();
   await page.getByRole("link", { name: "AI와 공부하기" }).click();
   await expect(page.getByRole("region", { name: "전체 공부법" })).toContainText("컨테이너 익히기"); // 열면 바로 만든다
   await expect(page.getByRole("link", { name: "첫 Dockerfile 쓰기" })).toBeVisible();
@@ -520,7 +520,7 @@ test("자격증 추천 → 고른 것만 일정에 추가", async ({ page }) => 
   await mockApi(page);
   await page.goto("/postings");
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
-  await page.getByRole("link", { name: "일정", exact: true }).click();
+  await page.getByRole("link", { name: "일정 관리", exact: true }).click();
   await page.getByRole("tab", { name: "자격증" }).click();
   await page.getByRole("button", { name: "자격증 추천받기" }).click();
   const advice = page.getByRole("region", { name: "자격증 추천" });

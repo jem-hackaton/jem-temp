@@ -43,8 +43,8 @@ async function mockApi(page: Page, postings: SavedPosting[]) {
 
 test("메뉴에는 없지만 주소로 들어가면 친구 목록이 보이고, 누르면 세부사항이 펼쳐진다", async ({ page }) => {
   await mockApi(page, []);
-  await page.goto("/");
-  await expect(page.getByRole("link", { name: "일정", exact: true })).toBeVisible();
+  await page.goto("/postings");
+  await expect(page.getByRole("link", { name: "일정 관리", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "친구", exact: true })).toHaveCount(0);
   await page.goto("/friends");
 

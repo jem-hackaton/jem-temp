@@ -7,6 +7,7 @@ DEMO_MODE=replay 로 바꾸면 네트워크/API 없이 같은 응답이 재생�
 import asyncio
 import hashlib
 import json
+import logging
 from collections.abc import AsyncIterator, Callable
 from functools import lru_cache
 from typing import Any, TypeVar
@@ -16,6 +17,8 @@ import openai
 from pydantic import BaseModel
 
 from app.config import get_settings
+
+log = logging.getLogger("uvicorn.error")  # 서버 로그에 보이는 로거
 
 FALLBACK_BETA = "server-side-fallback-2026-07-01"  # 거절 시 서버가 다른 모델로 자동 재시도
 
@@ -73,6 +76,16 @@ async def cached_events(
         path.write_text(json.dumps(recorded, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
+def _log_usage(name: str, response: Any) -> None:
+    """호출마다 토큰 수만 남긴다. 보낸 글과 받은 글은 남기지 않는다. 추론 토큰은 출력에 포함된다."""
+    usage = getattr(response, "usage", None)
+    if usage is None:
+        return
+    cached = getattr(getattr(usage, "input_tokens_details", None), "cached_tokens", 0)
+    reasoning = getattr(getattr(usage, "output_tokens_details", None), "reasoning_tokens", 0)
+    log.info("LLM %s 입력=%s 캐시=%s 출력=%s 추론=%s", name, usage.input_tokens, cached, usage.output_tokens, reasoning)
+
+
 async def generate_structured(prompt: str, schema: type[T], system: str | None = None) -> T:
     """한 번 호출로 Pydantic 모델을 받는다 (분류/요약/추출용). 데모 모드 지원."""
     settings = get_settings()
@@ -90,6 +103,7 @@ async def generate_structured(prompt: str, schema: type[T], system: str | None =
             store=False,
             **({"instructions": system} if system else {}),
         )
+        _log_usage(schema.__name__, response)
         if response.output_parsed is None:
             raise RuntimeError(f"구조화 응답 실패 (status={response.status})")
         result = response.output_parsed
@@ -102,6 +116,7 @@ async def generate_structured(prompt: str, schema: type[T], system: str | None =
             output_format=schema,
             **({"system": system} if system else {}),
         )
+        _log_usage(schema.__name__, response)
         if response.stop_reason == "refusal" or response.parsed_output is None:
             raise RuntimeError(f"구조화 응답 실패 (stop_reason={response.stop_reason})")
         result = response.parsed_output
@@ -123,6 +138,7 @@ async def search_structured(prompt: str, schema: type[T], system: str, blocked_d
                 "user_location": {"type": "approximate", "country": "KR"}}])
     if response.output_parsed is None:
         raise RuntimeError(f"웹 검색 응답 실패 (status={response.status})")
+    _log_usage(schema.__name__, response)
     actions = [o.action for o in response.output if o.type == "web_search_call"]
     return response.output_parsed, {a.url for a in actions if a.type in ("open_page", "find_in_page") and a.url}
 
