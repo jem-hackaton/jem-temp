@@ -166,7 +166,7 @@ function SavedItem({ item }: { item: SavedPosting }) {
       )}
 
       <div className="mt-6 flex flex-wrap items-center gap-2 border-t pt-5">
-        <Link className={buttonVariants({ variant: needsAnalysis || rejected ? "outline" : "default" })} href={prepareHref(posting.id, "resume")}>
+        <Link className={cn(buttonVariants({ variant: needsAnalysis || rejected ? "outline" : "default" }))} href={prepareHref(posting.id, "resume")}>
           이력서·자소서·면접 준비
         </Link>
         {me?.spec && !rejected && (
