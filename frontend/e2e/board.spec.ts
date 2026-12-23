@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { EMPTY_SPEC } from "../src/lib/spec-fields";
 import type { DocumentsView, Insights, Interview, Me, NextPosting, PlanCard, PlanView, Posting, SavedPosting, Spec, StudyView, Writing } from "../src/lib/types";
 import { signIn } from "./login";
+import { fakeSpeech } from "./speech";
 
 // 외부 공고 출처와 LLM에 의존하지 않도록 API 응답을 흉내 낸다. 실제 API는 backend/tests/test_jobs.py 에서 확인한다
 const API = "http://localhost:8000/api/**";
@@ -68,9 +69,26 @@ const insights: Insights = {
 
 type SentAnswer = { answer: string; signals: { seconds: number; face: number | null; gaze: number | null; chars_per_min: number | null; fillers: number | null } };
 const sentAnswers: SentAnswer[] = []; // 면접에서 보낸 답과 태도 수치
+const voice = { works: false, calls: 0 }; // 서버의 면접관 목소리. 꺼 두면 브라우저 내장 음성으로 읽는다
+
+/** 소리 없는 1초짜리 wav (Playwright의 Chromium은 mp3를 못 튼다) */
+function silentWav(): Buffer {
+  const head = Buffer.alloc(44);
+  head.write("RIFF", 0); head.writeUInt32LE(36 + 8000, 4); head.write("WAVEfmt ", 8); head.writeUInt32LE(16, 16);
+  head.writeUInt16LE(1, 20); head.writeUInt16LE(1, 22); head.writeUInt32LE(8000, 24); head.writeUInt32LE(8000, 28);
+  head.writeUInt16LE(1, 32); head.writeUInt16LE(8, 34); head.write("data", 36); head.writeUInt32LE(8000, 40);
+  return Buffer.concat([head, Buffer.alloc(8000, 128)]);
+}
+
+/** 공고 모달의 더보기 메뉴에서 고른다 */
+async function more(page: Page, name: string) {
+  await page.getByRole("button", { name: "더보기" }).click();
+  await page.getByRole("menuitem", { name, exact: true }).click();
+}
 
 async function mockApi(page: Page) {
   sentAnswers.length = 0;
+  Object.assign(voice, { works: false, calls: 0 });
   const me: Me = { spec: null, saved: [], storage: "supabase" };
   const plan: PlanView = { cards: [], focus: [], today: [], warnings: [], saved_hours: 0, needs_sync: true, lines: [], prices: [], budget: { daily_hours: 4, until: null, available: null, needed: 0, balance: null } };
   const study: StudyView = { card: planCard("c1", "Docker 익히기", {}), study: null };
@@ -116,6 +134,12 @@ async function mockApi(page: Page) {
         todo: [{ title: "자기소개서 쓰기", hours: 3 }],
       };
       return json([next]);
+    }
+    if (path.endsWith("/interview/voice")) {
+      voice.calls++;
+      if (!voice.works) return route.fulfill({ status: 502, json: { detail: "실패" }, headers: { "access-control-allow-origin": "*" } });
+      await new Promise((r) => setTimeout(r, 1000)); // 소리를 만드는 시간
+      return route.fulfill({ contentType: "audio/wav", body: silentWav(), headers: { "access-control-allow-origin": "*" } });
     }
     if (path.endsWith("/interview")) {
       const { action, answer, signals } = req.postDataJSON();
@@ -282,12 +306,13 @@ test("스펙 등록 → 겹치는 공고 먼저 보기 → 담기 → 갭 분석
 
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("link", { name: /담은 공고/ }).click();
+  await page.getByRole("button", { name: "서버 인턴", exact: true }).click();
   await expect(page.getByText("Docker 경험")).toBeVisible();
   await expect(page.getByText("추정", { exact: true })).toBeVisible();
   await page.getByText("근거 보기").click();
   await expect(page.getByText("기술: Java", { exact: true })).toBeVisible();
 
-  await page.getByRole("button", { name: "빼기" }).click();
+  await more(page, "빼기");
   await expect(page.getByText("아직 담은 공고가 없어요.")).toBeVisible();
 });
 
@@ -329,6 +354,7 @@ test("자소서 초안 → 평가 → 질문에 답해 개선 → 점수 변화"
   await page.goto("/postings");
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("link", { name: /담은 공고/ }).click();
+  await page.getByRole("button", { name: "서버 인턴", exact: true }).click();
   await page.getByRole("link", { name: "자소서·면접 준비" }).click();
 
   await page.getByRole("textbox", { name: "문항", exact: true }).fill("협업 경험");
@@ -359,6 +385,7 @@ test("자소서 문항 추가 → 수정해도 쓰던 글 유지 → 삭제", as
   await page.goto("/postings");
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("link", { name: /담은 공고/ }).click();
+  await page.getByRole("button", { name: "서버 인턴", exact: true }).click();
   await page.getByRole("link", { name: "자소서·면접 준비" }).click();
   await page.getByRole("link", { name: "자기소개서" }).click();
 
@@ -388,12 +415,43 @@ test("자소서 문항 추가 → 수정해도 쓰던 글 유지 → 삭제", as
 });
 
 
+test("담은 공고 → 정렬을 바꾸고, 끝난 공고는 접어 둔다", async ({ page }) => {
+  await mockApi(page);
+  const item = (id: string, due: string, score: number, over: Partial<SavedPosting> = {}): SavedPosting => ({
+    posting: { ...POSTINGS[0], id, title: id, deadline: due },
+    saved_at: "2026-12-23", source_text: null, stages: [], rejected: false, passed: false, record: null,
+    analysis: { summary: "", requirements: [], essay_questions: [], schedule: [], score, basis: "original", stale: false },
+    ...over,
+  });
+  const saved = [
+    item("급한 공고", deadline(2), 30),
+    item("잘 맞는 공고", deadline(20), 80),
+    item("결과 기다리는 공고", deadline(-3), 50, { stages: [{ name: "서류", result: "passed" }, { name: "면접", result: null }] }),
+    item("지나간 공고", deadline(-1), 90),
+    item("떨어진 공고", deadline(5), 90, { rejected: true }),
+  ];
+  await page.route("**/api/me", (r) => r.fulfill({ json: { spec: SPEC, saved, storage: "supabase" } satisfies Me }));
+  await page.goto("/saved");
+  const titles = page.getByRole("list", { name: "진행 중인 공고" }).getByRole("heading");
+  await expect(titles).toHaveText(["급한 공고", "잘 맞는 공고", "결과 기다리는 공고"]); // 마감 3일 이내는 점수가 낮아도 맨 위
+  await page.getByRole("button", { name: "마감 빠른 순" }).click();
+  await expect(titles).toHaveText(["급한 공고", "결과 기다리는 공고", "잘 맞는 공고"]);
+
+  const done = page.getByRole("list", { name: "끝난 공고" });
+  await expect(done).toBeHidden();
+  await page.getByText("끝난 공고 2개").click();
+  await expect(done.getByRole("heading")).toHaveText(["지나간 공고", "떨어진 공고"]);
+});
+
 test("불합격 → 남은 준비 → 조금만 더하면 되는 공고 담기", async ({ page }) => {
   await mockApi(page);
   await page.goto("/postings");
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("link", { name: /담은 공고/ }).click();
-  await page.getByRole("button", { name: "불합격" }).click();
+  await page.getByRole("button", { name: "서버 인턴", exact: true }).click();
+  await more(page, "불합격");
+  await expect(page.getByLabel("결과", { exact: true })).toHaveValue("failed"); // 바로 기록을 남길 수 있다
+  await page.getByRole("form", { name: "지원 기록" }).getByRole("button", { name: "닫기" }).click();
 
   const panel = page.getByRole("region", { name: "남은 준비" });
   await expect(panel).toContainText("여기에 쓴 21시간 중 16시간은 남아 있어요.");
@@ -402,7 +460,7 @@ test("불합격 → 남은 준비 → 조금만 더하면 되는 공고 담기",
   await panel.getByRole("button", { name: "프론트엔드 채용 담기" }).click();
   await expect(panel.getByRole("link", { name: "일정 보기" })).toBeVisible();
 
-  await page.getByRole("button", { name: "불합격 취소" }).click();
+  await more(page, "불합격 취소");
   await expect(panel).toBeHidden();
 });
 
@@ -411,14 +469,15 @@ test("지원 기록 → 단계, 면접 질문, 자소서를 남기고 다시 열
   await page.goto("/postings");
   await page.getByRole("button", { name: "프론트엔드 채용 담기" }).click();
   await page.goto("/saved");
-  await page.getByRole("button", { name: "지원 기록" }).click();
+  await page.getByRole("button", { name: "프론트엔드 채용", exact: true }).click();
+  await more(page, "지원 기록");
   await page.getByLabel("결과", { exact: true }).selectOption({ label: "불합격" });
   await page.getByLabel("전형").selectOption({ label: "면접" });
   await page.getByLabel("실제로 받은 면접 질문").fill("인덱스란?\n협업 경험은?");
   await page.getByLabel("제출한 자기소개서").fill("동아리에서 배웠습니다.");
   await page.getByRole("button", { name: "기록 저장" }).click();
-  await expect(page.getByText("면접 불합격", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "지원 기록" }).click();
+  await expect(page.getByRole("dialog").getByText("면접 불합격", { exact: true })).toBeVisible();
+  await more(page, "지원 기록");
   await expect(page.getByLabel("실제로 받은 면접 질문")).toHaveValue("인덱스란?\n협업 경험은?");
 });
 
@@ -536,31 +595,33 @@ test("서버에 연결하지 못하면 안내하고 다시 불러올 수 있다"
   await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
 });
 
-// 가짜 음성 인식: 답변을 끝내면 window.__say에 넣은 말을 인식한 것처럼 돌려준다
-const fakeSpeech = () => {
-  class FakeRecognition {
-    onresult: ((e: unknown) => void) | null = null;
-    onend: (() => void) | null = null;
-    onerror: ((e: unknown) => void) | null = null;
-    start() {}
-    stop() {
-      const transcript = (window as unknown as { __say: string }).__say;
-      this.onresult?.({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript } }] });
-      setTimeout(() => this.onend?.(), 0);
-    }
-    abort() {}
+// 가짜 목소리: 읽은 질문을 window.__spoken에 모은다. voices가 비한국어뿐이면 읽지 못하는 기기다
+const fakeVoice = (lang: string) => {
+  const spoken: string[] = [];
+  const synth = {
+    getVoices: () => [{ lang, name: "가짜 목소리" }],
+    speak: (u: { text: string; onstart?: () => void; onend?: () => void }) => {
+      if (u.text.trim()) spoken.push(u.text);
+      setTimeout(() => (u.onstart?.(), u.onend?.()), 0);
+    },
+    cancel: () => {},
+  };
+  class FakeUtterance {
+    constructor(public text: string) {}
   }
-  // Chrome에는 접두사 없는 SpeechRecognition도 있어서 둘 다 바꾼다
-  Object.assign(window, { SpeechRecognition: FakeRecognition, webkitSpeechRecognition: FakeRecognition });
+  Object.defineProperty(window, "speechSynthesis", { value: synth, configurable: true });
+  Object.assign(window, { SpeechSynthesisUtterance: FakeUtterance, __spoken: spoken });
 };
+const spoken = (page: Page) => page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken);
 
 async function openInterview(page: Page) {
   await mockApi(page);
   await page.goto("/postings");
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("link", { name: /담은 공고/ }).click();
+  await page.getByRole("button", { name: "서버 인턴", exact: true }).click();
   await page.getByRole("link", { name: "자소서·면접 준비" }).click();
-  await page.getByRole("link", { name: "AI 면접" }).click();
+  await page.getByRole("navigation", { name: "준비 도우미" }).getByRole("link", { name: "AI 면접" }).click();
 }
 
 async function say(page: Page, words: string) {
@@ -571,6 +632,26 @@ async function say(page: Page, words: string) {
   await page.getByRole("button", { name: "답변 끝내기" }).click();
 }
 
+test("메뉴의 AI 면접에서 공고를 골라 바로 면접 화면으로 간다", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/interview");
+  await expect(page.getByRole("link", { name: "내 스펙 등록" })).toBeVisible();
+  await page.goto("/spec");
+  await page.getByRole("button", { name: "예시로 채우기" }).click();
+  await page.getByRole("button", { name: "저장하고 마치기" }).click();
+  await expect(page.getByText("저장했어요.")).toBeVisible();
+
+  const menu = page.getByRole("navigation", { name: "주 메뉴" }).getByRole("link", { name: "AI 면접" });
+  await menu.click();
+  await expect(page.getByRole("link", { name: "공고 보러 가기" })).toBeVisible();
+  await page.goto("/postings");
+  await page.getByRole("button", { name: "서버 인턴 담기" }).click();
+  await menu.click();
+  await expect(menu).toHaveAttribute("aria-current", "page");
+  await page.getByRole("link", { name: "서버 인턴 면접 보기" }).click();
+  await expect(page.getByRole("button", { name: "음성 면접 시작" })).toBeVisible();
+});
+
 test.describe("AI 면접", () => {
   // 가짜 카메라(테스트 화면)라 얼굴은 없지만, 모델을 불러와 분석하고 수치를 보내는지 확인한다
   test.use({ permissions: ["camera", "microphone"] });
@@ -579,7 +660,7 @@ test.describe("AI 면접", () => {
     test.setTimeout(90_000); // CI는 MediaPipe 모델을 CPU로 불러와 느리다
     await page.addInitScript(fakeSpeech);
     await openInterview(page);
-    await page.getByRole("button", { name: "면접 시작" }).click();
+    await page.getByRole("button", { name: "화상 면접 시작" }).click();
 
     const room = page.getByRole("region", { name: "면접장" });
     await expect(room.getByRole("heading", { name: "왜 Redis를 썼나요?" })).toBeVisible({ timeout: 30_000 });
@@ -606,13 +687,72 @@ test.describe("AI 면접", () => {
     expect(first.signals.chars_per_min).toBeGreaterThan(0);
   });
 
+  test("음성 면접은 카메라 없이 질문을 듣고 말로 답한다", async ({ page }) => {
+    await page.addInitScript(fakeSpeech);
+    await page.addInitScript(fakeVoice, "ko-KR");
+    await page.addInitScript(() => {
+      // 카메라를 요청하면 바로 실패하게 해, 마이크만 쓰는지 확인한다
+      const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      navigator.mediaDevices.getUserMedia = (c) => (c?.video ? Promise.reject(new DOMException("", "NotAllowedError")) : original(c));
+    });
+    await openInterview(page);
+    await page.getByRole("button", { name: "음성 면접 시작" }).click();
+
+    const room = page.getByRole("region", { name: "면접장" });
+    await expect(room.getByRole("heading", { name: "왜 Redis를 썼나요?" })).toBeVisible();
+    await expect(room.getByLabel("내 모습")).toBeHidden();
+    await expect.poll(() => spoken(page)).toEqual(["왜 Redis를 썼나요?"]);
+    await room.getByRole("button", { name: "질문 다시 듣기" }).click();
+    await expect.poll(() => spoken(page)).toHaveLength(2);
+
+    await say(page, "조회가 느려서 캐시를 넣었습니다");
+    await expect(room.getByRole("heading", { name: "만료 시간은 어떻게 정했나요?" })).toBeVisible();
+    await expect.poll(async () => (await spoken(page)).at(-1)).toBe("만료 시간은 어떻게 정했나요?");
+    await say(page, "자정으로 정했습니다");
+    await expect(page.getByRole("region", { name: "면접 결과" })).toContainText("70점");
+
+    const [first] = sentAnswers;
+    expect(first.signals.face).toBeNull();
+    expect(first.signals.gaze).toBeNull();
+    expect(first.signals.chars_per_min).toBeGreaterThan(0);
+  });
+
+  test("서버가 만든 면접관 목소리를 틀고, 다시 들을 때는 받아 둔 소리를 쓴다", async ({ page }) => {
+    await page.addInitScript(fakeSpeech);
+    await page.addInitScript(fakeVoice, "ko-KR");
+    await openInterview(page);
+    voice.works = true;
+    await page.getByRole("button", { name: "음성 면접 시작" }).click();
+    const again = page.getByRole("button", { name: "질문 다시 듣기" });
+    await expect(page.getByRole("button", { name: "소리 준비 중" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "답변 시작하기" })).toBeDisabled(); // 소리가 나오기 전에는 기다린다
+    await expect(page.getByText("면접관이 질문하고 있어요.")).toBeVisible();
+    await expect(again).toBeEnabled(); // 끝까지 읽었다
+    await again.click();
+    await expect(page.getByText("면접관이 질문하고 있어요.")).toBeVisible();
+    await page.getByRole("button", { name: "답변 시작하기" }).click(); // 읽는 중에 답하면 바로 멈춘다
+    await expect(page.getByText("면접관이 질문하고 있어요.")).toBeHidden();
+    expect(voice.calls).toBe(1);
+    expect(await spoken(page)).toEqual([]); // 내장 음성은 쓰지 않는다
+  });
+
+  test("한국어 목소리가 없으면 알려 주고 글로 된 질문에 답하게 한다", async ({ page }) => {
+    await page.addInitScript(fakeSpeech);
+    await page.addInitScript(fakeVoice, "en-US");
+    await openInterview(page);
+    await page.getByRole("button", { name: "음성 면접 시작" }).click();
+    await expect(page.getByText("화면의 질문을 보고 답해 주세요", { exact: false })).toBeVisible();
+    expect(await spoken(page)).toEqual([]);
+    await expect(page.getByRole("button", { name: "답변 시작하기" })).toBeEnabled();
+  });
+
   test("음성 인식을 못 쓰는 브라우저면 면접을 시작하지 않는다", async ({ page }) => {
     await page.addInitScript(() => {
       delete (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition;
       delete (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition;
     });
     await openInterview(page);
-    await page.getByRole("button", { name: "면접 시작" }).click();
+    await page.getByRole("button", { name: "화상 면접 시작" }).click();
     await expect(page.getByText("Chrome으로 열어 주세요", { exact: false })).toBeVisible();
     expect(sentAnswers).toEqual([]);
     await expect(page.getByRole("region", { name: "면접장" })).toBeHidden();

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
@@ -17,8 +18,17 @@ export function SiteHeader() {
     { href: "/saved", label: "담은 공고", count: me?.saved.length },
     { href: "/plan", label: "일정" },
     { href: "/committee", label: "모의 심사" },
+    { href: "/interview", label: "AI 면접" },
     { href: "/status", label: "지원 현황" },
   ];
+  const nav = useRef<HTMLElement>(null);
+
+  // 좁은 화면에서는 메뉴를 옆으로 민다. 지금 화면의 메뉴가 가려지지 않게 가운데로 옮긴다
+  useEffect(() => {
+    const now = nav.current?.querySelector<HTMLElement>("[aria-current=page]");
+    if (nav.current && now) nav.current.scrollLeft = now.offsetLeft - (nav.current.clientWidth - now.offsetWidth) / 2;
+  }, [pathname, me]);
+
   return (
     <header className="pointer-events-none fixed inset-x-0 top-0 z-20 bg-linear-to-b from-background/85 to-transparent dark:from-background/80 pt-3 pb-5 *:pointer-events-auto">
       <div className="wrap">
@@ -27,14 +37,14 @@ export function SiteHeader() {
           <Image src="/icon.svg" alt="" width={30} height={30} className="rounded-lg" />
           취뽀챌린저
         </Link>
-        <nav aria-label="주 메뉴" className="glass order-last flex w-full gap-0.5 rounded-full p-1 md:order-none md:w-auto">
+        <nav ref={nav} aria-label="주 메뉴" className="glass relative order-last flex w-full min-w-0 gap-0.5 overflow-x-auto rounded-full p-1 [scrollbar-width:none] md:order-none md:w-auto">
         {items.map(({ href, label, count }) => (
             <Link
               key={href}
               href={href}
               aria-current={pathname === href ? "page" : undefined}
               className={cn(
-                "flex h-9 grow items-center justify-center gap-1 rounded-full px-1 text-[13px] font-semibold whitespace-nowrap text-foreground/80 outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring sm:px-2 sm:text-sm lg:px-4",
+                "flex h-9 shrink-0 grow items-center justify-center gap-1 rounded-full px-2.5 text-[13px] font-semibold whitespace-nowrap text-foreground/80 outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring sm:text-sm xl:px-4",
                 pathname === href && "bg-paper text-ink hover:bg-paper hover:text-ink not-dark:bg-primary not-dark:text-white not-dark:hover:bg-primary not-dark:hover:text-white",
               )}
             >

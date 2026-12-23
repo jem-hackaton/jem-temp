@@ -1,4 +1,4 @@
-"""모의 채용위원회: 이름 가리기, 순위 계산, 조건을 바꾼 재심사."""
+"""모의 채용위원회: 자소서 조건, 이름 가리기, 서류와 면접을 합친 순위, 조건을 바꾼 재심사."""
 
 import json
 import re
@@ -7,9 +7,10 @@ import pytest
 
 import app.jobs.committee as committee
 import app.jobs.committee_routes as committee_routes
-from app.jobs.committee import POOL, DraftDebate, DraftPool, DraftScores, rank_of
+from app.jobs.committee import LEVEL_COUNTS, POOL, DraftDebate, DraftPool, DraftScores, rank_of
 from app.jobs.store import get_store
-from app.schemas import (Analysis, Card, CardSource, Documents, Plan, Posting, Requirement, SavedPosting, Spec, Writing)
+from app.schemas import (Analysis, Card, CardSource, Documents, EssayQuestion, Interview, InterviewReport, Plan, Posting,
+                         Requirement, SavedPosting, Spec, Writing)
 
 A = {"X-User-Id": "00000000-0000-4000-8000-00000000000a"}
 USER = A["X-User-Id"]
@@ -24,8 +25,13 @@ def saved(analyzed=True) -> SavedPosting:
         requirements=[Requirement(text=t, kind="required", status="gap", evidence=[]) for t in ("Docker", "AWS")]) if analyzed else None)
 
 
+def interviewed(score: int | None) -> Documents:
+    report = InterviewReport(score=score, summary="", strengths=[], improvements=[]) if score is not None else None
+    return Documents(essays={"동기": Writing(text="세종대 김세종입니다", note="", evidence=[])}, interview=Interview(turns=[], report=report))
+
+
 def application(skill: str) -> dict:
-    return {"background": "컴퓨터공학 4학년", "skills": [skill], "projects": [], "experiences": [], "certificates": [], "essay": "글"}
+    return {"background": "컴퓨터공학 4학년", "skills": [skill], "projects": [], "experiences": [], "certificates": [], "essays": ["글"], "tagline": "비밀소개"}
 
 
 @pytest.fixture(autouse=True)
@@ -41,7 +47,7 @@ def isolated(monkeypatch):
                      "duties": "세종대 산학협력 과제에서 API 개발"}],
         "portfolio": {"filename": "p.pdf", "size": 1, "uploaded_at": "2026-12-24", "text": "김세종의 알리미\nhttps://me.example/app"}}))
     store.put_saved(USER, saved())
-    store.put_documents(USER, "a", Documents(essays={"동기": Writing(text="세종대 김세종입니다", note="", evidence=[])}))
+    store.put_documents(USER, "a", interviewed(70))
     store.put_plan(USER, Plan(cards=[
         Card(id="docker", kind="study", title="Docker 익히기", hours=8, steps=[], sources=[CardSource(posting_id="a", text="Docker")]),
         Card(id="aws", kind="study", title="AWS 익히기", hours=40, steps=[], sources=[CardSource(posting_id="a", text="AWS")])]))
@@ -57,10 +63,12 @@ def llm(monkeypatch):
     async def generate(prompt, schema, system=None):
         prompts.append(prompt)
         if schema is DraftPool:
-            count = int(re.search(r"지원자 (\d+)명", prompt)[1])
-            # 처음에는 한 명 모자라게 만든다
-            made = count if "번째 요청" in prompt else count - 1
-            return DraftPool.model_validate({"applicants": [application("남") for _ in range(made)]})
+            numbers = [p["번호"] for p in json.loads(re.search(r"만들 지원자: (.*)", prompt)[1])]
+            made = [{"number": n, **application("남")} for n in numbers]
+            if "번째 요청" not in prompt:  # 처음에는 한 명을 빠뜨리고, 한 명은 자소서 답을 빠뜨린다
+                made = made[1:]
+                made[0]["essays"] = []
+            return DraftPool.model_validate({"applicants": made})
         if schema is DraftDebate:
             topics = json.loads(re.search(r"토론할 지원자: (.*)", prompt)[1])
             return DraftDebate.model_validate({"turns": [
@@ -90,11 +98,18 @@ def run(client):
     return r.json()
 
 
+def final(client, verdict) -> list[dict]:
+    r = client.post(f"{BASE}/final", json={"ranking": verdict["ranking"]}, headers=A)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
 def test_ranks_blind_applications_by_average(client, llm):
     v = run(client)
-    assert not any(w in p for p in llm for w in ("김세종", "세종대", "me.example", "010-1234", "장애"))
+    assert not any(w in p for p in llm for w in ("김세종", "세종대", "me.example", "010-1234", "장애", "비밀소개", "강하람"))
     assert any("알리미" in p and "산학협력" in p for p in llm)
     assert len(v["ranking"]) == POOL + 1 and sum(r["me"] for r in v["ranking"]) == 1
+    assert len({r["alias"] for r in v["ranking"]}) == POOL + 1 and v["questions"] == ["동기"]
     averages = [r["average"] for r in v["ranking"]]
     assert averages == sorted(averages, reverse=True)
     me = next(r for r in v["ranking"] if r["me"])
@@ -103,18 +118,61 @@ def test_ranks_blind_applications_by_average(client, llm):
     assert all(t["number"] != 999 for t in v["debate"])
 
 
+def test_needs_every_essay(client, llm):
+    pool = client.post(f"{BASE}/pool", headers=A).json()
+    docs = interviewed(70)
+    docs.questions = [EssayQuestion(id="1", text="동기"), EssayQuestion(id="2", text="협업")]
+    get_store().put_documents(USER, "a", docs)
+    assert client.post(f"{BASE}/pool", headers=A).status_code == 409
+    assert client.post(f"{BASE}/judge", json={"applicants": pool}, headers=A).status_code == 409
+    docs.essays["협업"] = Writing(text="답", note="", evidence=[])
+    get_store().put_documents(USER, "a", docs)
+    assert client.post(f"{BASE}/judge", json={"applicants": pool}, headers=A).status_code == 409  # 지원자를 만든 뒤 문항이 늘었다
+    get_store().put_documents(USER, "a", Documents())
+    assert client.post(f"{BASE}/pool", headers=A).status_code == 409
+
+
+def test_profiles_differ_by_posting_type():
+    assert all(sum(n) == POOL for n in LEVEL_COUNTS.values()) and len(set(committee.ALIASES)) == POOL
+    plan = committee.profiles(saved())
+    assert sum(p["수준"] == committee.LEVELS["상"] for p in plan) == LEVEL_COUNTS["job"][0]
+    assert len({p["유형"] for p in plan}) == len(committee.TRAITS)
+    assert all(p["가장 자신 있는 요건"] != p["가장 부족한 요건"] for p in plan)
+
+
+def test_final_ranking_adds_interview(client, llm):
+    v = run(client)
+    get_store().put_documents(USER, "a", interviewed(None))
+    assert client.post(f"{BASE}/final", json={"ranking": v["ranking"]}, headers=A).status_code == 409  # 면접이 끝나지 않았다
+    get_store().put_documents(USER, "a", interviewed(70))
+    ranking = final(client, v)
+    me = next(r for r in ranking if r["me"])
+    assert (me["interview"], me["total"]) == (70, 58)  # 40*0.4 + 70*0.6
+    assert me["final_rank"] == rank_of(58, [r["total"] for r in ranking])
+    for r in ranking:
+        if not r["me"]:
+            assert 30 <= r["interview"] <= 95
+            assert abs(r["interview"] - min(max(r["average"], 30), 95)) <= 10.5
+    assert [r["total"] for r in ranking] == sorted((r["total"] for r in ranking), reverse=True)
+
+
 def test_what_if_counts_only_the_difference_and_sorts_by_hours(client, llm):
     v = run(client)
+    assert client.post(f"{BASE}/what-if", json={"ranking": v["ranking"]}, headers=A).status_code == 422  # 면접 점수가 아직 없다
+    v["ranking"] = final(client, v)
     effects = client.post(f"{BASE}/what-if", json={"ranking": v["ranking"]}, headers=A).json()
     assert effects[0]["title"] == "Docker 익히기"
     others = [r["average"] for r in v["ranking"] if not r["me"]]
     assert effects[0]["rank"] == effects[0]["best"] == effects[0]["worst"] == rank_of(60, others) < effects[0]["rank_before"]
+    totals = [r["total"] for r in v["ranking"] if not r["me"]]
+    assert effects[0]["final_rank"] == rank_of(66, totals) <= effects[0]["final_before"]  # 60*0.4 + 70*0.6
     aws = next(e for e in effects if e["title"] == "AWS 익히기")
     assert (aws["rank"], aws["score_change"]) == (aws["rank_before"], 0)  # 점수가 흔들려도 순위는 오르지 않는다
 
 
 def test_custom_condition(client, llm):
     v = run(client)
+    v["ranking"] = final(client, v)
     body = {"ranking": v["ranking"], "custom": {"title": "Docker를 배웠다면?", "hours": 8}}
     effects = client.post(f"{BASE}/what-if", json=body, headers=A).json()
     assert [e["title"] for e in effects] == ["Docker를 배웠다면?"] and effects[0]["score_change"] == 20

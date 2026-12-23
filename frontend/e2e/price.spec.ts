@@ -18,12 +18,12 @@ test("공고 2개 담기 → 가격 → 공통 준비 완료 → 둘 다 할인 
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   await page.setViewportSize({ width: 375, height: 800 });
 
-  const price = (name: string) => page.getByRole("region", { name: `${name} 예상 시간` });
+  const row = (name: string) => page.getByRole("listitem").filter({ hasText: name });
   await page.goto("/saved");
   const before = (await plan()).prices[0].current;
-  for (const name of ["누리페이", "다온커머스"]) await expect(price(name).locator("strong")).toHaveText(`${before}시간`);
-  await price("누리페이").getByText("영수증 보기").click();
-  await expect(price("누리페이").getByText("자소서 공통 문항 쓰기")).toBeVisible();
+  for (const name of ["누리페이", "다온커머스"]) await expect(row(name)).toContainText(`${before}시간 남음`);
+  await row("누리페이").getByRole("button").click();
+  await expect(page.getByRole("region", { name: "누리페이 예상 시간" }).getByText("자소서 공통 문항 쓰기")).toBeVisible();
   expect(await fits()).toBe(true);
 
   await page.goto("/plan");
@@ -42,7 +42,7 @@ test("공고 2개 담기 → 가격 → 공통 준비 완료 → 둘 다 할인 
   expect(await fits()).toBe(true);
 
   await page.goto("/saved");
-  for (const name of ["누리페이", "다온커머스"]) await expect(price(name)).toContainText("이미 한 준비로 6시간 할인");
+  for (const name of ["누리페이", "다온커머스"]) await expect(row(name)).toContainText(`${before}시간 중 6시간 완료`);
   expect(await fits()).toBe(true);
 
   await page.goto("/status");

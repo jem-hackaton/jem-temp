@@ -550,6 +550,30 @@ class StudyToday(BaseModel):
     late: int  # 밀린 날 수
 
 
+class Choice(BaseModel):
+    """준비할 공고를 고른 한 가지 방법."""
+    posting_ids: list[str]  # 마감이 빠른 순서
+    card_ids: list[str]  # 끝내야 하는 카드. 함께 쓰는 카드는 한 번만
+    hours: int
+
+
+class Optimization(BaseModel):
+    """남은 시간 안에 몇 곳에 지원할 수 있는지 코드로 계산한 결과 (ADR 0023)."""
+    daily_hours: int
+    candidates: int  # 따져 본 공고 수
+    by_deadline: Choice  # 마감 급한 순
+    best: Choice  # 골라서
+    exact: bool  # False면 탐색 한도에 닿아, 찾은 것 중 가장 좋은 결과
+
+
+class OptimizationExample(BaseModel):
+    """시연용 예시 데이터로 계산한 결과."""
+    names: dict[str, str]  # 공고 id -> 이름
+    cards: dict[str, str]  # 카드 id -> 이름과 시간
+    deadlines: dict[str, int]  # 공고 id -> 마감까지 남은 날
+    result: Optimization
+
+
 class PlanView(BaseModel):
     cards: list[CardView]
     focus: list[Focus]  # 먼저 할 일 (최대 3개)
@@ -560,6 +584,7 @@ class PlanView(BaseModel):
     lines: list[Line]
     prices: list[Price]  # 불합격했거나 마감이 지난 공고는 빠진다
     budget: Budget
+    optimization: Optimization | None = None
 
 
 class PlanUpdate(BaseModel):

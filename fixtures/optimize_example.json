@@ -1,0 +1,18 @@
+{
+  "note": "준비 시간 최적화 시연용 예시 데이터",
+  "cards": [
+    {"id": "pipeline", "title": "실시간 데이터 파이프라인 만들기", "hours": 9},
+    {"id": "submit-a", "title": "예시 가 지원서 제출하기", "hours": 1},
+    {"id": "docker", "title": "Docker 익히기", "hours": 6},
+    {"id": "motive-b", "title": "예시 나 지원 동기 쓰기", "hours": 2},
+    {"id": "motive-c", "title": "예시 다 지원 동기 쓰기", "hours": 2},
+    {"id": "sql", "title": "SQL 연습하기", "hours": 5},
+    {"id": "submit-d", "title": "예시 라 지원서 제출하기", "hours": 1}
+  ],
+  "postings": [
+    {"id": "a", "name": "예시 가 (데이터 엔지니어)", "days_left": 4, "cards": ["pipeline", "submit-a"]},
+    {"id": "b", "name": "예시 나 (백엔드)", "days_left": 6, "cards": ["docker", "motive-b"]},
+    {"id": "c", "name": "예시 다 (클라우드)", "days_left": 6, "cards": ["docker", "motive-c"]},
+    {"id": "d", "name": "예시 라 (서비스 기획)", "days_left": 13, "cards": ["sql", "submit-d"]}
+  ]
+}
