@@ -48,9 +48,9 @@ function PostingInterview({ item, userId }: { item: SavedPosting; userId: string
     <div className="space-y-4">
       {latest && loadReview(userId, id)?.verdict && (
         <div className="panel flex flex-wrap items-center justify-between gap-3 p-5 sm:px-8">
-          <p className="break-keep">모의 심사에서 이 면접 기록을 가져오면 최종 순위를 볼 수 있어요.</p>
+          <p className="break-keep">취업 시뮬레이션에서 이 면접 기록을 가져오면 최종 순위를 볼 수 있어요.</p>
           <Link className={buttonVariants({ variant: "outline" })} href={`/committee?posting=${encodeURIComponent(id)}`}>
-            모의 심사로 가기
+            취업 시뮬레이션으로 가기
           </Link>
         </div>
       )}

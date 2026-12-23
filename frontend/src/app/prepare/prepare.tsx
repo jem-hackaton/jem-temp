@@ -56,10 +56,10 @@ function PreparePosting({
     );
   }, [id, found]);
 
-  if (!me) return <Page art="papers" title="지원 준비" lead="불러오는 중이에요." />;
+  if (!me) return <Page art="papers" title="자소서·면접 준비" lead="불러오는 중이에요." />;
   if (!posting)
     return (
-      <Page art="papers" title="지원 준비" lead="담은 공고에서 준비할 공고를 골라 주세요.">
+      <Page art="papers" title="자소서·면접 준비" lead="담은 공고에서 준비할 공고를 골라 주세요.">
         <Link href="/saved" className="font-medium text-brand underline underline-offset-4">
           담은 공고 보기
         </Link>
