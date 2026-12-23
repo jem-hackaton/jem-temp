@@ -207,7 +207,10 @@ export async function mockApi(page: Page) {
       return json(plan);
     }
     if (path === "/api/plan/certs")
-      return json([{ exam_id: "sqld", name: "SQLD", reason: "데이터를 다루는 업무에 도움이 돼요.", note: null, hours: 20, posting_ids: ["p2"], exam: null }]);
+      return json([
+        { exam_id: "sqld", name: "SQLD", fit: "high", reason: "데이터를 다루는 업무에 도움이 돼요.", note: null, hours: 20, posting_ids: ["p2"], exam: null },
+        { exam_id: "aws-ccp", name: "AWS Cloud Practitioner", fit: "some", reason: "클라우드 기초를 보여 줄 수 있어요.", note: null, hours: 16, posting_ids: ["p2"], exam: null },
+      ]);
     if (path === "/api/plan/certs/sqld") {
       plan.cards.push(planCard("sqld", "SQLD 준비하기", { kind: "cert", exam_id: "sqld", recommended: true, posting_ids: req.postDataJSON().posting_ids }));
       return json(plan);

@@ -66,6 +66,13 @@ const linkClass = "font-medium text-brand underline underline-offset-4";
 const md = (day: string) => `${Number(day.slice(5, 7))}.${Number(day.slice(8))}`;
 const range = (a: string, b: string) => (a === b ? md(a) : `${md(a)}~${md(b)}`);
 
+const CERT_COUNT = 18; // backend/app/jobs/certs.py 의 CERTS
+const CERT_FIT: Record<CertSuggestion["fit"], string> = {
+  named: "공고에 적혀 있어요",
+  high: "핵심 업무와 잘 맞아요",
+  some: "일부 업무에 도움이 돼요",
+};
+
 function Exam({ exam }: { exam: ExamInfo }) {
   return (
     <div className="mt-2 text-xs">
@@ -484,17 +491,20 @@ function CertAdvice({
     <section aria-label="자격증 추천" className="panel p-5 sm:p-8">
       <h2 className="section-title">도움이 될 자격증</h2>
       <p className="mt-2 text-sm break-keep text-muted-foreground">
-        정보처리기사, SQLD, ADsP, 토익 중에서 골라 드려요.
+        개발 직무 자격증 {CERT_COUNT}개 중에서 담은 공고에 잘 맞는 순서로 최대 6개를 골라 드려요.
       </p>
       {found && found.length > 0 && (
-        <ul className="mt-4 divide-y border-y">
-          {found.map((c) => {
+        <ol className="mt-4 divide-y border-y">
+          {found.map((c, i) => {
             const card = cards.find((x) => x.exam_id === c.exam_id);
             const names = c.posting_ids.flatMap((id) => postings.get(id)?.org ?? postings.get(id)?.title ?? []);
             return (
               <li key={c.exam_id} className="flex flex-wrap items-start justify-between gap-4 py-5">
                 <div className="min-w-0 flex-1 basis-64 break-keep">
-                  <h3 className="text-lg font-semibold">{c.name}</h3>
+                  <p className={cn("text-sm font-medium", c.fit === "some" ? "text-muted-foreground" : "text-brand")}>
+                    <span className="tabular-nums">{i + 1}순위</span> {CERT_FIT[c.fit]}
+                  </p>
+                  <h3 className="mt-1 text-lg font-semibold">{c.name}</h3>
                   <p className="mt-1">{c.reason}</p>
                   <p className="mt-1 text-sm text-muted-foreground">
                     약 {c.hours}시간{names.length > 0 && `, 도움이 되는 공고: ${names.join(", ")}`}
@@ -514,7 +524,7 @@ function CertAdvice({
               </li>
             );
           })}
-        </ul>
+        </ol>
       )}
       <Button variant="outline" className="mt-4" disabled={busy} onClick={() => void suggest()}>
         {found ? "다시 추천받기" : "자격증 추천받기"}

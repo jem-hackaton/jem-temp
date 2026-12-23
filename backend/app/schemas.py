@@ -378,7 +378,9 @@ class AnalyzeRequest(BaseModel):
 
 CardKind = Literal["study", "cert", "essay", "work", "test", "interview", "submit"]
 CardStatus = Literal["todo", "doing", "done"]
-ExamId = Literal["ntq-engineer", "sqld", "adsp", "toeic"]  # fixtures/exam_schedules.json 의 id
+ExamId = Literal["ntq-engineer", "sqld", "adsp", "toeic", "security-engineer", "bigdata-engineer", "linux-master-2", "network-2",
+                 "istqb-ctfl", "aws-ccp", "aws-saa", "aws-dva", "aws-aif", "azure-900", "gcp-ace", "cka", "ckad",
+                 "terraform"]  # fixtures/exam_schedules.json 의 id
 
 
 class CardSource(BaseModel):
@@ -695,9 +697,13 @@ class Insights(BaseModel):
     patterns: list[FailurePattern]
 
 
+CertFit = Literal["named", "high", "some"]  # 공고에 적힘 > 핵심 업무와 맞음 > 일부 도움
+
+
 class CertSuggestion(BaseModel):
     exam_id: ExamId
     name: str
+    fit: CertFit
     reason: str
     note: str | None  # 응시 자격처럼 미리 확인할 것
     hours: int
