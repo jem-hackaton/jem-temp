@@ -6,9 +6,10 @@ import type { ArtName } from "@/lib/art";
 import Link from "next/link";
 import { MergeStory } from "@/components/merge-story";
 import { useApp } from "@/hooks/use-app";
-import { STEPS } from "@/components/step-guide";
+import { PrepLine } from "@/components/prep-line";
+import { useStart } from "@/hooks/use-start";
 import { usePageScroll } from "@/hooks/use-page-scroll";
-import { daysLeft, ddayLabel, TYPE_LABELS } from "@/lib/postings";
+import { TYPE_LABELS } from "@/lib/postings";
 import type { PostingType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -58,73 +59,43 @@ function Arrow({ className }: { className?: string }) {
   );
 }
 
-function ClosingSoon() {
-  const { board } = useApp();
-  // 서버가 마감순으로 보낸다
-  const soon = (board?.postings ?? []).filter((p) => (daysLeft(p.deadline) ?? -1) >= 0).slice(0, 3);
-  if (soon.length === 0) return null;
-  return (
-    <section aria-label="곧 마감되는 공고" className="glass w-full shrink-0 rounded-3xl not-dark:bg-white/80! dark:bg-black/45! p-3 lg:w-72">
-      <h2 className="flex items-center gap-2 px-2 pt-1 text-sm text-foreground/85 dark:text-white/85">
-        <span aria-hidden className="size-1.5 rounded-full bg-[#6df0a8]" />곧 마감되는 공고
-      </h2>
-      <ul className="mt-3 divide-y divide-foreground/10 dark:divide-white/10 rounded-2xl bg-tint dark:bg-black/50 px-4">
-        {soon.map((p) => (
-          <li key={p.id} className="flex items-baseline justify-between gap-3 py-3">
-            <div className="min-w-0">
-              <p className="truncate text-xs text-muted-foreground dark:text-white/65">{p.org ?? TYPE_LABELS[p.type]}</p>
-              <p className="truncate text-sm font-semibold">{p.title}</p>
-            </div>
-            <span className="shrink-0 text-sm font-bold text-urgent tabular-nums">{ddayLabel(daysLeft(p.deadline))}</span>
-          </li>
-        ))}
-      </ul>
-      <PillLink href="/postings" tone="blue" className="mt-3 w-full">
-        공고 모두 보기
-      </PillLink>
-    </section>
-  );
-}
-
 export default function LandingPage() {
-  const { me, board } = useApp();
+  const { board } = useApp();
+  const { start, checking, entering } = useStart();
   const { ref, active, goTo } = usePageScroll();
   const counts = (Object.keys(TYPE_LABELS) as PostingType[]).map((t) => [TYPE_LABELS[t], board?.postings.filter((p) => p.type === t).length] as const);
 
   return (
     <main ref={ref} data-pages className="flex-1 overflow-x-clip">
       <section aria-label={PAGES[0]} className={cn(page, "bg-background")}>
-        <ThemeArt art="hourglass" fill fetchPriority="high" sizes="100vw" className="-z-10 object-cover object-[55%_50%] lg:not-dark:translate-x-[8vw] lg:not-dark:mask-[linear-gradient(to_right,transparent,#000_16%)] lg:dark:translate-x-[20vw] lg:dark:mask-[linear-gradient(to_right,transparent,#000_16%)]" />
-        <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,#f5f8ff,transparent_48%),linear-gradient(to_right,rgb(245_248_255/0.94),rgb(245_248_255/0.45)_38%,transparent_65%)] max-lg:bg-[linear-gradient(rgb(245_248_255/0.55),rgb(245_248_255/0.7)_35%,#f5f8ff_85%)] dark:bg-[linear-gradient(to_top,rgb(2_3_6/0.95),rgb(2_3_6/0.6)_22%,transparent_48%)] dark:max-lg:bg-[linear-gradient(rgb(2_3_6/0.55),rgb(2_3_6/0.35)_35%,rgb(2_3_6/0.9)_80%)]" />
-        <div className="wrap flex flex-1 flex-col justify-center gap-10 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <h1 className="text-[3.25rem] leading-[1.04] font-semibold tracking-[-0.033em] break-keep sm:text-7xl lg:text-[clamp(4.5rem,11.5svh,7rem)]">
-              공고부터 면접까지,
-              <br />
-              하나로 잇는 <br />
-              <span className="font-extralight">취업 준비</span>
-            </h1>
-            <div className="mt-8 flex flex-wrap gap-3 lg:mt-[6svh]">
-              {/* 로그인하지 않았으면 /spec에서 로그인부터 안내한다 */}
-              <PillLink href={me?.spec ? "/postings" : "/spec"} tone="light">
-                시작하기
-              </PillLink>
-              <PillLink href="/postings" tone="line">
-                공고 먼저 보기
-              </PillLink>
-            </div>
-            <ol aria-label="시작하는 순서" className="mt-6 flex flex-wrap gap-2 text-sm lg:mt-[4svh]">
-              {STEPS.map(({ href, title }, i) => (
-                <li key={href}>
-                  <Link href={href} className="glass flex h-10 items-center gap-2 rounded-full pr-4 pl-1.5 font-semibold outline-none hover:bg-accent dark:hover:bg-white/20 focus-visible:ring-3 focus-visible:ring-ring">
-                    <span className="grid size-7 place-items-center rounded-full bg-primary text-white">{i + 1}</span>
-                    {title}
-                  </Link>
-                </li>
-              ))}
-            </ol>
+        {/* 원본마다 다른 모래줄기 위치를 화면 중앙에 맞춘다. */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 mask-[radial-gradient(ellipse_65%_65%_at_50%_48%,#000_25%,transparent_85%)]">
+          <div className="absolute top-0 left-1/2 h-full w-[max(100vw,177.78svh)] -translate-x-[64.4%] dark:-translate-x-[54.8%]">
+            <ThemeArt art="hourglass" fill fetchPriority="high" sizes="(max-aspect-ratio: 16/9) 178vh, 100vw" className="object-cover opacity-50" />
           </div>
-          <ClosingSoon />
+        </div>
+        <div className="wrap flex flex-1 flex-col items-center justify-center gap-12 text-center lg:gap-[10svh]">
+          <div className="relative isolate flex flex-col items-center gap-8">
+            <div aria-hidden className="pointer-events-none absolute -inset-x-8 -inset-y-6 -z-10 bg-background/90 mask-[linear-gradient(to_right,transparent,#000_24px,#000_calc(100%-24px),transparent)]" />
+            <h1 className="text-[1.875rem] leading-[1.4] font-semibold tracking-[-0.033em] break-keep sm:text-4xl lg:text-[clamp(2.5rem,4vw,3.75rem)] lg:whitespace-nowrap">
+              공고부터 면접까지,{" "}
+              <span className="inline-block">하나로 잇는 <span className="font-extralight">취업 준비</span></span>
+            </h1>
+            <button
+              type="button"
+              onClick={start}
+              disabled={checking || entering}
+              className={cn(
+                "group inline-flex h-12 items-center justify-between gap-6 rounded-full pr-1.5 pl-6 font-semibold whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring",
+                PILLS.light[0],
+                entering && "opacity-70",
+              )}
+            >
+              {entering ? "들어가는 중…" : "시작하기"}
+              <Arrow className={PILLS.light[1]} />
+            </button>
+          </div>
+          <PrepLine />
         </div>
       </section>
 
