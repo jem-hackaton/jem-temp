@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { InterviewResult } from "@/components/interview";
 import { Page } from "@/components/page";
+import { PostingPicker } from "@/components/posting-picker";
 import { RankClimb } from "@/components/rank-climb";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -545,22 +546,7 @@ export function Committee() {
       {user === null && <p className="py-12 text-center text-muted-foreground">로그인하면 취업 시뮬레이션을 해 볼 수 있어요.</p>}
       {user && !me && !loadError && <p className="py-12 text-center text-muted-foreground">불러오는 중이에요.</p>}
       {me && !item && me.saved.length > 0 && (
-        <section className="panel p-5 sm:p-8">
-          <h2 className="section-title">어느 공고로 심사받을까요?</h2>
-          <ul className="mt-4 divide-y border-y">
-            {me.saved.map((s) => (
-              <li key={s.posting.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
-                <p className="min-w-0 flex-1 basis-64 break-keep">
-                  {s.posting.org} {s.posting.title}
-                  {!s.analysis && <span className="block text-sm text-muted-foreground">아직 내 스펙과 비교하기 전이에요.</span>}
-                </p>
-                <Link className={buttonVariants({ variant: "outline" })} href={`/committee?posting=${encodeURIComponent(s.posting.id)}`}>
-                  이 공고로 심사
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <PostingPicker title="어느 공고로 심사받을까요?" action="심사받기" href={(p) => `/committee?posting=${encodeURIComponent(p)}`} />
       )}
       {me && !ready && (item || me.saved.length === 0) && (
         <div className="py-12 text-center">
