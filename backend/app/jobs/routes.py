@@ -15,11 +15,12 @@ from fastapi import APIRouter, HTTPException, Query, Response, UploadFile
 
 from app.auth import UserId
 from app.jobs import analysis, certs, insights, interview, optimize, plan, portfolio, recycle, reuse, study, writing
-from app.jobs.sources import KST, load_postings, valid_day
+from app.jobs.collected import merge
+from app.jobs.sources import KST, collected, load_postings, valid_day
 from app.jobs.store import get_store
 from app.schemas import (AnalyzeRequest, ApplyRecord, Card, CardUpdate, CertRequest, CertSuggestion, Documents, DocumentsView,
                          EssayQuestion, EssayQuestionInput, ExamId, ImportRequest, Insights, InterviewRequest,
-                         InterviewView, Me, NextPosting, OptimizationExample, Plan, PlanUpdate, PlanView, Portfolio, Posting, PostingList, QuizRequest,
+                         InterviewView, Me, NextPosting, OptimizationExample, Plan, PlanUpdate, PlanView, Portfolio, Posting, PostingList,
                          Recycle, ReuseDecision, TaskCheck, TimeRecord, SavedPosting, SavedUpdate, SaveRequest, Spec, SpecParseRequest, StudyView,
                          TransferRequest, Version, Writing, WritingRequest)
 
@@ -162,6 +163,7 @@ async def analyze(posting_id: str, req: AnalyzeRequest, user: UserId) -> SavedPo
         raise HTTPException(409, "먼저 내 스펙을 등록해 주세요.")
     if req.text:
         saved.source_text = req.text
+    saved.posting = merge(saved.posting, (await collected()).get(posting_id))  # 담은 뒤에 찾은 상세 내용도 쓴다
     saved.analysis = await _ai(analysis.analyze(saved, spec))
     await _get_saved(user, posting_id)  # 분석하는 동안 공고를 뺐으면 되살리지 않는다
     now = await asyncio.to_thread(store.get_spec, user)
@@ -403,19 +405,16 @@ def _study_day(current: Plan, card_id: str, number: int):
     return found.days[number]
 
 
-@router.post("/plan/cards/{card_id}/study/{number}")
-async def open_lesson(card_id: str, number: int, user: UserId) -> StudyView:
-    """그날의 학습지를 만든다. 이미 있으면 그대로 돌려준다."""
-    current, saved = await _load_plan(user)
-    card = _study_card(current, saved, card_id)
-    if _study_day(current, card_id, number).lesson is None:
-        lesson = await _ai(study.write_lesson(card, current.studies[card_id], number))
-        async with _write_locks[user]:
-            current, saved = await _load_plan(user)
-            _study_card(current, saved, card_id)
-            day = _study_day(current, card_id, number)
-            day.lesson = day.lesson or lesson
-            await asyncio.to_thread(get_store().put_plan, user, current)
+@router.patch("/plan/cards/{card_id}/study/{number}")
+async def finish_day(card_id: str, number: int, req: TaskCheck, user: UserId) -> StudyView:
+    """할 일 목록이 없는 예전 루틴의 하루를 끝내거나 되돌린다."""
+    async with _write_locks[user]:
+        current, saved = await _load_plan(user)
+        card = _study_card(current, saved, card_id)
+        if _study_day(current, card_id, number).plan:
+            raise HTTPException(409, "할 일을 체크해서 끝내 주세요.")
+        study.finish(current, card, number, req.done)
+        await asyncio.to_thread(get_store().put_plan, user, current)
     return _study_view(current, saved, card_id)
 
 
@@ -427,19 +426,6 @@ async def check_task(card_id: str, number: int, index: int, req: TaskCheck, user
         if not 0 <= index < len(_study_day(current, card_id, number).plan):
             raise HTTPException(404, "할 일을 찾을 수 없어요. 새로 고쳐 주세요.")
         study.check(current, card, number, index, req.done)
-        await asyncio.to_thread(get_store().put_plan, user, current)
-    return _study_view(current, saved, card_id)
-
-
-@router.post("/plan/cards/{card_id}/study/{number}/quiz")
-async def submit_quiz(card_id: str, number: int, req: QuizRequest, user: UserId) -> StudyView:
-    async with _write_locks[user]:
-        current, saved = await _load_plan(user)
-        card = _study_card(current, saved, card_id)
-        day = _study_day(current, card_id, number)
-        if day.lesson is None or len(req.answers) != len(day.lesson.quiz):
-            raise HTTPException(422, "모든 문제에 답해 주세요.")
-        study.grade(current, card, number, req.answers)
         await asyncio.to_thread(get_store().put_plan, user, current)
     return _study_view(current, saved, card_id)
 
@@ -634,4 +620,4 @@ async def find_next(posting_id: str, user: UserId) -> list[NextPosting]:
     current, saved = await _load_plan(user)
     spec = await asyncio.to_thread(get_store().get_spec, user)
     board = await load_postings()
-    return await _ai(recycle.next_postings(current, saved, rejected, spec, board.postings))
+    return await _ai(recycle.next_postings(current, saved, rejected, spec, [p for p in board.postings if not p.closed]))

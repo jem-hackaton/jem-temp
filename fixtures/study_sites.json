@@ -1,5 +1,5 @@
 {
- "checked_on": "2026-12-23",
+ "checked_on": "2026-12-24",
  "sites": [
   {
    "id": "docker",
@@ -498,6 +498,54 @@
    "name": "ETS 토익 준비 자료",
    "url": "https://www.ets.org/toeic/test-takers/prepare.html",
    "topics": "토익 예시 문제, 시험 준비"
+  },
+  {
+   "id": "solved-class",
+   "name": "solved.ac 클래스 (단계별 백준 문제)",
+   "url": "https://solved.ac/class",
+   "topics": "코딩테스트, 알고리즘 유형별 문제, 백준"
+  },
+  {
+   "id": "swea",
+   "name": "SW Expert Academy",
+   "url": "https://swexpertacademy.com/main/main.do",
+   "topics": "코딩테스트, 삼성 SW 역량테스트 유형"
+  },
+  {
+   "id": "codetree",
+   "name": "코드트리",
+   "url": "https://www.codetree.ai/",
+   "topics": "코딩테스트, 알고리즘 단계별 학습"
+  },
+  {
+   "id": "programmers-skill",
+   "name": "프로그래머스 스킬 체크",
+   "url": "https://school.programmers.co.kr/skill_checks",
+   "topics": "코딩테스트 모의, 시간 재고 풀기"
+  },
+  {
+   "id": "comcbt",
+   "name": "전자문제집 CBT (기출 풀이)",
+   "url": "https://www.comcbt.com/",
+   "topics": "자격증 기출문제, 정보처리기사, 컴퓨터활용능력"
+  },
+  {
+   "id": "korcham",
+   "name": "대한상공회의소 자격평가사업단",
+   "url": "https://license.korcham.net/",
+   "topics": "컴퓨터활용능력, 워드프로세서, 시험 접수"
+  },
+  {
+   "id": "history",
+   "name": "한국사능력검정시험",
+   "url": "https://www.historyexam.go.kr/",
+   "topics": "한국사능력검정, 기출문제"
+  },
+  {
+   "id": "opic",
+   "name": "OPIc 공식",
+   "url": "https://www.opic.or.kr/",
+   "topics": "오픽, 영어 말하기"
   }
  ]
 }

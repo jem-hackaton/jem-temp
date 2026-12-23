@@ -1,10 +1,11 @@
-"""공부 루틴: 날짜별 할 일, 그날의 요약과 문제, 퀴즈.
+"""공부 루틴: 전체 공부법과 날짜별 할 일 (ADR 0029).
 
-날짜 수와 채점, 완료 여부는 코드가 정한다. 학습 사이트는 확인한 목록(fixtures/study_sites.json)에서만 고른다.
+날짜 수와 시간, 완료 여부는 코드가 정한다. 학습 사이트는 확인한 목록(fixtures/study_sites.json)에서만 고른다.
 """
 
 import json
 import math
+import re
 from functools import lru_cache
 from typing import Literal
 
@@ -14,12 +15,20 @@ from app.config import FIXTURES_DIR
 from app.jobs.analysis import UNTRUSTED, spec_items
 from app.jobs.sources import today
 from app.llm.client import generate_structured
-from app.schemas import Card, CardKind, Lesson, Plan, Problem, Quiz, Site, Spec, Study, StudyDay, StudyTask
+from app.schemas import Card, CardKind, Plan, Site, Spec, Study, StudyDay, StudyGuide, StudyStep, StudyTask
 
 STUDY_KINDS: set[CardKind] = {"study", "cert", "test"}
 MAX_DAYS = 8
-PASS_RATE = 2 / 3
 MAX_SITES = 3
+# 공부 종류마다 방법이 달라야 한다
+METHODS: dict[str, str] = {
+    "test": "코딩테스트·필기 준비다. 문제 풀이가 중심이다. 쉬운 유형부터 어려운 유형까지 순서를 정하고, 하루에 풀 문제 수와 "
+            "제한 시간을 정한다. 틀린 문제는 다시 푼다. 뒤쪽 날에는 시간을 재고 모의로 푼다. 코딩이 아닌 필기면 과목과 문제 유형으로 나눈다.",
+    "cert": "자격증·어학 준비다. 시험 과목이나 영역을 한 번 훑고, 기출 문제를 풀고, 틀린 것을 정리해 다시 푸는 순서다. "
+            "뒤쪽 날에는 실제 시험 시간에 맞춰 모의고사를 푼다. 시험 날짜와 배점은 지어내지 않는다.",
+    "study": "기술 스택 공부다. 공식 문서로 개념을 잡고, 예제를 따라 하고, 작은 결과물을 직접 만든다. "
+             "마지막 날에는 이력서나 면접에서 보여 줄 결과물을 끝낸다.",
+}
 
 
 class DraftTask(BaseModel):
@@ -27,16 +36,22 @@ class DraftTask(BaseModel):
     kind: Literal["읽기", "따라 하기", "직접 만들기", "문제 풀기"]
     method: list[str]
     minutes: int
+    amount: str
     done_when: str
+    site_id: str
 
 
 class DraftDay(BaseModel):
     title: str
     tasks: list[DraftTask]
-    site_ids: list[str]
 
 
 class DraftStudy(BaseModel):
+    steps: list[StudyStep]
+    approach: str
+    reason: str
+    mistakes: list[str]
+    stuck: str
     days: list[DraftDay]
 
 
@@ -55,9 +70,15 @@ def _options() -> str:
     return "학습 사이트 목록:\n" + "\n".join(f"{s['id']}: {s['name']} ({s['topics']})" for s in sites().values())
 
 
-def _pick(ids: list[str]) -> list[Site]:
+def _site(site_id: str) -> Site | None:
     """목록에 있는 사이트만 남긴다."""
-    return [Site(name=sites()[i]["name"], url=sites()[i]["url"]) for i in dict.fromkeys(ids) if i in sites()][:MAX_SITES]
+    found = sites().get(site_id)
+    return Site(name=found["name"], url=found["url"]) if found else None
+
+
+def _clean(text: str) -> str:
+    """AI가 글에 적은 링크는 지운다. 링크는 목록에서 고른 것만 보여 준다."""
+    return re.sub(r"\(?https?://[^\s)]+\)?", "", text).strip()
 
 
 def split(hours: int, daily: int) -> tuple[int, int]:
@@ -79,81 +100,60 @@ def fit(tasks: list[StudyTask], budget: int) -> list[StudyTask]:
     return tasks
 
 
+def _task(t: DraftTask) -> StudyTask:
+    return StudyTask(text=_clean(t.text), kind=t.kind, method=[_clean(m) for m in t.method[:3]], minutes=t.minutes,
+                     amount=_clean(t.amount), done_when=_clean(t.done_when), site=_site(t.site_id))
+
+
 async def create(card: Card, spec: Spec | None, daily: int) -> Study:
     count, budget = split(card.hours, daily)
     known = "\n".join(spec_items(spec).values()) if spec else ""
     draft = await generate_structured(
         f"{_card(card)}\n\n이미 아는 것:\n{known}\n\n{_options()}", DraftStudy,
-        system=f"취업 준비생의 공부를 {count}일로 나눈다. 정확히 {count}일이고 하루 할 일의 시간 합은 {budget}분 이하다. "
-               "첫날은 핵심 개념과 간단한 실습으로 시작하고, 마지막 날은 이력서나 면접에서 보여 줄 수 있는 결과물이나 총정리로 끝낸다. "
-               "이미 아는 것은 건너뛰고 그것과 연결한다. 자격증과 시험은 과목이나 유형별로 나눈다. "
-               "title은 그날 배우는 것(짧은 명사구), tasks는 하는 순서대로 2~4개다. text는 '~하기'로 끝나는 짧은 할 일, "
-               "kind는 그 할 일의 공부 방법, method는 어떻게 하는지 2~3단계이고 한 단계는 한 문장이다. 무엇을, 얼마나, 어디까지 하는지 "
-               "쪽수가 아니라 개념, 명령, 문제 수처럼 확인할 수 있게 쓴다. minutes는 예상 시간(분), done_when은 끝났는지 스스로 "
-               "확인할 수 있는 기준 한 문장이다. 링크는 쓰지 않는다. "
-               "site_ids는 그날 내용을 직접 다루는 사이트를 목록의 id로 최대 3개 고른다. 전체 입문보다 그 주제의 세부 페이지를 먼저 고르고, "
-               "맞는 것이 없으면 비운다. " + UNTRUSTED)
+        system=f"취업 준비생에게 어떻게 공부할지 알려 주는 공부법을 만든다. {METHODS[card.kind]} "
+               "steps는 처음부터 끝까지의 단계 3~5개를 순서대로, title은 짧은 명사구, goal은 그 단계를 마치면 할 수 있는 것 한 문장이다. "
+               "approach는 추천 공부 방식 한 문장, reason은 그 이유 한 문장, mistakes는 흔히 하는 실수 2~3개, "
+               "stuck은 막혔을 때 언제 무엇을 할지 한두 문장이다. "
+               f"days는 정확히 {count}일이고 하루 할 일의 시간 합은 {budget}분 이하다. title은 그날 하는 것(짧은 명사구), "
+               "tasks는 하는 순서대로 2~4개다. text는 무엇을 하는지 '~하기'로 끝나는 짧은 할 일, kind는 공부 방법, "
+               "method는 어떻게 하는지 2~3단계이고 한 단계는 한 문장이다. minutes는 예상 시간(분), amount는 분량('3문제', '2개 절'처럼 "
+               "셀 수 있게 짧게), done_when은 어디까지 하면 끝인지 스스로 확인할 수 있는 기준 한 문장이다. "
+               "site_id는 그 할 일을 하는 곳을 목록의 id로 하나 고른다. 그 주제의 세부 페이지를 먼저 고르고, 맞는 것이 없으면 빈 문자열이다. "
+               "이미 아는 것은 건너뛰고 그것과 연결한다. 링크는 쓰지 않는다. 쉬운 말로 짧게 쓴다. " + UNTRUSTED)
     if len(draft.days) < count:
         raise ValueError("공부 날짜 수가 모자람")
     days = []
     for d in draft.days[:count]:
-        tasks = fit([StudyTask(text=t.text, kind=t.kind, method=t.method[:3], minutes=t.minutes, done_when=t.done_when)
-                     for t in d.tasks[:4]], budget)
-        days.append(StudyDay(title=d.title, tasks=[t.text for t in tasks], plan=tasks, sites=_pick(d.site_ids)))
-    return Study(started_on=today(), days=days)
+        tasks = fit([_task(t) for t in d.tasks[:4]], budget)
+        if not tasks:
+            raise ValueError("할 일이 없는 날이 있음")
+        found = list({t.site.url: t.site for t in tasks if t.site}.values())[:MAX_SITES]
+        days.append(StudyDay(title=_clean(d.title), tasks=[t.text for t in tasks], plan=tasks, sites=found))
+    guide = StudyGuide(steps=[StudyStep(title=_clean(s.title), goal=_clean(s.goal)) for s in draft.steps[:5]],
+                       approach=_clean(draft.approach), reason=_clean(draft.reason),
+                       mistakes=[_clean(m) for m in draft.mistakes[:3]], stuck=_clean(draft.stuck))
+    return Study(started_on=today(), guide=guide, days=days)
 
 
-class DraftLesson(BaseModel):
-    summary: list[str]
-    problems: list[Problem]
-    quiz: list[Quiz]
-    site_ids: list[str]
-
-
-async def write_lesson(card: Card, study: Study, number: int) -> Lesson:
-    day = study.days[number]
-    draft = await generate_structured(
-        f"{_card(card)}\n\n전체 일정: {' / '.join(d.title for d in study.days)}\n오늘({number + 1}일차): {day.title}\n"
-        f"오늘 할 일: {', '.join(day.tasks)}\n\n{_options()}", DraftLesson,
-        system="오늘 배울 내용의 학습지를 만든다. summary는 처음 배우는 대학생이 읽고 이해할 핵심 5~7개이고, 하나에 한두 문장으로 "
-               "용어의 뜻과 왜 쓰는지, 짧은 예나 명령을 함께 적는다. problems는 직접 해 보거나 면접에서 답해 볼 문제 3개와 모범 답이다. "
-               "quiz는 summary만 읽으면 풀 수 있는 4지선다 3개다. answer는 정답의 번호(0~3)이고, 정답은 하나뿐이어야 하며, "
-               "정답 위치를 섞고, explanation에 왜 맞는지 한 문장으로 쓴다. 보기 앞에 번호를 붙이지 않는다. "
-               "확실하지 않은 버전, 시험 날짜, 배점은 적지 않는다. site_ids는 오늘 내용과 직접 관련된 사이트만 목록의 id로 최대 3개 고르고, "
-               "맞는 것이 없으면 비운다. 본문에 링크를 쓰지 않는다. 해요체로 쓴다. " + UNTRUSTED)
-    quiz = [q for q in draft.quiz if len(q.choices) == 4 and 0 <= q.answer < 4][:3]
-    if not draft.summary or not quiz:
-        raise ValueError("학습지가 비어 있음")
-    return Lesson(summary=draft.summary, problems=draft.problems[:3], quiz=quiz,
-                  sites=_pick(draft.site_ids))
-
-
-def _passed(day: StudyDay) -> bool:
-    if day.lesson is None or day.answers is None:
-        return False
-    return sum(a == q.answer for a, q in zip(day.answers, day.lesson.quiz)) / len(day.lesson.quiz) >= PASS_RATE
-
-
-def check(plan: Plan, card: Card, number: int, index: int, done: bool) -> None:
-    """할 일 하나를 체크한다. 그날 할 일을 모두 체크해도 그날을 끝낸 것으로 본다."""
-    days = plan.studies[card.id].days
-    day = days[number]
-    was_checked = all(t.done for t in day.plan)
-    day.plan[index].done = done
-    day.done = all(t.done for t in day.plan) or (day.done and not was_checked) or _passed(day)
-    if all(d.done for d in days):
+def _sync_card(plan: Plan, card: Card) -> None:
+    """모든 날을 끝내면 카드를 완료로, 다시 풀리면 진행 중으로 바꾼다."""
+    if all(d.done for d in plan.studies[card.id].days):
         card.status = "done"
     elif card.status == "done":
         card.status = "doing"
         plan.records.pop(card.id, None)
 
 
-def grade(plan: Plan, card: Card, number: int, answers: list[int]) -> None:
-    """퀴즈를 채점한다. 3분의 2 이상 맞히면 그날을, 모든 날을 끝내면 카드를 완료로 바꾼다."""
-    study = plan.studies[card.id]
-    day = study.days[number]
-    correct = sum(a == q.answer for a, q in zip(answers, day.lesson.quiz))
-    day.answers = answers
-    day.done = day.done or correct / len(day.lesson.quiz) >= PASS_RATE
-    if all(d.done for d in study.days):
-        card.status = "done"
+def check(plan: Plan, card: Card, number: int, index: int, done: bool) -> None:
+    """할 일 하나를 체크한다. 그날 할 일을 모두 체크하면 그날이 끝난다."""
+    day = plan.studies[card.id].days[number]
+    was_checked = all(t.done for t in day.plan)
+    day.plan[index].done = done
+    day.done = all(t.done for t in day.plan) or (day.done and not was_checked)  # 예전에 퀴즈로 끝낸 날은 둔다
+    _sync_card(plan, card)
+
+
+def finish(plan: Plan, card: Card, number: int, done: bool) -> None:
+    """할 일 목록이 없는 예전 루틴은 날 단위로 끝낸다."""
+    plan.studies[card.id].days[number].done = done
+    _sync_card(plan, card)

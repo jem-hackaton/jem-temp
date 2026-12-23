@@ -1,7 +1,7 @@
 "use client";
 
 import { Search } from "lucide-react";
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Dday } from "@/components/dday";
 import { Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,22 @@ import type { PlanCard, PlanView, Posting, PostingType, SavedPosting } from "@/l
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 10;
+// 화면에 들어올 때마다 하나를 무작위로 보여 준다. count는 공고를 불러오기 전에는 없다
+const TITLES: ((count?: number) => string)[] = [
+  (count) => (count === undefined ? "오늘 지원할 수 있는 공고" : `오늘 지원할 수 있는 공고 ${count}개`),
+  (count) => (count === undefined ? "공고를 한곳에 모았어요" : `공고 ${count}개, 한곳에 모았어요`),
+  () => "준비할 공고를 골라 보세요",
+  () => "여기서 취뽀할 곳을 찾아요",
+];
+const randomTitle = () => TITLES[Math.floor(Math.random() * TITLES.length)];
+let currentTitle = randomTitle();
+// 화면을 떠날 때 다음에 보여 줄 문구를 골라 둔다
+function subscribeTitle(onChange: () => void) {
+  onChange();
+  return () => {
+    currentTitle = randomTitle();
+  };
+}
 const NO_SAVED: SavedPosting[] = [];
 const NO_CARDS: PlanCard[] = [];
 // Next.js는 최근에 본 몇 화면의 상태만 남긴다. 여러 곳을 다녀와도 고른 직무가 남게 따로 기억한다 (새로고침하면 풀린다)
@@ -54,6 +70,7 @@ function Row({ posting, matched, preps }: { posting: Posting; matched: string[];
             {posting.org && <span className="font-medium text-foreground"> {posting.org}</span>}
           </p>
           <h2 className="mt-1.5 text-xl leading-snug font-semibold tracking-[-0.01em] break-keep group-hover:underline">{posting.title}</h2>
+          {posting.closed && <p className="mt-1.5 text-sm font-medium text-urgent">마감된 것 같아요. 지원 페이지가 없어졌어요.</p>}
           {matched.length > 0 && (
             <p className="mt-3 text-sm font-medium text-brand">내 스펙과 겹침: {matched.slice(0, 6).join(", ")}</p>
           )}
@@ -67,7 +84,7 @@ function Row({ posting, matched, preps }: { posting: Posting; matched: string[];
           {Object.entries(posting.details).map(([k, v]) => (
             <div key={k} className="grid gap-x-4 sm:grid-cols-[5rem_1fr]">
               <dt className="text-muted-foreground">{k}</dt>
-              <dd className="whitespace-pre-line">{v}</dd>
+              <dd className="min-w-0 wrap-anywhere whitespace-pre-line">{v}</dd>
             </div>
           ))}
           <div className="grid gap-x-4 sm:grid-cols-[5rem_1fr]">
@@ -126,6 +143,8 @@ export default function BoardPage() {
   const [sortChoice, setSort] = useState<"match" | "deadline" | null>(null);
   const [page, setPage] = useState(1);
   const [cards, setCards] = useState(NO_CARDS);
+  // 서버가 그린 화면과 어긋나지 않게 문구는 브라우저에서만 고른다. 그전에는 빈 줄로 자리만 잡는다
+  const title = useSyncExternalStore(subscribeTitle, () => currentTitle, () => null);
   const listTop = useRef<HTMLDivElement>(null);
   const search = useDeferredValue(query.trim().toLowerCase());
   const spec = me?.spec ?? null;
@@ -203,7 +222,7 @@ export default function BoardPage() {
   return (
     <Page
       art="magnifier"
-      title={`지금 지원할 수 있는 공고${board ? ` ${board.postings.length}개` : ""}`}
+      title={title?.(board?.postings.length) ?? "\u00a0"}
       lead={board ? `3일 안에 마감되는 공고 ${closing}개` : loadError ? "공고를 불러오지 못했어요" : "공고를 불러오는 중"}
     >
           <div className="relative">
