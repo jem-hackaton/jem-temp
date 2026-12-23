@@ -6,7 +6,7 @@ from typing import Protocol
 
 from app.config import get_settings
 from app.db import get_db
-from app.schemas import SavedPosting, Spec
+from app.schemas import Plan, SavedPosting, Spec
 
 
 class Store(Protocol):
@@ -18,6 +18,8 @@ class Store(Protocol):
     def get_saved(self, user: str, posting_id: str) -> SavedPosting | None: ...
     def put_saved(self, user: str, saved: SavedPosting) -> None: ...
     def delete_saved(self, user: str, posting_id: str) -> None: ...
+    def get_plan(self, user: str) -> Plan: ...
+    def put_plan(self, user: str, plan: Plan) -> None: ...
 
 
 class MemoryStore:
@@ -26,6 +28,7 @@ class MemoryStore:
     def __init__(self):
         self.specs: dict[str, Spec] = {}
         self.saved: dict[str, dict[str, SavedPosting]] = defaultdict(dict)
+        self.plans: dict[str, Plan] = {}
 
     def get_spec(self, user):
         return self.specs.get(user)
@@ -44,6 +47,12 @@ class MemoryStore:
 
     def delete_saved(self, user, posting_id):
         self.saved[user].pop(posting_id, None)
+
+    def get_plan(self, user):
+        return self.plans.get(user, Plan()).model_copy(deep=True)
+
+    def put_plan(self, user, plan):
+        self.plans[user] = plan
 
 
 class SupabaseStore:
@@ -75,6 +84,13 @@ class SupabaseStore:
 
     def delete_saved(self, user, posting_id):
         get_db().table("saved_postings").delete().eq("user_id", user).eq("posting_id", posting_id).execute()
+
+    def get_plan(self, user):
+        rows = get_db().table("plans").select("data").eq("user_id", user).execute().data
+        return Plan.model_validate(rows[0]["data"]) if rows else Plan()
+
+    def put_plan(self, user, plan):
+        get_db().table("plans").upsert({"user_id": user, "data": plan.model_dump()}).execute()
 
 
 @lru_cache

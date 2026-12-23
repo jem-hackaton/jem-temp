@@ -1,14 +1,18 @@
+import logging
 from collections.abc import AsyncIterable
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.sse import EventSourceResponse
+from postgrest import APIError
 
 from app.agent import loop
 from app.config import get_settings
 from app.jobs.routes import router as jobs_router
 from app.schemas import AgentRunRequest, ApprovalDecision, ResetRequest
 
+log = logging.getLogger(__name__)
 settings = get_settings()
 app = FastAPI(title="개취뽀 API")
 
@@ -20,6 +24,15 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(jobs_router)
+
+
+@app.exception_handler(APIError)
+async def database_error(_: Request, exc: APIError) -> JSONResponse:
+    log.error("DB 오류: %s", exc)
+    missing_table = exc.code == "PGRST205"
+    return JSONResponse(status_code=503, content={"detail": (
+        "데이터베이스에 필요한 테이블이 없어요. backend/sql/schema.sql을 다시 실행해 주세요." if missing_table
+        else "데이터베이스에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.")})
 
 
 @app.get("/health")

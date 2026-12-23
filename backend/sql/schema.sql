@@ -11,7 +11,13 @@ create table if not exists public.saved_postings (
   primary key (user_id, posting_id)
 );
 
+create table if not exists public.plans (
+  user_id uuid primary key,
+  data jsonb not null
+);
+
 -- 정책 없이 RLS만 켜서 브라우저(publishable key)의 직접 접근을 막는다. 백엔드 secret key만 읽고 쓴다.
 alter table public.specs enable row level security;
 alter table public.saved_postings enable row level security;
-grant select, insert, update, delete on public.specs, public.saved_postings to service_role;
+alter table public.plans enable row level security;
+grant select, insert, update, delete on public.specs, public.saved_postings, public.plans to service_role;

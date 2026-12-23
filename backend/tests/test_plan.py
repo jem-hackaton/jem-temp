@@ -1,0 +1,188 @@
+"""준비 일정: 같은 준비 합치기, 날짜 역산, 우선순위, 충돌 감지."""
+
+import pytest
+
+import app.jobs.plan as plan
+from app.jobs.store import get_store
+from app.schemas import Analysis, Card, CardSource, Plan, Posting, Requirement, SavedPosting
+
+A = {"X-User-Id": "00000000-0000-4000-8000-00000000000a"}
+USER = A["X-User-Id"]
+
+
+@pytest.fixture(autouse=True)
+def isolated(monkeypatch):
+    monkeypatch.setenv("SUPABASE_URL", "")
+    monkeypatch.setenv("SUPABASE_SECRET_KEY", "")
+    monkeypatch.setattr(plan, "today", lambda: "2027-01-01")
+    get_store.cache_clear()
+    yield
+    get_store.cache_clear()
+
+
+def saved(id="a", deadline="2027-01-20", gaps=(), questions=(), schedule=(), type="job", score=50) -> SavedPosting:
+    return SavedPosting(
+        posting=Posting(id=id, type=type, org=None, title=f"공고 {id}", deadline=deadline, tags=[], url=None,
+                        apply_url=None, source="테스트", details={}),
+        saved_at="2027-01-01",
+        analysis=Analysis(summary="", basis="original", score=score, essay_questions=list(questions), schedule=list(schedule),
+                          requirements=[Requirement(text=g, kind="required", status="gap", evidence=[]) for g in gaps]))
+
+
+def card(id="c1", ids=("a",), hours=8, kind="study", text="Docker", **kw) -> Card:
+    return Card(id=id, kind=kind, title=id, hours=hours, steps=[],
+                sources=[CardSource(posting_id=i, text=text) for i in ids], **kw)
+
+
+def view(cards, postings):
+    v = plan.build_view(Plan(cards=cards), postings)
+    return v, {c.id: c for c in v.cards}
+
+
+def fake_llm(monkeypatch, *tasks):
+    prompts = []
+
+    async def generate(prompt, schema, system=None):
+        prompts.append(prompt)
+        return schema.model_validate({"tasks": [
+            {"existing_id": None, "title": "할 일", "kind": "study", "item_ids": [], "hours": 8, "steps": [], "exam": None, **t}
+            for t in tasks]})
+    monkeypatch.setattr(plan, "generate_structured", generate)
+    return prompts
+
+
+def put(*items):
+    for s in items:
+        get_store().put_saved(USER, s)
+
+
+# ---------- 합치기 ----------
+
+def test_second_posting_merges_into_existing_card_and_keeps_status(client, monkeypatch):
+    put(saved("a", gaps=["Docker 경험"]))
+    fake_llm(monkeypatch, {"item_ids": ["I0"], "title": "Docker 익히기"})
+    first = client.post("/api/plan/sync", headers=A).json()
+    docker = next(c for c in first["cards"] if c["title"] == "Docker 익히기")
+    client.patch(f"/api/plan/cards/{docker['id']}", json={"status": "doing"}, headers=A)
+
+    put(saved("b", deadline="2027-01-10", gaps=["컨테이너 활용"]))
+    assert client.get("/api/plan", headers=A).json()["needs_sync"]
+    prompts = fake_llm(monkeypatch, {"item_ids": ["I0"], "existing_id": "C0"})
+    second = client.post("/api/plan/sync", headers=A).json()
+    merged = next(c for c in second["cards"] if c["id"] == docker["id"])
+    assert "Docker 익히기" in prompts[0]
+    assert (merged["posting_ids"], merged["status"], merged["saved_hours"]) == (["a", "b"], "doing", 8)
+    assert merged["due"] == "2027-01-07"  # 더 빠른 b 마감 기준으로 당겨진다
+    assert (second["saved_hours"], second["needs_sync"]) == (8, False)
+
+
+def test_sync_without_new_items_does_not_call_llm(client, monkeypatch):
+    put(saved("a"))
+    prompts = fake_llm(monkeypatch)
+    assert client.post("/api/plan/sync", headers=A).status_code == 200
+    assert prompts == []
+
+
+def test_items_the_llm_drops_or_mixes_become_own_cards(client, monkeypatch):
+    put(saved("a", gaps=["Docker", "AWS"], questions=["지원 동기"]))
+    # 요건 카드에 자소서 문항(I2)과 없는 번호를 섞고, AWS(I1)는 빠뜨린 응답
+    fake_llm(monkeypatch, {"item_ids": ["I0", "I2", "I9"], "existing_id": "C7", "hours": 500})
+    cards = client.post("/api/plan/sync", headers=A).json()["cards"]
+    got = {c["title"]: (c["kind"], c["hours"], [x["text"] for x in c["sources"]]) for c in cards if c["sources"]}
+    assert got == {"할 일": ("study", 30, ["Docker"]), "AWS": ("study", 4, ["AWS"]), "지원 동기": ("essay", 4, ["지원 동기"])}
+
+
+def test_removing_posting_unmerges_and_drops_its_cards():
+    _, cards = view([card(ids=("a", "b"))], [saved("a", gaps=["Docker"])])
+    assert cards["c1"].posting_ids == ["a"] and cards["c1"].saved_hours == 0
+    assert view([card(ids=("a", "b"))], [])[0].cards == []
+
+
+def test_llm_failure_keeps_plan(client, monkeypatch):
+    put(saved("a", gaps=["Docker"]))
+
+    async def boom(*a, **k):
+        raise RuntimeError
+    monkeypatch.setattr(plan, "generate_structured", boom)
+    assert client.post("/api/plan/sync", headers=A).status_code == 502
+    assert client.get("/api/plan", headers=A).json()["needs_sync"]
+
+
+# ---------- 카드 구성과 날짜 ----------
+
+def test_fixed_cards_follow_posting_type():
+    kinds = lambda **k: {c.kind for c in view([], [saved(**k)])[0].cards}  # noqa: E731
+    assert kinds() == {"resume", "essay", "interview", "submit"}
+    assert kinds(questions=["지원 동기"]) == {"resume", "interview", "submit"}
+    assert kinds(type="bootcamp") == {"essay", "submit"}
+    assert kinds(type="contest") == {"work", "submit"}
+    assert "test" in kinds(schedule=["코딩테스트: 2027-01-25"])
+
+
+def test_dates_are_worked_back_from_deadline_and_stages():
+    _, c = view([card(hours=9)], [saved("a", gaps=["Docker"], schedule=["면접: 2027-02-03", "코딩테스트: 2027-02-31"])])
+    assert (c["c1"].start, c["c1"].due) == ("2027-01-15", "2027-01-17")  # 하루 4시간씩 3일
+    assert c["submit:a"].due == "2027-01-20"
+    assert c["interview:a"].due == "2027-02-02"
+
+
+def test_tight_past_and_missing_deadlines():
+    _, c = view([card()], [saved("a", deadline="2027-01-02", gaps=["Docker"])])
+    assert (c["c1"].start, c["c1"].due) == ("2027-01-01", "2027-01-01")
+    v, c = view([card()], [saved("a", deadline="2026-12-01", gaps=["Docker"])])
+    assert c["c1"].due == "2026-12-01" and v.warnings == []
+    assert "submit:a" not in [f.card_id for f in v.focus]
+    v, c = view([card()], [saved("a", deadline=None, gaps=["Docker"])])
+    assert (c["c1"].start, c["c1"].due, v.focus) == (None, None, [])
+
+
+def test_cert_card_uses_next_exam_and_tells_if_too_late():
+    _, c = view([card(kind="cert", exam_id="ntq-engineer")], [saved("a", gaps=["Docker"])])
+    exam = c["c1"].exam
+    assert (exam.apply, exam.in_time) == (["2027-01-18", "2027-01-21"], False)
+    assert c["c1"].due == "2027-02-11"  # 이번 마감에는 못 맞추므로 시험 전날이 기준
+    _, c = view([card(kind="cert", exam_id="toeic")], [saved("a", deadline="2027-02-01", gaps=["Docker"])])
+    assert c["c1"].exam.in_time is True
+    assert c["c1"].due < c["c1"].exam.exam_date  # 지원 마감이 더 늦어도 시험 전에 끝낸다
+
+
+def test_same_certificate_is_not_counted_as_saved_time():
+    v, _ = view([card(kind="cert", ids=("a", "b"))], [saved("a", gaps=["Docker"]), saved("b", gaps=["Docker"])])
+    assert v.saved_hours == 0
+
+
+# ---------- 우선순위와 충돌 ----------
+
+def test_focus_prefers_urgent_then_shared():
+    v, _ = view([card("solo", text="A"), card("shared", ids=("a", "b"), text="B"), card("done", text="C", status="done")],
+                [saved("a", gaps=["A", "B", "C"]), saved("b", gaps=["B"])])
+    ids = [f.card_id for f in v.focus]
+    assert ids[0] == "shared" and "done" not in ids and len(ids) == 3
+    assert "공고 2개에 함께 쓰여요" in v.focus[0].reason
+
+
+def test_warns_about_clustered_deadlines_and_recommends_best_fit():
+    v, _ = view([], [saved("a", "2027-03-10", score=40), saved("b", "2027-03-12", score=80), saved("c", "2027-04-20")])
+    assert v.warnings == ["3월 10일~3월 12일에 마감이 2개 몰려 있어요. 적합도가 가장 높은 '공고 b'부터 준비하세요."]
+
+
+def test_warns_when_work_exceeds_available_time():
+    v, _ = view([card(hours=30)], [saved("a", "2027-01-05", gaps=["Docker"])])
+    assert "30시간" in v.warnings[0] and "8시간" in v.warnings[0]
+
+
+def test_moving_unsaved_fixed_card_and_unknown_card(client):
+    put(saved("a"))
+    r = client.patch("/api/plan/cards/submit:a", json={"status": "done"}, headers=A)
+    assert next(c for c in r.json()["cards"] if c["id"] == "submit:a")["status"] == "done"
+    assert client.patch("/api/plan/cards/nope", json={"status": "done"}, headers=A).status_code == 404
+
+
+def test_missing_table_is_explained(client, monkeypatch):
+    from postgrest import APIError
+
+    def boom(user):
+        raise APIError({"message": "no table", "code": "PGRST205", "hint": None, "details": None})
+    monkeypatch.setattr(get_store(), "get_plan", boom)
+    r = client.get("/api/plan", headers=A)
+    assert r.status_code == 503 and "schema.sql" in r.json()["detail"]

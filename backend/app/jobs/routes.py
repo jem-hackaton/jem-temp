@@ -7,17 +7,18 @@ import asyncio
 import logging
 import re
 import uuid
+from collections import defaultdict
 from collections.abc import Awaitable
 from datetime import datetime
 from typing import Annotated, TypeVar
 
 from fastapi import APIRouter, Header, HTTPException
 
-from app.jobs import analysis
+from app.jobs import analysis, plan
 from app.jobs.sources import KST, load_postings
 from app.jobs.store import get_store
-from app.schemas import (AnalyzeRequest, ImportRequest, Me, Posting, PostingList, SavedPosting,
-                         SaveRequest, Spec, SpecParseRequest)
+from app.schemas import (AnalyzeRequest, CardUpdate, ImportRequest, Me, PlanView, Posting, PostingList,
+                         SavedPosting, SaveRequest, Spec, SpecParseRequest)
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api")
@@ -120,3 +121,51 @@ async def analyze(posting_id: str, req: AnalyzeRequest, user: UserId) -> SavedPo
 @router.delete("/saved/{posting_id}", status_code=204)
 async def unsave(posting_id: str, user: UserId) -> None:
     await asyncio.to_thread(get_store().delete_saved, user, posting_id)
+
+
+# ---------- 준비 일정 (칸반) ----------
+
+# 같은 사용자의 계획을 동시에 고치면 한쪽이 사라지므로 순서대로 처리한다 (서버 한 대 전제)
+_sync_locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
+_write_locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
+
+
+async def _load_plan(user: str):
+    store = get_store()
+    return await asyncio.gather(asyncio.to_thread(store.get_plan, user), asyncio.to_thread(store.list_saved, user))
+
+
+@router.get("/plan")
+async def get_plan(user: UserId) -> PlanView:
+    return plan.build_view(*await _load_plan(user))
+
+
+@router.post("/plan/sync")
+async def sync_plan(user: UserId) -> PlanView:
+    """아직 카드가 없는 요건과 문항을 카드로 만들거나 기존 카드에 합친다."""
+    async with _sync_locks[user]:
+        before, saved = await _load_plan(user)
+        items = plan.new_items(before, saved)
+        draft = await _ai(plan.draft_tasks(before, items, saved)) if items else None
+        async with _write_locks[user]:
+            current, saved = await _load_plan(user)  # LLM을 기다리는 동안 옮긴 카드와 뺀 공고를 반영한다
+            if draft:
+                plan.apply_tasks(current, items, draft, before)
+            current = plan.tidy(current, saved)
+            await asyncio.to_thread(get_store().put_plan, user, current)
+        return plan.build_view(current, saved)
+
+
+@router.patch("/plan/cards/{card_id}")
+async def move_card(card_id: str, req: CardUpdate, user: UserId) -> PlanView:
+    async with _write_locks[user]:
+        current, saved = await _load_plan(user)
+        card = next((c for c in current.cards if c.id == card_id), None)
+        if card is None:  # 화면에는 보이지만 아직 저장되지 않은 공고별 기본 카드
+            card = next((c for c in plan.tidy(current, saved).cards if c.id == card_id), None)
+            if card is None:
+                raise HTTPException(404, "카드를 찾을 수 없어요. 일정을 새로 고쳐 주세요.")
+            current.cards.append(card)
+        card.status = req.status
+        await asyncio.to_thread(get_store().put_plan, user, current)
+    return plan.build_view(current, saved)
