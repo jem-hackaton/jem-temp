@@ -1,11 +1,11 @@
-"""공부 루틴: 날짜 나누기, 학습지, 퀴즈 채점과 카드 완료."""
+"""공부 루틴: 날짜 나누기, 공부법, 할 일 체크와 카드 완료."""
 
 import pytest
 
 import app.jobs.plan as plan
 import app.jobs.study as study
 from app.jobs.store import get_store
-from app.jobs.study import DraftLesson, DraftStudy
+from app.jobs.study import DraftStudy
 from app.schemas import Analysis, Card, CardSource, Plan, Posting, Requirement, SavedPosting
 
 A = {"X-User-Id": "00000000-0000-4000-8000-00000000000a"}
@@ -28,49 +28,72 @@ def isolated(monkeypatch):
     get_store.cache_clear()
 
 
+def draft(site_id="dockerfile"):
+    task = {"text": "하기 https://made.up/x", "kind": "읽기", "method": ["가", "나 (https://made.up)"], "minutes": 200,
+            "amount": "3문제", "done_when": "설명할 수 있다", "site_id": site_id}
+    day = {"title": "하루", "tasks": [task, {**task, "site_id": "지어낸-사이트"}]}
+    return {"steps": [{"title": "기초", "goal": "설명한다"}], "approach": "따라 하기", "reason": "손에 익어요",
+            "mistakes": ["읽기만 하기"], "stuck": "20분 뒤에 풀이를 봐요", "days": [day] * 12}
+
+
 @pytest.fixture
 def llm(monkeypatch):
     calls = []
 
     async def generate(prompt, schema, system=None):
-        calls.append(schema)
-        if schema is DraftStudy:
-            return DraftStudy.model_validate({"days": [{"title": f"{n}일", "tasks": [{"text": "하기", "kind": "읽기", "method": ["가", "나"], "minutes": 200, "done_when": "설명할 수 있다"}] * 6, "site_ids": ["dockerfile", "지어낸-사이트"]} for n in range(12)]})
-        q = {"question": "?", "choices": ["가", "나", "다", "라"], "answer": 1, "explanation": "이유"}
-        return DraftLesson.model_validate({"summary": ["핵심"], "problems": [], "site_ids": ["docker", "지어낸-사이트"],
-                                           "quiz": [{**q, "answer": 9}, q, q, q]})
+        calls.append(system)
+        return DraftStudy.model_validate(draft())
     monkeypatch.setattr(study, "generate_structured", generate)
     return calls
+
+
+def check(client, day, index, done=True, url=URL):
+    return client.patch(f"{url}/{day}/tasks/{index}", json={"done": done}, headers=A)
 
 
 def test_days_follow_card_hours_and_start_the_card(client, llm):
     assert client.get(URL, headers=A).json()["study"] is None
     v = client.post(URL, headers=A).json()
     assert len(v["study"]["days"]) == 2 and v["card"]["status"] == "doing"  # 8시간 = 하루 4시간씩 이틀
-    assert [s["url"] for s in v["study"]["days"][0]["sites"]] == ["https://docs.docker.com/learn/content/write-your-first-dockerfile/"]
+    assert v["study"]["guide"]["steps"][0]["title"] == "기초"
     client.post(URL, headers=A)
-    assert llm == [DraftStudy]  # 다시 열어도 새로 만들지 않는다
+    assert len(llm) == 1  # 다시 열어도 새로 만들지 않는다
 
 
-def test_lesson_uses_only_known_sites_and_valid_quiz(client, llm):
+def test_links_come_only_from_the_list(client, llm):
+    day = client.post(URL, headers=A).json()["study"]["days"][0]
+    url = "https://docs.docker.com/learn/content/write-your-first-dockerfile/"
+    assert [t["site"] and t["site"]["url"] for t in day["plan"]] == [url, None]
+    assert [s["url"] for s in day["sites"]] == [url]
+    assert "made.up" not in str(day)
+
+
+def test_method_differs_by_kind(client, llm):
     client.post(URL, headers=A)
-    lesson = client.post(f"{URL}/0", headers=A).json()["study"]["days"][0]["lesson"]
-    assert [s["url"] for s in lesson["sites"]] == ["https://docs.docker.com/get-started/"]
-    assert [q["answer"] for q in lesson["quiz"]] == [1, 1, 1]
-    client.post(f"{URL}/0", headers=A)
-    assert llm.count(DraftLesson) == 1
+    client.post("/api/plan/cards/test:a/study", headers=A)
+    assert "기술 스택" in llm[0] and "코딩테스트" in llm[1]
 
 
-def test_quiz_completes_day_then_card(client, llm):
-    client.post(URL, headers=A)
-    for n in (0, 1):
-        client.post(f"{URL}/{n}", headers=A)
-    quiz = lambda n, a: client.post(f"{URL}/{n}/quiz", json={"answers": a}, headers=A)  # noqa: E731
-    assert not quiz(0, [1, 0, 0]).json()["study"]["days"][0]["done"]
-    v = quiz(0, [1, 1, 0]).json()
-    assert v["study"]["days"][0]["done"] and v["card"]["status"] == "doing"
-    assert quiz(1, [1, 1, 1]).json()["card"]["status"] == "done"
-    assert quiz(1, [1]).status_code == 422
+def test_checking_every_task_completes_days_then_card(client, llm):
+    days = client.post(URL, headers=A).json()["study"]["days"]
+    for n, d in enumerate(days):
+        for i in range(len(d["plan"])):
+            v = check(client, n, i).json()
+    assert all(d["done"] for d in v["study"]["days"]) and v["card"]["status"] == "done"
+    assert client.patch(f"{URL}/0", json={"done": False}, headers=A).status_code == 409
+
+
+def test_old_routine_keeps_quiz_record_and_finishes_by_day(client, llm):
+    old = get_store().get_plan(USER).model_dump()
+    old["studies"] = {"docker": {"started_on": "2027-01-01", "days": [
+        {"title": "옛날", "tasks": ["하기"], "lesson": {"quiz": []}, "answers": [1], "done": True},
+        {"title": "둘째", "tasks": ["하기"]}]}}
+    get_store().put_plan(USER, Plan.model_validate(old))
+    v = client.get(URL, headers=A).json()
+    assert v["study"]["guide"] is None and v["study"]["days"][0]["done"]
+    v = client.patch(f"{URL}/1", json={"done": True}, headers=A).json()
+    assert v["card"]["status"] == "done"
+    assert get_store().get_plan(USER).studies["docker"].days[0].answers == [1]
 
 
 def test_study_survives_sync_and_dies_with_card(client, llm):
@@ -86,7 +109,7 @@ def test_study_survives_sync_and_dies_with_card(client, llm):
 def test_only_study_cards(client, llm):
     assert client.post("/api/plan/cards/submit:a/study", headers=A).status_code == 404
     assert client.post("/api/plan/cards/test:a/study", headers=A).status_code == 200  # 저장 전인 코딩테스트 카드도 된다
-    assert client.post(f"{URL}/0", headers=A).status_code == 404  # 루틴을 먼저 만들어야 한다
+    assert check(client, 0, 0).status_code == 404  # 루틴을 먼저 만들어야 한다
 
 
 def test_plan_shows_todays_part_and_hides_it_when_done(client, llm, monkeypatch):
@@ -94,10 +117,10 @@ def test_plan_shows_todays_part_and_hides_it_when_done(client, llm, monkeypatch)
     assert today() == []  # 시작하지 않은 공부는 나오지 않는다
     monkeypatch.setattr(study, "today", lambda: "2027-01-01")
     monkeypatch.setattr(plan, "today", lambda: "2027-01-01")
-    client.post(URL, headers=A)
+    days = client.post(URL, headers=A).json()["study"]["days"]
     assert [(t["card_id"], t["number"], t["total"], t["late"]) for t in today()] == [("docker", 1, 2, 0)]
-    client.post(f"{URL}/0", headers=A)
-    client.post(f"{URL}/0/quiz", json={"answers": [1, 1, 1]}, headers=A)
+    for i in range(len(days[0]["plan"])):
+        check(client, 0, i)
     assert today() == []  # 2일차는 내일 분량이다
     monkeypatch.setattr(plan, "today", lambda: "2027-01-04")
     assert [(t["number"], t["late"]) for t in today()] == [(2, 2)]
@@ -115,6 +138,7 @@ def test_task_minutes_never_exceed_the_day(client, llm):
     days = client.post(URL, headers=A).json()["study"]["days"]
     assert len(days) == 4 and all(sum(t["minutes"] for t in d["plan"]) <= 120 for d in days)
     assert days[0]["tasks"] == [t["text"] for t in days[0]["plan"]] and days[0]["plan"][0]["done_when"]
+    assert days[0]["plan"][0]["amount"] == "3문제"
 
 
 def test_edited_card_hours_are_split(client, llm):
@@ -127,3 +151,15 @@ def test_old_study_without_task_plan_still_opens(client, llm):
     old["studies"] = {"docker": {"started_on": "2027-01-01", "days": [{"title": "옛날", "tasks": ["하기"]}]}}
     get_store().put_plan(USER, Plan.model_validate(old))
     assert client.get(URL, headers=A).json()["study"]["days"][0]["plan"] == []
+
+
+def test_checking_a_task_updates_remaining_time(client, llm, monkeypatch):
+    monkeypatch.setattr(study, "today", lambda: "2027-01-01")
+    monkeypatch.setattr(plan, "today", lambda: "2027-01-01")
+    tasks = client.post(URL, headers=A).json()["study"]["days"][0]["plan"]
+    today = lambda: client.get("/api/plan", headers=A).json()["today"][0]  # noqa: E731
+    total = sum(t["minutes"] for t in tasks)
+    assert (today()["left"], today()["minutes"]) == (total, tasks[0]["minutes"])
+    check(client, 0, 0)
+    assert today()["left"] == total - tasks[0]["minutes"]
+    assert check(client, 0, 99).status_code == 404 and check(client, 9, 0).status_code == 404

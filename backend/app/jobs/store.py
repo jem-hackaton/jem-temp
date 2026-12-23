@@ -6,6 +6,7 @@ from typing import Protocol
 
 from app.config import get_settings
 from app.db import get_db
+from app.jobs.collected import CollectedPosting
 from app.schemas import Documents, Plan, SavedPosting, Spec
 
 
@@ -26,6 +27,8 @@ class Store(Protocol):
     def get_documents(self, user: str, posting_id: str) -> Documents: ...
     def list_documents(self, user: str) -> dict[str, Documents]: ...
     def put_documents(self, user: str, posting_id: str, docs: Documents) -> None: ...
+    def list_postings(self) -> dict[str, CollectedPosting]: ...
+    def put_postings(self, rows: list[CollectedPosting]) -> None: ...
 
 
 class MemoryStore:
@@ -37,6 +40,7 @@ class MemoryStore:
         self.saved: dict[str, dict[str, SavedPosting]] = defaultdict(dict)
         self.plans: dict[str, Plan] = {}
         self.documents: dict[tuple[str, str], Documents] = {}
+        self.postings: dict[str, CollectedPosting] = {}
 
     def get_spec(self, user):
         return self.specs.get(user)
@@ -80,6 +84,12 @@ class MemoryStore:
 
     def put_documents(self, user, posting_id, docs):
         self.documents[user, posting_id] = docs.model_copy(deep=True)
+
+    def list_postings(self):
+        return {k: r.model_copy(deep=True) for k, r in self.postings.items()}
+
+    def put_postings(self, rows):
+        self.postings.update({r.posting.id: r.model_copy(deep=True) for r in rows})
 
 
 class SupabaseStore:
@@ -145,6 +155,19 @@ class SupabaseStore:
         get_db().table("documents").upsert(
             {"user_id": user, "posting_id": posting_id, "data": docs.model_dump()},
             on_conflict="user_id,posting_id").execute()
+
+    def list_postings(self):
+        out: dict[str, CollectedPosting] = {}
+        while True:  # Supabase는 한 번에 1000개까지만 돌려준다
+            rows = get_db().table("postings").select("id,data").order("id").range(len(out), len(out) + 999).execute().data
+            out |= {r["id"]: CollectedPosting.model_validate(r["data"]) for r in rows}
+            if len(rows) < 1000:
+                return out
+
+    def put_postings(self, rows):
+        data = {r.posting.id: {"id": r.posting.id, "data": r.model_dump()} for r in rows}  # 같은 공고가 두 번 있으면 upsert가 실패한다
+        if data:
+            get_db().table("postings").upsert(list(data.values())).execute()
 
 
 @lru_cache

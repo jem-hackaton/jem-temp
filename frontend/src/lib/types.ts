@@ -104,6 +104,7 @@ export type Posting = {
   source: string;
   details: Record<string, string>;
   custom: boolean;
+  closed?: boolean; // 지원 페이지가 없어져 마감된 것으로 보임
 };
 
 export type PostingSource = { name: string; count: number; live: boolean };
@@ -269,6 +270,9 @@ export type StudyToday = {
   title: string;
   tasks: string[];
   late: number; // 밀린 날 수
+  task?: string; // 아직 체크하지 않은 첫 할 일
+  minutes?: number; // 그 할 일의 예상 시간
+  left?: number; // 그날 남은 할 일의 시간 합
 };
 
 export type CertSuggestion = {
@@ -397,27 +401,29 @@ export type NextPosting = {
 
 // ---- 개취뽀: 공부 루틴 ----
 
-export type Lesson = {
-  summary: string[];
-  problems: { question: string; answer: string }[];
-  quiz: { question: string; choices: string[]; answer: number; explanation: string }[];
-  sites: { name: string; url: string }[];
-};
 export type StudyTask = {
   text: string;
   kind: string; // 읽기, 따라 하기, 직접 만들기, 문제 풀기
   method: string[]; // 어떻게 하는지 2~3단계
   minutes: number;
   done_when: string; // 끝났다고 볼 수 있는 기준
+  amount?: string; // 분량 (예: 3문제)
+  site?: { name: string; url: string } | null; // 이 할 일을 하는 곳
   done: boolean;
 };
 export type StudyDay = {
   title: string;
   tasks: string[];
   plan?: StudyTask[]; // 할 일별 방법과 시간. 예전에 만든 루틴에는 없다
-  sites: { name: string; url: string }[]; // 학습지를 열기 전에도 보여 줄 곳
-  lesson: Lesson | null; // 그날 공부를 열 때 만든다
-  answers: number[] | null; // 마지막으로 낸 퀴즈 답
+  sites: { name: string; url: string }[];
   done: boolean;
 };
-export type StudyView = { card: PlanCard; study: { started_on: string; days: StudyDay[] } | null };
+/** 처음부터 끝까지의 공부법 (ADR 0029) */
+export type StudyGuide = {
+  steps: { title: string; goal: string }[];
+  approach: string;
+  reason: string;
+  mistakes: string[];
+  stuck: string;
+};
+export type StudyView = { card: PlanCard; study: { started_on: string; guide?: StudyGuide | null; days: StudyDay[] } | null };
