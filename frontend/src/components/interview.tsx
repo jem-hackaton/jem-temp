@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ScoreMark } from "@/components/score-mark";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { request } from "@/lib/api";
 import { MannerTracker } from "@/lib/manner";
 import { useSpeech } from "@/lib/speech";
@@ -108,44 +107,14 @@ function Report({ report }: { report: NonNullable<Interview["report"]> }) {
   );
 }
 
-/** 웹캠 미리보기와 켜기/끄기. 분석은 브라우저 안에서만 한다. */
-function CameraPanel({
-  state,
-  error,
-  videoRef,
-  onToggle,
-}: {
-  state: "off" | "loading" | "on";
-  error: string | null;
-  videoRef: React.RefObject<HTMLVideoElement | null>;
-  onToggle: () => void;
-}) {
-  return (
-    <div className="flex flex-wrap items-start gap-4 rounded-[1.75rem] bg-tint p-4 sm:p-5">
-      {/* 거울처럼 보이게 좌우만 뒤집는다. 분석은 원본 영상으로 한다 */}
-      <video
-        ref={videoRef}
-        muted
-        playsInline
-        aria-label="내 웹캠 화면"
-        className={`aspect-[4/3] w-40 -scale-x-100 rounded-2xl bg-secondary object-cover ${state === "off" ? "hidden" : ""}`}
-      />
-      <div className="min-w-0 flex-1 space-y-2 text-sm break-keep">
-        <p>
-          웹캠을 켜면 답하는 동안 시선, 고개, 표정, 자세를 재서 면접이 끝난 뒤 알려 드려요. 영상은 이 브라우저 안에서만 분석하고
-          저장하거나 보내지 않아요. 서버에는 숫자만 보내요.
-        </p>
-        <Button size="sm" variant={state === "on" ? "outline" : "default"} onClick={onToggle} disabled={state === "loading"}>
-          {state === "on" ? "웹캠 끄기" : state === "loading" ? "웹캠 준비 중…" : "웹캠 켜기"}
-        </Button>
-        {error && (
-          <p role="alert" className="text-urgent">
-            {error}
-          </p>
-        )}
-      </div>
-    </div>
-  );
+type Devices = "off" | "loading" | "on";
+
+function deviceError(e: unknown): string {
+  const name = e instanceof DOMException ? e.name : "";
+  if (name === "NotAllowedError") return "카메라와 마이크를 허용해야 면접을 할 수 있어요. 주소창 왼쪽의 권한 설정에서 둘 다 허용해 주세요.";
+  if (name === "NotFoundError") return "카메라나 마이크를 찾지 못했어요. 연결한 뒤 다시 눌러 주세요.";
+  if (name === "NotReadableError") return "다른 앱이 카메라나 마이크를 쓰고 있어요. 그 앱을 닫고 다시 눌러 주세요.";
+  return "카메라를 켜지 못했어요. 새로 고친 뒤 다시 눌러 주세요.";
 }
 
 export function InterviewRoom({
@@ -157,64 +126,111 @@ export function InterviewRoom({
   interview: Interview | null;
   onChange: (i: Interview) => void;
 }) {
-  const [answer, setAnswer] = useState("");
-  const [busy, setBusy] = useState<InterviewRequest["action"] | null>(null);
+  const [busy, setBusy] = useState<InterviewRequest["action"] | "prepare" | "hearing" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [cam, setCam] = useState<"off" | "loading" | "on">("off");
-  const [camError, setCamError] = useState<string | null>(null);
+  const [devices, setDevices] = useState<Devices>("off");
+  const [answering, setAnswering] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
   const videoRef = useRef<HTMLVideoElement>(null);
   const tracker = useRef<MannerTracker | null>(null);
   const answerStart = useRef(0);
-  const speech = useSpeech(
-    useCallback((text: string) => setAnswer((a) => `${a.trimEnd()}${a.trim() ? " " : ""}${text}`.slice(0, 3000)), []),
-  );
+  const speech = useSpeech();
 
   const last = interview?.turns[interview.turns.length - 1];
-  const waitingForMe = !!interview && !interview.report && last?.answer === null;
-  const questionKey = waitingForMe ? interview.turns.length : 0;
+  const inProgress = !!interview && !interview.report;
+  const waitingForMe = inProgress && last?.answer === null;
+  const answered = !!interview?.turns.some((t) => t.answer);
 
-  const stopCamera = useCallback(() => {
+  const stopDevices = useCallback(() => {
     tracker.current?.stop();
     tracker.current = null;
-    setCam("off");
+    setDevices("off");
   }, []);
-
-  // 새 질문이 나오면 그 답변의 측정을 새로 시작한다
-  useEffect(() => {
-    if (!questionKey) return;
-    tracker.current?.reset();
-    speech.reset();
-    answerStart.current = performance.now();
-  }, [questionKey, speech.reset]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 화면을 떠나면 카메라를 끈다 (마이크는 useSpeech가 끈다)
   useEffect(() => () => tracker.current?.stop(), []);
 
-  const toggleCamera = async () => {
-    if (tracker.current) return stopCamera();
-    if (!videoRef.current) return;
-    setCam("loading");
-    setCamError(null);
+  // 답변 중 경과 시간
+  useEffect(() => {
+    if (!answering) return;
+    const timer = setInterval(() => setElapsed(Math.floor((performance.now() - answerStart.current) / 1000)), 500);
+    return () => clearInterval(timer);
+  }, [answering]);
+
+  /** 카메라와 마이크를 켜고 분석 모델을 불러온다. 하나라도 안 되면 면접을 시작하지 않는다. */
+  const prepare = async (): Promise<boolean> => {
+    if (tracker.current) return true;
+    setError(null);
+    if (!speech.supported) {
+      setError("이 브라우저는 음성 답변을 지원하지 않아요. Chrome으로 열어 주세요.");
+      return false;
+    }
+    if (!videoRef.current) return false;
+    setBusy("prepare");
+    setDevices("loading");
     try {
+      // 마이크 권한을 미리 받아 둔다. 녹음은 음성 인식이 따로 한다
+      (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach((t) => t.stop());
       tracker.current = await MannerTracker.start(videoRef.current);
-      setCam("on");
+      setDevices("on");
+      return true;
     } catch (e) {
-      setCam("off");
-      setCamError(
-        e instanceof DOMException && e.name === "NotAllowedError"
-          ? "카메라 권한이 없어요. 주소창의 권한 설정에서 카메라를 허용해 주세요."
-          : "웹캠을 켜지 못했어요. 다른 앱이 카메라를 쓰고 있지 않은지 확인해 주세요. 웹캠 없이도 면접은 할 수 있어요.",
-      );
+      setDevices("off");
+      setError(deviceError(e));
+      return false;
+    } finally {
+      setBusy(null);
     }
   };
 
-  /** 이번 답변 동안 잰 값. 웹캠도 음성도 안 썼으면 null. */
-  const signals = (): AnswerSignals | null => {
+  const run = async (action: InterviewRequest["action"], body?: Partial<InterviewRequest>) => {
+    setBusy(action);
+    setError(null);
+    try {
+      const next = await request<Interview>("POST", `/api/saved/${encodeURIComponent(postingId)}/interview`, {
+        action,
+        answer: "",
+        ...body,
+      } satisfies InterviewRequest);
+      if (next.report) {
+        // 면접이 끝나면 카메라와 마이크를 끈다
+        speech.cancel();
+        stopDevices();
+      }
+      onChange(next);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "알 수 없는 오류가 났어요.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const begin = async () => {
+    if (await prepare()) await run("start");
+  };
+
+  const startAnswer = () => {
+    setError(null);
+    tracker.current?.reset();
+    answerStart.current = performance.now();
+    setElapsed(0);
+    speech.start();
+    setAnswering(true);
+  };
+
+  const finishAnswer = async () => {
+    setAnswering(false);
+    setBusy("hearing");
+    const spoken = await speech.finish();
+    const seconds = Math.min(3600, Math.round((performance.now() - answerStart.current) / 100) / 10);
     const camera = tracker.current?.summary() ?? null;
-    const voice = speech.stats();
-    if (!camera && !voice) return null;
-    return {
-      seconds: Math.min(3600, Math.round((performance.now() - answerStart.current) / 100) / 10),
+    setBusy(null);
+    if (!spoken.text) {
+      setError("답변을 알아듣지 못했어요. 마이크를 확인하고 다시 답변해 주세요.");
+      return;
+    }
+    const signals: AnswerSignals = {
+      seconds,
       face: null,
       gaze: null,
       head_tilt: null,
@@ -224,134 +240,122 @@ export function InterviewRoom({
       shoulder_tilt: null,
       slouch: null,
       ...camera,
-      chars_per_min: voice?.chars_per_min ?? null,
-      fillers: voice?.fillers ?? null,
+      chars_per_min: spoken.chars_per_min,
+      fillers: spoken.fillers,
     };
-  };
-
-  const run = async (action: InterviewRequest["action"]) => {
-    setBusy(action);
-    setError(null);
-    if (action === "answer") speech.stop();
-    try {
-      const body: InterviewRequest =
-        action === "answer" ? { action, answer, signals: signals() } : { action, answer: "" };
-      const next = await request<Interview>("POST", `/api/saved/${encodeURIComponent(postingId)}/interview`, body);
-      if (next.report) {
-        // 면접이 끝나면 카메라와 마이크를 끈다
-        stopCamera();
-        speech.stop();
-      }
-      onChange(next);
-      setAnswer("");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "알 수 없는 오류가 났어요.");
-    } finally {
-      setBusy(null);
-    }
+    await run("answer", { answer: spoken.text.slice(0, 3000), signals });
   };
 
   const status = (
     <>
       <p role="status" className="min-h-5 text-sm text-muted-foreground">
+        {busy === "prepare" && "카메라와 마이크를 켜고 있어요. 처음에는 몇 초 걸려요."}
         {busy === "start" && "공고와 내 이력서, 자소서를 읽고 질문을 준비하고 있어요."}
+        {busy === "hearing" && "마지막 말까지 받아 적고 있어요."}
         {busy === "answer" && (interview?.remaining ? "답변을 듣고 있어요." : "답변을 듣고 있어요. 마지막 답변이면 평가까지 10초쯤 걸려요.")}
         {busy === "finish" && "면접을 평가하고 있어요. 10초쯤 걸려요."}
       </p>
-      {error && (
-        <p role="alert" className="text-sm text-urgent">
-          {error}
+      {(error || speech.error) && (
+        <p role="alert" className="text-sm break-keep text-urgent">
+          {error ?? speech.error}
         </p>
       )}
     </>
   );
 
-  if (!interview)
-    return (
-      <div className="max-w-3xl space-y-6 rounded-[1.75rem] bg-tint p-5 text-lg sm:p-10">
-        <p className="break-keep">
-          AI 면접관이 이 공고와 내 스펙, 여기서 쓴 이력서와 자소서를 읽고 질문 4개를 해요. 답이 모호하면 꼬리 질문이
-          이어지고, 끝나면 답변마다 점수와 모범 답안을 보여 드려요. 웹캠을 켜면 시선과 자세, 말로 답하면 말 속도와 군말도
-          알려 드려요.
-        </p>
-        <Button onClick={() => run("start")} disabled={!!busy}>
-          면접 시작
-        </Button>
-        {status}
+  // 면접장: 가운데 내 모습, 그 위에 지금 질문. 비디오는 카메라를 켜기 전에도 있어야 하므로 늘 그리고 숨긴다
+  const live = devices !== "off" && !interview?.report;
+  const number = interview?.turns.length ?? 0;
+  const room = (
+    <section aria-label="면접장" hidden={!live} className="mx-auto max-w-3xl space-y-5">
+      <div className="min-h-24 text-center">
+        {waitingForMe && last && (
+          <>
+            <p className="text-sm text-muted-foreground">
+              질문 {number} · {last.kind}
+              {interview.remaining > 0 ? ` · 남은 질문 ${interview.remaining}개` : " · 마지막 질문"}
+            </p>
+            <h2 className="mt-2 text-xl leading-snug font-semibold break-keep sm:text-2xl">{last.question}</h2>
+          </>
+        )}
       </div>
-    );
+      <div className="relative overflow-hidden rounded-[1.75rem] bg-secondary">
+        {/* 거울처럼 보이게 좌우만 뒤집는다. 분석은 원본 영상으로 한다 */}
+        <video ref={videoRef} muted playsInline aria-label="내 모습" className="aspect-[4/3] w-full -scale-x-100 object-cover" />
+        {answering && (
+          <p className="absolute top-4 left-4 flex items-center gap-2 rounded-full bg-background/85 px-3 py-1 text-sm font-medium tabular-nums">
+            <span aria-hidden className="size-2.5 animate-pulse rounded-full bg-urgent" />
+            답변 중 {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}
+          </p>
+        )}
+      </div>
+      {devices === "on" && inProgress && (
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {waitingForMe &&
+            (answering ? (
+              <Button size="lg" onClick={() => void finishAnswer()}>
+                답변 끝내기
+              </Button>
+            ) : (
+              <Button size="lg" onClick={startAnswer} disabled={!!busy}>
+                답변 시작하기
+              </Button>
+            ))}
+          {!waitingForMe && (
+            // 마지막 답은 저장됐지만 평가가 실패한 경우
+            <Button size="lg" onClick={() => run("finish")} disabled={!!busy}>
+              평가받기
+            </Button>
+          )}
+          {waitingForMe && answered && !answering && (
+            <Button variant="ghost" onClick={() => run("finish")} disabled={!!busy}>
+              여기서 끝내고 평가받기
+            </Button>
+          )}
+        </div>
+      )}
+    </section>
+  );
 
-  const answered = interview.turns.some((t) => t.answer);
   return (
     <div className="max-w-4xl space-y-10">
-      {interview.report && <Report report={interview.report} />}
-      {!interview.report && <CameraPanel state={cam} error={camError} videoRef={videoRef} onToggle={() => void toggleCamera()} />}
-      <ol className="space-y-10">
-        {interview.turns.map((t, i) => (
-          <Turn key={i} turn={t} number={i + 1} />
-        ))}
-      </ol>
-      {waitingForMe && (
-        <form
-          className="space-y-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void run("answer");
-          }}
-        >
-          <Textarea
-            aria-label="내 답변"
-            required
-            maxLength={3000}
-            value={answer}
-            disabled={!!busy}
-            onChange={(e) => setAnswer(e.target.value)}
-            placeholder={speech.supported ? "‘말로 답하기’를 누르고 말하거나, 글로 답해 보세요." : "면접에서 말하듯이 답해 보세요."}
-            className="min-h-32"
-          />
-          {speech.interim && <p className="text-sm text-muted-foreground">{speech.interim}</p>}
-          {speech.error && (
-            <p role="alert" className="text-sm text-urgent">
-              {speech.error}
-            </p>
-          )}
-          <div className="flex flex-wrap items-center gap-2">
-            {speech.supported && (
-              <Button
-                type="button"
-                variant={speech.listening ? "outline" : "secondary"}
-                onClick={speech.listening ? speech.stop : speech.start}
-                disabled={!!busy}
-                aria-pressed={speech.listening}
-              >
-                {speech.listening ? "말 멈추기" : "말로 답하기"}
-              </Button>
-            )}
-            <Button type="submit" disabled={!!busy || !answer.trim()}>
-              답변하기
-            </Button>
-            {answered && (
-              <Button variant="ghost" onClick={() => run("finish")} disabled={!!busy}>
-                여기서 끝내고 평가받기
-              </Button>
-            )}
-            <span className="ml-auto text-sm text-muted-foreground tabular-nums">
-              {interview.remaining > 0 ? `남은 질문 ${interview.remaining}개` : "마지막 질문"}
-            </span>
-          </div>
-        </form>
+      {!interview && (
+        <div className="max-w-3xl space-y-6 rounded-[1.75rem] bg-tint p-5 text-lg sm:p-10">
+          <p className="break-keep">
+            AI 면접관이 이 공고와 내 스펙, 여기서 쓴 이력서와 자소서를 읽고 질문 4개를 해요. 화상 면접처럼 카메라를 보고 말로
+            답하면, 답이 모호할 때 꼬리 질문이 이어져요. 끝나면 답변마다 점수와 모범 답안, 시선과 자세, 말 속도까지 알려 드려요.
+          </p>
+          <p className="text-sm break-keep text-muted-foreground">
+            카메라와 마이크가 필요해요. 영상은 이 브라우저 안에서만 분석하고 저장하지 않아요. 말은 Chrome 음성 인식으로 글자로
+            바꿔요.
+          </p>
+          <Button onClick={() => void begin()} disabled={!!busy}>
+            면접 시작
+          </Button>
+        </div>
       )}
-      {!interview.report && !waitingForMe && (
-        // 마지막 답은 저장됐지만 평가가 실패한 경우
-        <Button onClick={() => run("finish")} disabled={!!busy}>
-          평가받기
-        </Button>
+      {inProgress && devices === "off" && (
+        <div className="max-w-3xl space-y-4 rounded-[1.75rem] bg-tint p-5 sm:p-10">
+          <p className="break-keep">진행 중인 면접이 있어요. 카메라와 마이크를 켜고 이어서 답해 주세요.</p>
+          <Button onClick={() => void prepare()} disabled={!!busy}>
+            면접 이어하기
+          </Button>
+        </div>
       )}
-      {interview.report && (
-        <Button variant="outline" onClick={() => run("start")} disabled={!!busy}>
-          새 질문으로 다시 하기
-        </Button>
+      {interview?.report && (
+        <>
+          <Report report={interview.report} />
+          <ol className="space-y-10">
+            {interview.turns.map((t, i) => (
+              <Turn key={i} turn={t} number={i + 1} />
+            ))}
+          </ol>
+          <Button variant="outline" onClick={() => void begin()} disabled={!!busy}>
+            새 질문으로 다시 하기
+          </Button>
+        </>
       )}
+      {room}
       {status}
     </div>
   );

@@ -182,6 +182,7 @@
 
 - **`npm run lint`가 `public/mediapipe/wasm/*.js`에서 에러 수백 개** → `npm install` 때 `scripts/copy-mediapipe-wasm.mjs`가 복사한 MediaPipe 실행 파일까지 검사함 → `eslint.config.mjs`의 `globalIgnores`에 넣었다 (이미 처리됨). 이 폴더는 커밋하지 않는다.
 - **면접 웹캠이 `웹캠 준비 중…`에서 안 넘어가거나 MediaPipe가 404** → `public/mediapipe/wasm/`이 없음 (`npm install`을 안 했거나 `--ignore-scripts`로 설치) → `cd frontend && npm install` 또는 `node scripts/copy-mediapipe-wasm.mjs`.
+- **E2E에서 가짜 음성 인식을 넣었는데 `답변을 알아듣지 못했어요`** → 요즘 Chrome에는 접두사 없는 `SpeechRecognition`도 있어서 `webkitSpeechRecognition`만 바꾸면 진짜가 쓰임 → `e2e/board.spec.ts`의 `fakeSpeech`처럼 둘 다 바꾼다.
 - **Playwright에서 `Cannot use({ launchOptions }) in a describe group`** → 브라우저 실행 옵션은 워커를 새로 띄워야 해서 describe 안에서 못 바꿈 → 가짜 카메라 옵션(`--use-fake-device-for-media-stream`)은 `playwright.config.ts`에 두고, 카메라 권한(`permissions`)만 테스트에서 준다.
 - **다른 worktree가 3000/8000 포트를 쓰면 E2E가 `already used`로 실패** → 포트가 고정돼 있음 → 남의 서버를 끄지 말고, 설정과 `e2e/`를 임시로 복사해 포트를 바꿔 돌린다.
 - **E2E에서 `getByText`가 이전 페이지 요소까지 잡음** → Cache Components가 켜져 있어 지나온 페이지가 숨겨진 채 DOM에 남음 → `getByRole`이나 `exact: true`로 좁힌다.
