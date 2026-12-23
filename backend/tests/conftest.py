@@ -30,7 +30,7 @@ def isolated_settings(monkeypatch, tmp_path):
 @pytest.fixture(autouse=True)
 def login(monkeypatch):
     """로그인은 test_auth.py에서만 확인하고, 다른 테스트는 X-User-Id 헤더의 사용자로 로그인한 것으로 본다."""
-    def user(x_user_id: Annotated[str, Header()]) -> str:
+    def user(x_user_id: Annotated[str, Header()] = "00000000-0000-4000-8000-00000000000a") -> str:
         return x_user_id
     monkeypatch.setitem(app.dependency_overrides, current_user, user)
 

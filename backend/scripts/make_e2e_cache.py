@@ -18,6 +18,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 from fastapi.testclient import TestClient  # noqa: E402
 
 import app.agent.loop as loop  # noqa: E402
+from app.auth import current_user  # noqa: E402
 from app.main import app  # noqa: E402
 from conftest import FakeClaude, sse, text, tool_use, turn  # noqa: E402
 
@@ -35,6 +36,7 @@ fake = FakeClaude([
     turn(text("다음 학기 개시일부터 적용돼요.")),
 ])
 loop.get_client = lambda: fake
+app.dependency_overrides[current_user] = lambda: "00000000-0000-4000-8000-00000000000a"  # 로그인 확인은 건너뛴다
 client = TestClient(app)
 sid = sse(client, "/api/agent/run", {"message": MESSAGE})[-1]["session_id"]
 sse(client, "/api/agent/approve", {"session_id": sid, "approved": True})

@@ -67,6 +67,12 @@ def test_every_api_but_postings_needs_login(client):
             assert res.status_code == 401, (method, route.path)
 
 
+@pytest.mark.parametrize("path", ["/api/agent/run", "/api/agent/approve", "/api/reset"])
+def test_agent_needs_login(client, path):
+    body = {"message": "안녕", "session_id": "s", "approved": True}
+    assert client.post(path, json=body).status_code == 401
+
+
 def test_auth_server_down_is_503(client, monkeypatch):
     def down(*_):
         raise AuthRetryableError("down", 0)

@@ -8,6 +8,7 @@ from fastapi.sse import EventSourceResponse
 from postgrest import APIError
 
 from app.agent import loop
+from app.auth import UserId
 from app.config import get_settings
 from app.jobs.routes import router as jobs_router
 from app.poppy import router as poppy_router
@@ -43,18 +44,18 @@ async def health() -> dict:
 
 
 @app.post("/api/agent/run", response_class=EventSourceResponse)
-async def agent_run(req: AgentRunRequest) -> AsyncIterable[dict]:
+async def agent_run(req: AgentRunRequest, _: UserId) -> AsyncIterable[dict]:
     async for ev in loop.start(req.message, req.session_id):
         yield ev
 
 
 @app.post("/api/agent/approve", response_class=EventSourceResponse)
-async def agent_approve(req: ApprovalDecision) -> AsyncIterable[dict]:
+async def agent_approve(req: ApprovalDecision, _: UserId) -> AsyncIterable[dict]:
     async for ev in loop.resume(req.session_id, req.approved, req.feedback):
         yield ev
 
 
 @app.post("/api/reset")
-async def reset(req: ResetRequest) -> dict:
+async def reset(req: ResetRequest, _: UserId) -> dict:
     loop.reset(req.session_id)
     return {"ok": True}

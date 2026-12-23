@@ -17,7 +17,7 @@ export default defineConfig({
   webServer: [
     {
       name: "Backend",
-      command: `${python} -m uvicorn app.main:app --port 8000`,
+      command: `${python} -m uvicorn tests.e2e_app:app --port 8000`,
       cwd: "../backend",
       url: "http://localhost:8000/health",
       env: {
