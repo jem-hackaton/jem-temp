@@ -309,13 +309,30 @@ export function Committee() {
     >
       {user === null && <p className="py-12 text-center text-muted-foreground">로그인하면 모의 심사를 받을 수 있어요.</p>}
       {user && !me && !loadError && <p className="py-12 text-center text-muted-foreground">불러오는 중이에요.</p>}
-      {me && !ready && (
+      {me && !item && me.saved.length > 0 && (
+        <section className="panel p-5 sm:p-8">
+          <h2 className="section-title">어느 공고로 심사받을까요?</h2>
+          <ul className="mt-4 divide-y border-y">
+            {me.saved.map((s) => (
+              <li key={s.posting.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
+                <p className="min-w-0 flex-1 basis-64 break-keep">
+                  {s.posting.org} {s.posting.title}
+                </p>
+                <Link className={buttonVariants({ variant: "outline" })} href={`/committee?posting=${encodeURIComponent(s.posting.id)}`}>
+                  이 공고로 심사
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {me && !ready && (item || me.saved.length === 0) && (
         <div className="py-12 text-center">
           <p className="break-keep text-muted-foreground">
-            {!item ? "담은 공고에서 심사받을 공고를 골라 주세요." : "내 스펙을 등록하고 공고와 비교한 뒤에 심사받을 수 있어요."}
+            {!item ? "공고를 먼저 담으면 심사받을 수 있어요." :"내 스펙을 등록하고 공고와 비교한 뒤에 심사받을 수 있어요."}
           </p>
-          <Link href={item && !me.spec ? "/spec" : "/saved"} className={cn(buttonVariants({ variant: "outline" }), "mt-4")}>
-            {item && !me.spec ? "내 스펙 등록" : "담은 공고 보기"}
+          <Link href={!item ? "/postings" : !me.spec ? "/spec" : "/saved"} className={cn(buttonVariants({ variant: "outline" }), "mt-4")}>
+            {!item ? "공고 보러 가기" : !me.spec ? "내 스펙 등록" : "담은 공고 보기"}
           </Link>
         </div>
       )}

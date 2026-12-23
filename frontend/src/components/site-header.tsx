@@ -15,6 +15,7 @@ export function SiteHeader() {
     { href: "/postings", label: "공고" },
     { href: "/saved", label: "담은 공고", count: me?.saved.length },
     { href: "/plan", label: "일정" },
+    { href: "/committee", label: "모의 심사" },
     { href: "/status", label: "지원 현황" },
     { href: "/spec", label: "내 스펙" },
   ];
@@ -33,7 +34,7 @@ export function SiteHeader() {
               href={href}
               aria-current={pathname === href ? "page" : undefined}
               className={cn(
-                "flex h-9 grow items-center justify-center gap-1 rounded-full px-2 text-sm font-semibold whitespace-nowrap text-foreground/80 outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring md:px-4",
+                "flex h-9 grow items-center justify-center gap-1 rounded-full px-1 text-[13px] font-semibold whitespace-nowrap text-foreground/80 outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring sm:px-2 sm:text-sm lg:px-4",
                 pathname === href && "bg-paper text-ink hover:bg-paper hover:text-ink",
               )}
             >
