@@ -76,3 +76,10 @@
 - 폭 375px과 1440px에서 가로 스크롤이 없는지 본다.
 - 글자는 WCAG AA 대비를 지킨다. 그림 위의 글자가 읽히지 않으면 라이트는 밝은 그라데이션, 다크는 검은 그라데이션을 깐다.
 - 움직임은 `prefers-reduced-motion`에서 멈춰야 한다.
+
+## 움직임
+
+- 뚜렷한 움직임은 세 장면에만 쓴다 (ADR 0026): 순위 상승 `RankClimb`, 카드 합치기 `MergeStory`, 준비 완료 `PriceDrops`.
+- 나머지는 짧고 옅은 CSS로 둔다. 화면 등장(`rise`, `Page`에 들어 있음), 버튼 눌림(`button-press`), 점수 원(`score-fill`)을 다시 쓴다.
+- 장면을 만들 때는 `components/motion.tsx`의 `EASE`, `SPRING`과 `motion/react-m`의 `m`을 쓴다. `motion.div`는 오류가 난다.
+- 숫자는 실제 값이나 예시라고 밝힌 값만 움직인다.
