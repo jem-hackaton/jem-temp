@@ -69,26 +69,17 @@ function Arrow({ className }: { className?: string }) {
   );
 }
 
-function Tag({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="flex h-fit w-fit items-center gap-2 rounded-full border border-white/20 bg-white/5 px-3.5 py-1.5 text-sm font-medium backdrop-blur-sm">
-      <span aria-hidden className="size-1.5 rounded-full bg-ring" />
-      {children}
-    </p>
-  );
-}
-
 function ClosingSoon() {
   const { board } = useApp();
   // 서버가 마감순으로 보낸다
   const soon = (board?.postings ?? []).filter((p) => (daysLeft(p.deadline) ?? -1) >= 0).slice(0, 3);
   if (soon.length === 0) return null;
   return (
-    <section aria-label="곧 마감되는 공고" className="glass w-full rounded-3xl p-3 lg:w-72">
+    <section aria-label="곧 마감되는 공고" className="glass w-full shrink-0 rounded-3xl bg-black/45! p-3 lg:w-72">
       <h2 className="flex items-center gap-2 px-2 pt-1 text-sm text-white/85">
         <span aria-hidden className="size-1.5 rounded-full bg-[#6df0a8]" />곧 마감되는 공고
       </h2>
-      <ul className="mt-3 divide-y divide-white/10 rounded-2xl bg-black/45 px-4">
+      <ul className="mt-3 divide-y divide-white/10 rounded-2xl bg-black/50 px-4">
         {soon.map((p) => (
           <li key={p.id} className="flex items-baseline justify-between gap-3 py-3">
             <div className="min-w-0">
@@ -109,7 +100,6 @@ function ClosingSoon() {
 export default function LandingPage() {
   const { me, board } = useApp();
   const { ref, active, goTo } = usePageScroll();
-  const total = board?.postings.length;
   const closing = board?.postings.filter((p) => {
     const days = daysLeft(p.deadline);
     return days !== null && days >= 0 && days <= 3;
@@ -121,59 +111,35 @@ export default function LandingPage() {
       <section aria-label={PAGES[0]} className={page}>
         <Image src={hourglass} alt="" fill preload fetchPriority="high" sizes="100vw" className="-z-10 object-cover object-[55%_50%]" />
         <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(2_3_6/0.95),rgb(2_3_6/0.6)_22%,transparent_48%)] max-lg:bg-[linear-gradient(rgb(2_3_6/0.55),rgb(2_3_6/0.35)_35%,rgb(2_3_6/0.9)_80%)]" />
-        <div className="wrap flex flex-1 flex-col justify-between gap-10 lg:pt-[4svh]">
-          <div className="flex flex-col justify-between gap-10 lg:flex-row lg:items-start">
-            <div>
-              <Tag>취업 준비 일정 도우미</Tag>
-              <h1 className="mt-6 text-[3.25rem] leading-[1.04] font-semibold tracking-[-0.065em] break-keep sm:text-7xl lg:text-[clamp(4.5rem,11.5svh,7rem)]">
-                공고를 담으면
-                <br />
-                취업 준비가 <br />
-                <span className="font-extralight">일정이 돼요</span>
-              </h1>
-            </div>
-            <ClosingSoon />
-          </div>
-
-          <div className="grid items-end gap-6 lg:grid-cols-[auto_1fr]">
-            <dl className="grid grid-cols-2 gap-3 *:flex *:min-h-34 *:flex-col-reverse *:justify-between *:rounded-3xl *:p-5 lg:*:w-48">
-              <div className="bg-paper text-ink">
-                <dt className="text-sm break-keep text-ink/70">지금 지원할 수 있는 공고</dt>
-                <dd className={cn(number, "text-4xl")}>{total ?? "-"}개</dd>
-              </div>
-              <div className="glass">
-                <dt className="text-sm break-keep text-white/80">공고 2개를 합쳤을 때 아끼는 시간 (예시)</dt>
-                <dd className={cn(number, "text-4xl")}>{SAVED}시간</dd>
-              </div>
-            </dl>
-            <div className="lg:pl-10">
-              <p className="max-w-md text-lg break-keep text-white/85">
-                여러 공고의 준비를 한 일정으로 합쳐요. 같은 공부를 두 번 계획하지 않고, 자소서와 면접까지 이어서 준비하세요.
-              </p>
-              <div className="mt-5 flex flex-wrap gap-3">
-                {/* 로그인하지 않았으면 /spec에서 로그인부터 안내한다 */}
-                <PillLink href={me?.spec ? "/postings" : "/spec"} tone="light">
-                  시작하기
-                </PillLink>
-                <PillLink href="/postings" tone="line">
-                  공고 먼저 보기
-                </PillLink>
-              </div>
+        <div className="wrap flex flex-1 flex-col justify-center gap-10 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h1 className="text-[3.25rem] leading-[1.04] font-semibold tracking-[-0.065em] break-keep sm:text-7xl lg:text-[clamp(4.5rem,11.5svh,7rem)]">
+              공고부터 면접까지,
+              <br />
+              하나로 잇는 <br />
+              <span className="font-extralight">취업 준비</span>
+            </h1>
+            <div className="mt-8 flex flex-wrap gap-3 lg:mt-[6svh]">
+              {/* 로그인하지 않았으면 /spec에서 로그인부터 안내한다 */}
+              <PillLink href={me?.spec ? "/postings" : "/spec"} tone="light">
+                시작하기
+              </PillLink>
+              <PillLink href="/postings" tone="line">
+                공고 먼저 보기
+              </PillLink>
             </div>
           </div>
+          <ClosingSoon />
         </div>
       </section>
 
       <section aria-label={PAGES[1]} className={page}>
         <div className="wrap flex flex-1 flex-col justify-center gap-8 lg:gap-[5svh]">
-          <div className="grid gap-5 lg:grid-cols-[1fr_3fr]">
-            <Tag>한 번에 준비하기</Tag>
-            <h2 className={heading}>
-              공고마다 겹치는 준비는
-              <br />
-              <span className="text-[#4f83ff]">한 번만 해요</span>
-            </h2>
-          </div>
+          <h2 className={heading}>
+            공고마다 겹치는 준비는
+            <br />
+            <span className="text-[#4f83ff]">한 번만 해요</span>
+          </h2>
           <div className="grid gap-4 lg:h-[min(30rem,54svh)] lg:grid-cols-3 lg:grid-rows-[1fr_1.05fr]">
             <div className="relative isolate min-h-80 overflow-hidden rounded-3xl lg:row-span-2 lg:min-h-0">
               <Image src={cubes} alt="" fill sizes="(min-width: 1024px) 26rem, 100vw" className="-z-10 object-cover" />
@@ -215,14 +181,11 @@ export default function LandingPage() {
 
       <section aria-label={PAGES[2]} className={page}>
         <div className="wrap flex flex-1 flex-col justify-center gap-8 lg:gap-[5svh]">
-          <div className="flex flex-col justify-between gap-5 lg:flex-row">
-            <Tag>할 수 있는 일</Tag>
-            <h2 className={cn(heading, "lg:text-right")}>
-              <span className="text-[#4f83ff]">공고 찾기부터</span>
-              <br />
-              면접까지 이어서 해요
-            </h2>
-          </div>
+          <h2 className={cn(heading, "lg:text-right")}>
+            <span className="text-[#4f83ff]">공고 찾기부터</span>
+            <br />
+            면접까지 이어서 해요
+          </h2>
           <ul className="grid gap-4 sm:grid-cols-2 lg:h-[min(30rem,56svh)] lg:grid-cols-4">
             {SERVICES.map(({ title, body, href, art }, i) => (
               <li key={title} className={cn("h-64 lg:h-auto", i % 2 === 1 ? "lg:pt-10" : "lg:pb-10")}>
@@ -256,8 +219,7 @@ export default function LandingPage() {
         </div>
         <div className="wrap flex flex-1 flex-col justify-between gap-10 lg:pt-[8svh]">
           <div>
-            <Tag>모집 중인 공고</Tag>
-            <h2 className={cn(heading, "mt-6 text-5xl sm:text-6xl lg:text-[clamp(4rem,10svh,6rem)]")}>
+            <h2 className={cn(heading, "text-5xl sm:text-6xl lg:text-[clamp(4rem,10svh,6rem)]")}>
               공고 하나만 담아도
               <br />
               <span className="font-extralight">준비가 시작돼요</span>
