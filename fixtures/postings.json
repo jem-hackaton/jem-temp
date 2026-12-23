@@ -1,7 +1,7 @@
 {
  "collected_at": "2026-12-23",
- "note": "실제 공개 공고를 모은 것. 마감과 조건은 지원 전에 원문에서 확인해야 한다. required/preferred/자소서 문항 등 상세는 원문에서 AI로 추출할 예정.",
- "count": 210,
+ "note": "실제 공개 공고를 모은 것. 마감과 조건은 지원 전에 원문에서 확인해야 한다. required/preferred/자소서 문항 등 상세는 원문에서 AI로 추출할 예정. 출처가 '예시 데이터'인 공고는 시연용으로 만든 것이다.",
+ "count": 211,
  "postings": [
   {
    "id": "bootcamp-404654e3",
@@ -4926,6 +4926,33 @@
    "source": {
     "name": "링커리어·자소설닷컴 (ysl-bots/Recruit-Subscribe-IT 수집)",
     "url": "https://github.com/ysl-bots/Recruit-Subscribe-IT"
+   }
+  },
+  {
+   "id": "club-ensharp",
+   "type": "club",
+   "type_label": "동아리",
+   "org": "세종대학교 en#",
+   "title": "세종대학교 개발동아리 en# 신입 부원 모집",
+   "deadline": "2027-04-02",
+   "deadline_type": "date",
+   "tags": [
+    "웹개발",
+    "IT/개발"
+   ],
+   "url": null,
+   "apply_url": null,
+   "details": {
+    "eligibility": "1년 6개월 동안 동아리 정규 세션에 참여하는 데 결격 사유가 없는 사람\n우대: 열정 있는 사람",
+    "summary": "세종대학교 개발동아리예요. 세 학기 동안 활동해요. 1학기에는 스터디, 2학기에는 공모전에 참여하고, 3학기에는 교육기수로 활동해요.",
+    "deliverables": "지원서 (기술을 묻는 문항은 없어요)\n1. 요즘 어떤 대학 생활을 하고 있는지 자유롭게 소개해 주세요.\n2. 맡은 일을 끝까지 해내려고 노력한 경험과 그때의 태도를 적어 주세요.\n3. 다른 사람과 함께하면서 의견이 달랐을 때 어떻게 했는지 적어 주세요.\n4. en#에서 1년 6개월 동안 어떻게 활동하고 싶은지 적어 주세요.",
+    "other_schedule": "미정",
+    "cost": "회비 없음",
+    "format": "학생회관 530호"
+   },
+   "source": {
+    "name": "예시 데이터",
+    "url": null
    }
   }
  ]
