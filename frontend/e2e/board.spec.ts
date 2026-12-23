@@ -70,10 +70,11 @@ const insights: Insights = {
   patterns: [{ title: "SQL 익히기", done: false, failed: ["가", "나"], active: ["서버 인턴"] }],
 };
 
-const sentSignals: unknown[] = []; // 면접 답변과 함께 보낸 태도 수치
+type SentAnswer = { answer: string; signals: { seconds: number; face: number | null; gaze: number | null; chars_per_min: number | null; fillers: number | null } };
+const sentAnswers: SentAnswer[] = []; // 면접에서 보낸 답과 태도 수치
 
 async function mockApi(page: Page) {
-  sentSignals.length = 0;
+  sentAnswers.length = 0;
   const me: Me = { spec: null, saved: [], storage: "supabase" };
   const plan: PlanView = { cards: [], focus: [], today: [], warnings: [], saved_hours: 0, needs_sync: true };
   const study: StudyView = { card: planCard("c1", "Docker 익히기", {}), study: null };
@@ -122,7 +123,7 @@ async function mockApi(page: Page) {
     }
     if (path.endsWith("/interview")) {
       const { action, answer, signals } = req.postDataJSON();
-      if (action === "answer") sentSignals.push(signals);
+      if (action === "answer") sentAnswers.push({ answer, signals });
       const turn = (kind: Interview["turns"][number]["kind"], question: string) => ({ kind, question, answer: null, feedback: null, signals: null });
       if (action === "start") docs.interview = { turns: [turn("기술", "왜 Redis를 썼나요?")], remaining: 0, report: null };
       const now = docs.interview!;
@@ -374,32 +375,6 @@ test("자소서 문항 추가 → 수정해도 쓰던 글 유지 → 삭제", as
   await expect(page.getByRole("textbox", { name: "협업 경험" })).toBeVisible();
 });
 
-test("AI 면접 → 꼬리 질문 → 답변별 피드백", async ({ page }) => {
-  await mockApi(page);
-  await page.goto("/postings");
-  await page.getByRole("button", { name: "서버 인턴 담기" }).click();
-  await page.getByRole("link", { name: /담은 공고/ }).click();
-  await page.getByRole("link", { name: "자소서·면접 준비" }).click();
-  await page.getByRole("link", { name: "AI 면접" }).click();
-  await page.getByRole("button", { name: "면접 시작" }).click();
-
-  await expect(page.getByText("왜 Redis를 썼나요?")).toBeVisible();
-  await expect(page.getByRole("button", { name: "웹캠 켜기" })).toBeVisible(); // 웹캠은 켜지 않아도 된다
-  await page.getByLabel("내 답변").fill("조회가 느려서요.");
-  await page.getByRole("button", { name: "답변하기" }).click();
-  await expect(page.getByText("만료 시간은 어떻게 정했나요?")).toBeVisible();
-  await expect(page.getByLabel("내 답변")).toHaveValue("");
-  await page.getByLabel("내 답변").fill("자정으로 정했습니다.");
-  await page.getByRole("button", { name: "답변하기" }).click();
-
-  await expect(page.getByRole("region", { name: "면접 결과" })).toContainText("70점");
-  await page.getByText("모범 답안 보기").first().click();
-  await expect(page.getByText("모범 답안입니다.").first()).toBeVisible();
-  const result = page.getByRole("region", { name: "면접 결과" });
-  await expect(result).toContainText("시선이 안정적이었어요.");
-  await expect(result).toContainText("정면 응시80%");
-  expect(sentSignals).toEqual([null, null]); // 웹캠도 음성도 안 쓰면 수치를 보내지 않는다
-});
 
 test("불합격 → 남은 준비 → 조금만 더하면 되는 공고 담기", async ({ page }) => {
   await mockApi(page);
@@ -548,30 +523,85 @@ test("서버에 연결하지 못하면 안내하고 다시 불러올 수 있다"
   await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
 });
 
-test.describe("웹캠", () => {
-  // 가짜 카메라(테스트 화면)라 얼굴은 없지만, 모델을 불러와 분석하고 수치를 보내는지 확인한다
-  test.use({ permissions: ["camera"] });
+// 가짜 음성 인식: 답변을 끝내면 window.__say에 넣은 말을 인식한 것처럼 돌려준다
+const fakeSpeech = () => {
+  class FakeRecognition {
+    onresult: ((e: unknown) => void) | null = null;
+    onend: (() => void) | null = null;
+    onerror: ((e: unknown) => void) | null = null;
+    start() {}
+    stop() {
+      const transcript = (window as unknown as { __say: string }).__say;
+      this.onresult?.({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript } }] });
+      setTimeout(() => this.onend?.(), 0);
+    }
+    abort() {}
+  }
+  // Chrome에는 접두사 없는 SpeechRecognition도 있어서 둘 다 바꾼다
+  Object.assign(window, { SpeechRecognition: FakeRecognition, webkitSpeechRecognition: FakeRecognition });
+};
 
-  test("웹캠을 켜고 답하면 태도 수치를 함께 보낸다", async ({ page }) => {
-    await mockApi(page);
-    await page.goto("/postings");
-    await page.getByRole("button", { name: "서버 인턴 담기" }).click();
-    await page.getByRole("link", { name: /담은 공고/ }).click();
-    await page.getByRole("link", { name: "자소서·면접 준비" }).click();
-    await page.getByRole("link", { name: "AI 면접" }).click();
+async function openInterview(page: Page) {
+  await mockApi(page);
+  await page.goto("/postings");
+  await page.getByRole("button", { name: "서버 인턴 담기" }).click();
+  await page.getByRole("link", { name: /담은 공고/ }).click();
+  await page.getByRole("link", { name: "자소서·면접 준비" }).click();
+  await page.getByRole("link", { name: "AI 면접" }).click();
+}
+
+async function say(page: Page, words: string) {
+  await page.getByRole("button", { name: "답변 시작하기" }).click();
+  await expect(page.getByText(/답변 중 \d:\d\d/)).toBeVisible();
+  await page.waitForTimeout(1200); // 웹캠이 몇 장면 분석할 시간
+  await page.evaluate((w) => ((window as unknown as { __say: string }).__say = w), words);
+  await page.getByRole("button", { name: "답변 끝내기" }).click();
+}
+
+test.describe("AI 면접", () => {
+  // 가짜 카메라(테스트 화면)라 얼굴은 없지만, 모델을 불러와 분석하고 수치를 보내는지 확인한다
+  test.use({ permissions: ["camera", "microphone"] });
+
+  test("웹캠을 보며 말로 답하고, 끝나면 답변별 피드백과 태도를 본다", async ({ page }) => {
+    test.setTimeout(90_000); // CI는 MediaPipe 모델을 CPU로 불러와 느리다
+    await page.addInitScript(fakeSpeech);
+    await openInterview(page);
     await page.getByRole("button", { name: "면접 시작" }).click();
 
-    await page.getByRole("button", { name: "웹캠 켜기" }).click();
-    await expect(page.getByRole("button", { name: "웹캠 끄기" })).toBeVisible({ timeout: 30_000 });
-    await page.waitForTimeout(1500); // 몇 장면 분석할 시간
-    await page.getByLabel("내 답변").fill("조회가 느려서요.");
-    await page.getByRole("button", { name: "답변하기" }).click();
-    await expect(page.getByText("만료 시간은 어떻게 정했나요?")).toBeVisible();
+    const room = page.getByRole("region", { name: "면접장" });
+    await expect(room.getByRole("heading", { name: "왜 Redis를 썼나요?" })).toBeVisible({ timeout: 30_000 });
+    await expect(room.getByLabel("내 모습")).toBeVisible();
+    await say(page, "음 조회가 느려서 어 캐시를 넣었습니다");
+    await expect(room.getByRole("heading", { name: "만료 시간은 어떻게 정했나요?" })).toBeVisible();
+    await expect(page.getByText("음 조회가 느려서")).toHaveCount(0); // 진행 중에는 지난 답을 보여 주지 않는다
+    await say(page, "자정으로 정했습니다");
 
-    const [sent] = sentSignals as { seconds: number; face: number | null; gaze: number | null; chars_per_min: number | null }[];
-    expect(sent.seconds).toBeGreaterThan(1);
-    expect(sent.face).toBe(0); // 테스트 화면에는 얼굴이 없다
-    expect(sent.gaze).toBeNull();
-    expect(sent.chars_per_min).toBeNull(); // 글로 답했다
+    const result = page.getByRole("region", { name: "면접 결과" });
+    await expect(result).toContainText("70점");
+    await expect(result).toContainText("시선이 안정적이었어요.");
+    await expect(result).toContainText("정면 응시80%");
+    await expect(room).toBeHidden(); // 끝나면 카메라를 끈다
+    await page.getByText("모범 답안 보기").first().click();
+    await expect(page.getByText("모범 답안입니다.").first()).toBeVisible();
+
+    const [first] = sentAnswers;
+    expect(first.answer).toBe("음 조회가 느려서 어 캐시를 넣었습니다");
+    expect(first.signals.seconds).toBeGreaterThan(1);
+    expect(first.signals.face).toBe(0); // 테스트 화면에는 얼굴이 없다
+    expect(first.signals.gaze).toBeNull();
+    expect(first.signals.fillers).toBe(2);
+    expect(first.signals.chars_per_min).toBeGreaterThan(0);
+  });
+
+  test("음성 인식을 못 쓰는 브라우저면 면접을 시작하지 않는다", async ({ page }) => {
+    await page.addInitScript(() => {
+      delete (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition;
+      delete (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition;
+    });
+    await openInterview(page);
+    await page.getByRole("button", { name: "면접 시작" }).click();
+    await expect(page.getByText("Chrome으로 열어 주세요", { exact: false })).toBeVisible();
+    expect(sentAnswers).toEqual([]);
+    await expect(page.getByRole("region", { name: "면접장" })).toBeHidden();
   });
 });

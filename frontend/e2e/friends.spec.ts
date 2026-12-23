@@ -74,7 +74,7 @@ for (const width of [375, 640, 1440]) {
     await expect(nav.getByRole("link")).toHaveCount(5);
     const [navBox, logoBox, barBox] = await Promise.all([
       nav.boundingBox(),
-      page.getByRole("link", { name: "개취뽀" }).boundingBox(),
+      page.getByRole("link", { name: "취뽀챌린저" }).boundingBox(),
       nav.locator("..").boundingBox(),
     ]);
     // 좁은 화면에서는 메뉴가 로고 아래 줄로 내려간다
