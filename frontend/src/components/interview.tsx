@@ -11,10 +11,10 @@ function Turn({ turn, number }: { turn: InterviewTurn; number: number }) {
   return (
     <li className="border-t pt-8">
       <p className="flex items-center gap-3 text-sm text-muted-foreground">
-        <span className="font-display text-3xl leading-none font-light text-brand">{number}</span> {turn.kind}
+        <span className="text-3xl leading-none font-bold text-brand">{number}</span> {turn.kind}
       </p>
       <p className="mt-3 text-xl leading-snug font-semibold break-keep sm:text-2xl">{turn.question}</p>
-      {turn.answer && <p className="mt-4 ml-auto w-fit max-w-[90%] rounded-[1.75rem] rounded-tr-md bg-secondary px-6 py-4 whitespace-pre-wrap">{turn.answer}</p>}
+      {turn.answer && <p className="mt-4 ml-auto w-fit max-w-[90%] rounded-2xl rounded-tr-md bg-secondary px-6 py-4 whitespace-pre-wrap">{turn.answer}</p>}
       {turn.feedback && (
         <div className="mt-6 space-y-2 break-keep">
           <p className="text-lg font-semibold tabular-nums text-brand">{turn.feedback.score}점</p>
@@ -102,7 +102,7 @@ export function InterviewRoom({
 
   if (!interview)
     return (
-      <div className="max-w-3xl space-y-6 rounded-[1.75rem] bg-tint p-5 text-lg sm:p-10">
+      <div className="panel max-w-3xl space-y-6 p-5 text-lg sm:p-8">
         <p className="break-keep">
           AI 면접관이 이 공고와 내 스펙, 여기서 쓴 이력서와 자소서를 읽고 질문 4개를 해요. 답이 모호하면 꼬리 질문이
           이어지고, 끝나면 답변마다 점수와 모범 답안을 보여 드려요.

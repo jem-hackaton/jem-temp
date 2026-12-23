@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { Hero } from "@/components/hero";
 import { buttonVariants } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
 
@@ -24,9 +23,8 @@ export default function LandingPage() {
   const { me } = useApp();
   return (
     <main className="flex flex-1 flex-col">
-      <Hero>
-        <div className="wrap flex min-h-svh flex-col items-center justify-center pt-36 pb-28 text-center">
-          <h1 className="font-display text-[2.15rem] leading-[1.2] font-light tracking-[-0.06em] break-keep sm:text-7xl lg:text-[5.5rem]">
+      <div className="wrap flex flex-col items-center py-20 text-center sm:py-32">
+          <h1 className="text-[2.15rem] leading-[1.2] font-extrabold tracking-[-0.05em] break-keep sm:text-6xl lg:text-7xl">
             공고를 담으면
             <br />
             취업 준비가 일정이 돼요
@@ -46,19 +44,23 @@ export default function LandingPage() {
               공고 먼저 보기
             </Link>
           </div>
-        </div>
-      </Hero>
+      </div>
 
-      <section aria-labelledby="example" className="wrap grid gap-x-16 gap-y-8 py-20 lg:grid-cols-2 lg:py-28">
-        <div>
+      <section aria-labelledby="example" className="wrap grid gap-4 lg:grid-cols-2">
+        <div className="feature flex flex-col justify-between gap-10">
+          <div>
           <h2 id="example" className="page-title">
             겹치는 준비는
             <br />한 번만 해요
           </h2>
-          <p className="mt-4 text-muted-foreground">예시: 공고 2개를 담았을 때</p>
+          <p className="mt-3 text-secondary">예시: 공고 2개를 담았을 때</p>
+          </div>
+          <p className="flex items-baseline justify-between gap-3 text-lg">
+            아낀 시간 <span className="text-5xl leading-none font-bold tracking-tighter sm:text-7xl">{sum(1) - sum(2)}시간</span>
+          </p>
         </div>
-        <div>
-          <ul className="divide-y border-y text-lg">
+        <div className="panel flex flex-col justify-center px-6 py-3 sm:px-8">
+          <ul className="divide-y text-lg">
             {EXAMPLE.map(([name, apart, merged]) => (
               <li key={name} className="flex justify-between gap-3 py-5">
                 {name}
@@ -69,21 +71,18 @@ export default function LandingPage() {
               </li>
             ))}
           </ul>
-          <p className="feature mt-6 flex items-baseline justify-between gap-3 text-lg">
-            아낀 시간 <span className="font-display text-5xl leading-none font-light tracking-tighter sm:text-7xl">{sum(1) - sum(2)}시간</span>
-          </p>
         </div>
       </section>
 
-      <section aria-labelledby="steps" className="bg-tint">
-        <div className="wrap py-20 lg:py-28">
+      <section aria-labelledby="steps" className="wrap pt-4 pb-24">
+        <div className="panel p-6 sm:p-12">
           <h2 id="steps" className="page-title">
             이렇게 준비해요
           </h2>
-          <ol className="mt-10 divide-y border-t sm:mt-16">
+          <ol className="mt-6 divide-y">
             {STEPS.map(({ title, body }, i) => (
-              <li key={title} className="flex gap-5 py-8 sm:gap-10">
-                <span aria-hidden className="w-8 font-display text-4xl leading-none font-light text-brand sm:w-16 sm:text-6xl">
+              <li key={title} className="flex gap-5 py-6 sm:gap-8">
+                <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-lg bg-secondary text-lg leading-none font-bold text-brand">
                   {i + 1}
                 </span>
                 <div className="grid flex-1 gap-x-10 gap-y-2 md:grid-cols-2">

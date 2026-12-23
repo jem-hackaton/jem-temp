@@ -47,7 +47,7 @@ function NextItem({ next }: { next: NextPosting }) {
         </details>
       </div>
       <div className="ml-auto text-right">
-        <p className="font-display text-2xl leading-none whitespace-nowrap text-brand">+{next.extra_hours}시간</p>
+        <p className="text-2xl leading-none whitespace-nowrap text-brand">+{next.extra_hours}시간</p>
         <p className="mt-1 text-xs text-muted-foreground">{next.saved ? "내 일정 기준" : "요건을 추정한 값"}</p>
         <div className="mt-2">
           {saved ? (
@@ -114,9 +114,9 @@ export function RecyclePanel({ postingId }: { postingId: string }) {
           <div className="feature">
             <p className="feature-title">
               여기에 쓴 {recycle.spent_hours}시간 중{" "}
-              <strong className="font-normal whitespace-nowrap">{recycle.kept_hours}시간</strong>은 남아 있어요.
+              <strong className="font-extrabold whitespace-nowrap">{recycle.kept_hours}시간</strong>은 남아 있어요.
             </p>
-            <ul className="mt-8 divide-y divide-foreground/15 border-t border-foreground/15">
+            <ul className="mt-8 divide-y divide-white/25 border-t border-white/25">
               {recycle.works
                 .filter((w) => w.kept > 0)
                 .map((w, i) => (

@@ -43,7 +43,7 @@ export default function SpecPage() {
 
   return (
     <Page title="내 스펙" lead="한 번만 등록해 두면 모든 공고와 비교할 때 써요.">
-      <form onSubmit={parse} className="space-y-4 rounded-[1.75rem] bg-tint p-5 sm:p-10">
+      <form onSubmit={parse} className="panel space-y-4 p-5 sm:p-8">
         <label className="flex flex-col gap-2 text-sm font-medium">
           <span>이력서나 메모 붙여 넣기</span>
           <Textarea
@@ -72,7 +72,7 @@ export default function SpecPage() {
       </form>
 
       {spec && (
-        <section className="mt-14">
+        <section className="panel mt-4 p-5 sm:p-8">
           <h2 className="section-title">
             {parsed && !saved ? "정리한 내용을 확인하고 저장하세요" : "저장된 스펙"}
           </h2>

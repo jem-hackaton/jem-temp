@@ -22,9 +22,9 @@ function FinishedSummary() {
     <section aria-label="친구가 먼저 끝낸 준비" className="feature">
       <p className="feature-title">
         친구들이 먼저 끝낸 준비에서{" "}
-        <strong className="font-normal whitespace-nowrap">{SAVED_HOURS}시간</strong>을 아꼈어요.
+        <strong className="font-extrabold whitespace-nowrap">{SAVED_HOURS}시간</strong>을 아꼈어요.
       </p>
-      <ul className="mt-8 divide-y divide-foreground/15 border-y border-foreground/15">
+      <ul className="mt-8 divide-y divide-white/25 border-y border-white/25">
         {FRIENDS.map(({ name, finished }) => (
           <li key={name} className="flex justify-between gap-3 py-3">
             <span className="min-w-0 break-keep">{finished.title}</span>
@@ -41,7 +41,7 @@ function FinishedSummary() {
 
 function OverlapItem({ overlap: { card, doing, finished } }: { overlap: Overlap }) {
   return (
-    <li className="rounded-2xl bg-card p-5 text-sm break-keep">
+    <li className="rounded-xl bg-tint p-5 text-sm break-keep">
       <h3 className="text-base font-semibold">{card.title}</h3>
       <ul className="mt-2 space-y-2">
         {doing.map(({ friend, prep }) => (
@@ -140,7 +140,7 @@ function FriendCard({ friend, shared }: { friend: Friend; shared?: Posting }) {
         {counts.map(({ label, count }) => (
           <div key={label} className="flex flex-col-reverse gap-1">
             <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className="font-display text-4xl leading-none font-light text-brand">{count}</dd>
+            <dd className="text-4xl leading-none font-bold text-brand">{count}</dd>
           </div>
         ))}
       </dl>
@@ -191,7 +191,7 @@ export default function FriendsPage() {
       </div>
       <div className="mt-8 grid items-start gap-6 lg:grid-cols-2">
         <FinishedSummary />
-        <div className="rounded-[1.75rem] bg-tint p-5 sm:p-10">
+        <div className="panel p-5 sm:p-8">
           {posting ? (
             <Together posting={posting} />
           ) : (

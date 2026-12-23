@@ -2,7 +2,6 @@
 
 import { useDeferredValue, useMemo, useState } from "react";
 import { Dday } from "@/components/dday";
-import { Hero } from "@/components/hero";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
 import { daysLeft, matchedKeywords, safeUrl, TYPE_LABELS } from "@/lib/postings";
@@ -115,12 +114,11 @@ export default function BoardPage() {
 
   return (
     <main className="flex flex-1 flex-col">
-      <Hero>
-        <div className="wrap pt-40 pb-12 text-center sm:pt-44 sm:pb-16">
+      <div className="wrap pt-8 pb-6 sm:pt-10">
           <h1 className="page-title">
             지금 지원할 수 있는 공고{board && ` ${board.postings.length}개`}
           </h1>
-          <p className="mt-4 text-lg">
+          <p className="mt-2 text-muted-foreground">
             {board ? `3일 안에 마감되는 공고 ${closing}개` : loadError ? "공고를 불러오지 못했어요" : "공고를 불러오는 중"}
           </p>
           <input
@@ -132,9 +130,9 @@ export default function BoardPage() {
               setQuery(e.target.value);
               setLimit(PAGE);
             }}
-            className="mt-8 h-14 w-full max-w-xl rounded-full bg-card px-7 text-lg outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-brand"
+            className="mt-6 h-14 w-full rounded-xl bg-card px-5 text-lg outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-brand"
           />
-          <div role="group" aria-label="공고 유형" className="mt-12 grid grid-cols-2 gap-2 text-left sm:mt-20 sm:grid-cols-4 lg:grid-cols-8">
+          <div role="group" aria-label="공고 유형" className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
             {(["all", ...Object.keys(TYPE_LABELS)] as (PostingType | "all")[]).map((t) => (
               <button
                 key={t}
@@ -145,19 +143,18 @@ export default function BoardPage() {
                   setLimit(PAGE);
                 }}
                 className={cn(
-                  "flex items-center justify-between gap-2 rounded-2xl border border-input/60 bg-white/55 px-4 py-2.5 text-sm font-semibold backdrop-blur-md outline-none hover:bg-white/90 focus-visible:ring-3 focus-visible:ring-brand sm:flex-col sm:items-start sm:rounded-3xl sm:py-4",
-                  type === t && "border-primary bg-primary text-primary-foreground hover:bg-primary",
+                  "flex items-center justify-between gap-2 rounded-xl bg-card px-4 py-2.5 text-sm font-semibold outline-none hover:bg-secondary focus-visible:ring-3 focus-visible:ring-brand sm:flex-col sm:items-start sm:py-3.5",
+                  type === t && "bg-primary text-primary-foreground hover:bg-primary",
                 )}
               >
                 {t === "all" ? "전체" : TYPE_LABELS[t]}{" "}
-                <span className="font-display text-2xl leading-none font-light sm:text-4xl">
+                <span className="text-2xl leading-none font-bold sm:text-3xl">
                   {board ? (t === "all" ? searched.length : counts(t)) : "-"}
                 </span>
               </button>
             ))}
           </div>
-        </div>
-      </Hero>
+      </div>
 
       <div className="wrap pb-24">
       <div className="mt-4 mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -168,7 +165,7 @@ export default function BoardPage() {
           aria-label="정렬"
           value={sort}
           onChange={(e) => setSort(e.target.value as "match" | "deadline")}
-          className="h-10 rounded-full border border-input bg-card px-4 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="h-10 rounded-lg border border-input bg-card px-4 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <option value="deadline">마감 빠른 순</option>
           <option value="match" disabled={!spec}>
@@ -181,7 +178,7 @@ export default function BoardPage() {
       {board && shown.length === 0 && (
         <p className="py-12 text-center text-muted-foreground">조건에 맞는 공고가 없어요. 검색어나 유형을 바꿔 보세요.</p>
       )}
-      <ul className={cn("divide-y", shown.length > 0 && "border-y")}>
+      <ul className={cn("panel divide-y px-4 sm:px-8", shown.length === 0 && "hidden")}>
         {shown.slice(0, limit).map(({ posting, matched }) => (
           <Row key={posting.id} posting={posting} matched={matched} />
         ))}

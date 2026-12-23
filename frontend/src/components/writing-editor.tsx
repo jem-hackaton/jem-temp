@@ -115,7 +115,7 @@ export function WritingEditor({
   const hasText = !!text.trim();
 
   return (
-    <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
       <div className="min-w-0 space-y-6">
         {writing?.adapted_from && (
           <p className="text-sm font-medium text-brand">
@@ -130,7 +130,7 @@ export function WritingEditor({
             disabled={!!busy}
             onChange={(e) => setText(e.target.value)}
             placeholder={question ? "직접 쓰거나, 초안을 받아 고치세요." : "초안을 받으면 내 스펙을 이 공고에 맞는 순서로 정리해요."}
-            className="min-h-80 rounded-[1.75rem] p-5 leading-relaxed sm:p-8 md:text-lg md:leading-relaxed"
+            className="min-h-80 rounded-2xl p-5 leading-relaxed sm:p-8 md:text-lg md:leading-relaxed"
           />
           <p
             className={cn(

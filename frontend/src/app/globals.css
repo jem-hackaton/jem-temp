@@ -9,7 +9,6 @@
   --color-foreground: var(--foreground);
   --font-sans: "Pretendard Variable", Pretendard, system-ui, sans-serif;
   --font-heading: var(--font-sans);
-  --font-display: var(--font-hahmlet), serif;
   --font-mono: ui-monospace, Consolas, Menlo, monospace;
   --color-urgent: var(--urgent);
   --color-brand: var(--brand);
@@ -55,9 +54,9 @@
 :root {
   color-scheme: light;
   --brand: #0868b0; /* 강조 글자, 버튼, 선택한 것 */
-  --tint: #eaf5fd; /* 흰 바탕 위의 옅은 면 */
-  --urgent: #cf2f45;
-  --background: #fff;
+  --tint: #eff7fd; /* 흰 카드 안의 옅은 면 */
+  --urgent: #c4263c;
+  --background: #e2f2fd; /* 화면 바탕. 내용은 흰 카드에 담는다 */
   --foreground: #0c2a43;
   --card: #fff;
   --card-foreground: #0c2a43;
@@ -67,15 +66,15 @@
   --primary-foreground: #fff;
   --secondary: #d8edfb;
   --secondary-foreground: #0c2a43;
-  --muted: #eaf5fd;
+  --muted: #eff7fd;
   --muted-foreground: #4b6479;
   --accent: #d8edfb;
   --accent-foreground: #0c2a43;
-  --destructive: #cf2f45;
-  --border: #d3e6f3;
+  --destructive: #c4263c;
+  --border: #cbe0ef;
   --input: #b5d3e8;
   --ring: #56b4ec;
-  --radius: 1rem;
+  --radius: 0.75rem;
 }
 
 @layer base {
@@ -94,50 +93,20 @@
 @utility wrap {
   @apply mx-auto w-full max-w-7xl px-4 sm:px-8;
 }
-@utility sheet {
-  @apply relative -mt-10 flex-1 rounded-t-[2.5rem] bg-background;
-}
 @utility page-title {
-  @apply font-display text-4xl leading-[1.2] font-light tracking-[-0.05em] break-keep sm:text-6xl;
-}
-
-/* WebGL이 없을 때도 같은 색이 보이도록 hero.tsx의 sky()와 맞춘다 */
-@utility sky {
-  background: linear-gradient(#5dbdf2, #9ad8f9 45%, #d6effd 80%, #fff);
-}
-@utility sky-side {
-  background: linear-gradient(#5dbdf2, #9ad8f9 64%, #bbe4fb);
-}
-
-/* 내용을 담는 면: panel은 흰 면, feature는 핵심 수치 하나를 말하는 면 */
-@utility panel {
-  @apply rounded-[1.75rem] border bg-card;
-}
-@utility feature {
-  @apply rounded-[1.75rem] p-6 sm:p-10;
-  background: linear-gradient(165deg, #74c8f5, #d6effd);
-}
-@utility feature-title {
-  @apply font-display text-2xl leading-snug font-light tracking-[-0.04em] break-keep sm:text-4xl sm:leading-snug;
+  @apply text-3xl leading-tight font-bold tracking-[-0.04em] break-keep sm:text-4xl;
 }
 @utility section-title {
-  @apply font-display text-2xl font-normal tracking-[-0.04em] break-keep;
+  @apply text-xl font-bold tracking-[-0.03em] break-keep;
 }
 
-/* 알약 메뉴 사이를 잇는 잘록한 목 */
-@utility neck {
-  position: relative;
-  &::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    left: -0.875rem;
-    width: 1.25rem;
-    height: 100%;
-    background: var(--card);
-    mask:
-      radial-gradient(circle at 50% 0, transparent 0.9rem, #000 0.95rem),
-      radial-gradient(circle at 50% 100%, transparent 0.9rem, #000 0.95rem);
-    mask-composite: intersect;
-  }
+/* 내용을 담는 면: panel은 흰 카드, feature는 화면에서 가장 중요한 것 하나를 말하는 진한 카드 */
+@utility panel {
+  @apply rounded-2xl bg-card;
+}
+@utility feature {
+  @apply rounded-2xl bg-primary p-6 text-primary-foreground sm:p-8;
+}
+@utility feature-title {
+  @apply text-2xl leading-snug font-bold tracking-[-0.03em] break-keep sm:text-3xl sm:leading-snug;
 }

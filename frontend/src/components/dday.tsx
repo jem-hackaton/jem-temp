@@ -7,7 +7,7 @@ export function Dday({ deadline }: { deadline: string | null }) {
     <div className="w-16 shrink-0 sm:w-24">
       <p
         className={cn(
-          "font-display text-2xl leading-none font-normal tracking-tighter text-brand sm:text-3xl",
+          "text-2xl leading-none font-bold tracking-tighter text-brand sm:text-3xl",
           days === null && "text-muted-foreground",
           days !== null && days <= 3 && "text-urgent",
         )}

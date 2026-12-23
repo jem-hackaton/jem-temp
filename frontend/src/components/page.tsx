@@ -1,6 +1,4 @@
-import { Hero } from "@/components/hero";
-
-/** 하늘색 제목 영역 위로 흰 종이가 올라오는 기본 화면. 새 화면은 이것으로 만든다 */
+/** 제목과 내용이 있는 기본 화면. 내용은 panel 같은 흰 카드에 담는다. 새 화면은 이것으로 만든다 */
 export function Page({
   title,
   lead,
@@ -15,20 +13,16 @@ export function Page({
   children?: React.ReactNode;
 }) {
   return (
-    <main className="flex flex-1 flex-col">
-      <Hero side>
-        <div className="wrap flex flex-wrap items-end justify-between gap-x-8 gap-y-5 pt-40 pb-24 sm:pt-44 sm:pb-30">
-          <div className="max-w-3xl min-w-0">
-            {above && <div className="mb-3 font-medium">{above}</div>}
-            <h1 className="page-title">{title}</h1>
-            {lead && <div className="mt-4 text-lg break-keep">{lead}</div>}
-          </div>
-          {action}
+    <main className="wrap flex-1 pt-8 pb-24 sm:pt-10">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+        <div className="max-w-3xl min-w-0">
+          {above && <div className="mb-2 font-medium">{above}</div>}
+          <h1 className="page-title">{title}</h1>
+          {lead && <div className="mt-2 break-keep text-muted-foreground">{lead}</div>}
         </div>
-      </Hero>
-      <div className="sheet">
-        <div className="wrap pt-8 pb-24 sm:pt-12">{children}</div>
+        {action}
       </div>
+      {children}
     </main>
   );
 }
