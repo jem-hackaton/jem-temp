@@ -25,7 +25,8 @@ export function planEvents(cards: PlanCard[], postings: Map<string, Posting>): C
       if (card.status === "done" || !due) return [];
       const targets = card.posting_ids.flatMap((id) => postings.get(id) ?? []);
       const orgs = [...new Set(targets.map((p) => p.org ?? p.title))].join(", ");
-      const withOrgs = (title: string) => (orgs ? `${title} (${orgs})` : title);
+      // 회사별 카드는 제목에 이미 회사 이름이 있다
+      const withOrgs = (title: string) => (orgs && !title.includes(orgs) ? `${title} (${orgs})` : title);
       const target = targets.map((p) => `공고: ${[p.org, p.title].filter(Boolean).join(" ")}`);
 
       const prep = kind === "test" || kind === "interview";

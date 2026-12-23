@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { PriceDrop } from "@/components/price";
 import { useApp } from "@/hooks/use-app";
 import { request } from "@/lib/api";
 import type { CardStatus, PlanView } from "@/lib/types";
@@ -15,6 +16,27 @@ export function usePlan() {
   const [moving, setMoving] = useState<ReadonlyMap<string, CardStatus>>(new Map());
   // 응답이 뒤바뀌어 옛 일정으로 덮이지 않게 요청을 차례로 보낸다
   const queue = useRef<Promise<unknown>>(Promise.resolve());
+  // 방금 끝낸 준비 때문에 시간이 줄어든 공고
+  const [drops, setDrops] = useState<PriceDrop[]>([]);
+  const latest = useRef<PlanView | null>(null);
+
+  const show = useCallback((next: PlanView) => {
+    latest.current = next;
+    setPlan(next);
+  }, []);
+  /** 사용자가 한 일의 결과를 보여 주고, 시간이 줄어든 공고가 있으면 알린다 */
+  const showChange = useCallback(
+    (next: PlanView) => {
+      const before = new Map(latest.current?.prices.map((p) => [p.posting_id, p.current]));
+      const lower = next.prices.flatMap((p) => {
+        const from = before.get(p.posting_id);
+        return from !== undefined && p.current < from ? [{ id: p.posting_id, from, to: p.current }] : [];
+      });
+      if (lower.length) setDrops(lower);
+      show(next);
+    },
+    [show],
+  );
 
   const enqueue = useCallback((job: () => Promise<void>) => {
     queue.current = queue.current.then(job).catch((e) => setError(message(e)));
@@ -25,17 +47,17 @@ export function usePlan() {
     () =>
       enqueue(async () => {
         const current = await request<PlanView>("GET", "/api/plan");
-        setPlan(current);
+        show(current);
         setError(null);
         if (!current.needs_sync) return;
         setSyncing(true);
         try {
-          setPlan(await request<PlanView>("POST", "/api/plan/sync"));
+          show(await request<PlanView>("POST", "/api/plan/sync"));
         } finally {
           setSyncing(false);
         }
       }),
-    [enqueue],
+    [enqueue, show],
   );
 
   // 분석이 모두 끝난 뒤에 한 번만 합친다
@@ -48,7 +70,7 @@ export function usePlan() {
   const move = (id: string, status: CardStatus) => {
     setMoving((m) => new Map(m).set(id, status));
     void enqueue(async () => {
-      setPlan(await request<PlanView>("PATCH", `/api/plan/cards/${encodeURIComponent(id)}`, { status }));
+      showChange(await request<PlanView>("PATCH", `/api/plan/cards/${encodeURIComponent(id)}`, { status }));
     }).then(() =>
       setMoving((m) => {
         if (m.get(id) !== status) return m; // 그사이 다시 옮겼다
@@ -61,12 +83,18 @@ export function usePlan() {
 
   const send = (path: string, body: unknown) =>
     enqueue(async () => {
-      setPlan(await request<PlanView>("POST", path, body));
+      showChange(await request<PlanView>("POST", path, body));
       setError(null);
     });
+  const setDaily = (daily_hours: number) =>
+    enqueue(async () => {
+      show(await request<PlanView>("PATCH", "/api/plan", { daily_hours }));
+      setError(null);
+    });
+  const closeDrops = () => setDrops([]);
   const decideReuse = (id: string, apply: boolean) => send(`/api/plan/cards/${encodeURIComponent(id)}/reuse`, { apply });
   const transfer = (from_id: string, to_id: string) => send("/api/plan/transfer", { from_id, to_id });
 
   const cards = plan?.cards.map((c) => (moving.has(c.id) ? { ...c, status: moving.get(c.id)! } : c));
-  return { plan, cards, error, syncing, move, decideReuse, transfer, reload: load };
+  return { plan, cards, error, syncing, drops, closeDrops, move, setDaily, decideReuse, transfer, reload: load };
 }

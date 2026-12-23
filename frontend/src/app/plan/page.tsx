@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { TimeBudget } from "@/components/budget";
 import { CalendarExport } from "@/components/calendar-export";
 import { Page } from "@/components/page";
+import { PriceDrops } from "@/components/price";
 import { ReusePanel } from "@/components/reuse-panel";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
@@ -271,18 +273,17 @@ function Summary({ plan, postings }: { plan: PlanView; postings: Map<string, Pos
   const titles = new Map(
     plan.cards.map((c) => {
       const p = c.posting_ids.length === 1 ? postings.get(c.posting_ids[0]) : undefined;
-      return [c.id, p ? `${p.org ?? p.title} ${c.title}` : c.title];
+      const name = p && (p.org ?? p.title);
+      return [c.id, name && !c.title.includes(name) ? `${name} ${c.title}` : c.title];
     }),
   );
   const shared = plan.cards.filter((c) => c.saved_hours > 0).sort((a, b) => b.saved_hours - a.saved_hours);
   return (
     <div className="space-y-10">
       {plan.saved_hours > 0 && (
-        <div className="feature grid items-center gap-8 lg:grid-cols-2">
-          <p className="feature-title">
-            겹치는 준비를 한 번에 묶어 약 <strong className="font-normal">{plan.saved_hours}시간</strong>을 아꼈어요.
-          </p>
-          <ul aria-label="한 번에 묶은 준비" className="divide-y divide-white/70 border-y border-white/70">
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <p className="section-title">겹치는 준비를 한 번에 묶어 약 {plan.saved_hours}시간을 아꼈어요.</p>
+          <ul aria-label="한 번에 묶은 준비" className="divide-y border-y">
             {shared.slice(0, 5).map((c) => (
               <li key={c.id} className="flex items-baseline justify-between gap-4 py-3 break-keep">
                 <span className="font-semibold">{c.title}</span>
@@ -344,7 +345,7 @@ function PostingFilter({ list, cards, only, onChange }: { list: Posting[]; cards
 
 export default function PlanPage() {
   const { me, analyzing, loadError } = useApp();
-  const { plan, cards, error, syncing, move, decideReuse, reload } = usePlan();
+  const { plan, cards, error, syncing, drops, closeDrops, move, setDaily, decideReuse, reload } = usePlan();
   const postings = new Map(me?.saved.map((s) => [s.posting.id, s.posting]));
   const active = (me?.saved ?? []).filter((s) => !s.rejected).map((s) => s.posting);
   active.sort((a, b) => (a.deadline ?? "9999").localeCompare(b.deadline ?? "9999"));
@@ -393,6 +394,11 @@ export default function PlanPage() {
                 하면 공고마다 부족한 준비도 일정에 넣어 드려요.
               </p>
             )}
+            {plan.prices.length > 0 && (
+              <div className="mb-10">
+                <TimeBudget budget={plan.budget} onChange={setDaily} />
+              </div>
+            )}
             <div className="mb-10 empty:hidden">
               <ReusePanel cards={cards} postings={postings} onDecide={decideReuse} />
             </div>
@@ -417,6 +423,7 @@ export default function PlanPage() {
           </>
         )
       )}
+      <PriceDrops drops={drops} names={new Map([...postings].map(([id, p]) => [id, p.org ?? p.title]))} onClose={closeDrops} />
     </Page>
   );
 }
