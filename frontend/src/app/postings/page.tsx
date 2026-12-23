@@ -16,6 +16,8 @@ import { cn } from "@/lib/utils";
 const PAGE_SIZE = 10;
 const NO_SAVED: SavedPosting[] = [];
 const NO_CARDS: PlanCard[] = [];
+// Next.js는 최근에 본 몇 화면의 상태만 남긴다. 여러 곳을 다녀와도 고른 직무가 남게 따로 기억한다 (새로고침하면 풀린다)
+let lastRoles: Role[] = [];
 const inRoles = (own: Role[], picked: Role[]) => picked.length === 0 || picked.some((r) => own.includes(r));
 // 직무를 고르면 채용과 인턴 위주로 보여 준다. 부트캠프와 동아리는 유형을 골랐을 때만 나온다
 const isExtra = (p: Posting) => p.type === "bootcamp" || p.type === "club";
@@ -107,6 +109,7 @@ function Chip({ label, count, on, onClick }: { label: string; count?: number | s
       className={cn(
         "flex h-11 shrink-0 items-center gap-2 rounded-full border border-input bg-white/75 px-4 text-sm font-semibold whitespace-nowrap outline-none hover:bg-accent dark:border-foreground/12 dark:bg-foreground/5 dark:hover:bg-foreground/12 focus-visible:ring-3 focus-visible:ring-ring",
         on && "border-transparent bg-paper text-ink hover:bg-paper dark:border-transparent dark:bg-paper dark:hover:bg-paper not-dark:bg-primary not-dark:text-white not-dark:hover:bg-primary not-dark:hover:text-white",
+        count === 0 && !on && "opacity-60",
       )}
     >
       {label} {count !== undefined && <span className={cn("tabular-nums", on ? "text-primary not-dark:text-white" : "text-brand")}>{count}</span>}
@@ -117,7 +120,7 @@ function Chip({ label, count, on, onClick }: { label: string; count?: number | s
 export default function BoardPage() {
   const { board, me, loadError, analyzing } = useApp();
   const [type, setType] = useState<PostingType | "all">("all");
-  const [roles, setRoles] = useState<Role[]>([]); // 비어 있으면 모든 직무
+  const [roles, setRoles] = useState<Role[]>(() => lastRoles); // 비어 있으면 모든 직무
   const [withUnknown, setWithUnknown] = useState(false); // 직무가 적혀 있지 않은 공고도 함께 보기
   const [query, setQuery] = useState("");
   const [sortChoice, setSort] = useState<"match" | "deadline" | null>(null);
@@ -185,6 +188,7 @@ export default function BoardPage() {
   const desired = desiredRoles(spec?.desired_roles ?? []);
   const desiredOn = desired.length > 0 && desired.length === roles.length && desired.every((r) => roles.includes(r));
   function pickRoles(next: Role[]) {
+    lastRoles = next;
     setRoles(next);
     if (next.length === 0) setWithUnknown(false);
     setPage(1);

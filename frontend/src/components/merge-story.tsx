@@ -41,7 +41,7 @@ function StoryRun({ started }: { started: boolean }) {
               <m.div
                 key={side}
                 aria-hidden="true"
-                initial={reduced ? false : { x: 0, opacity: 1 }}
+                initial={{ x: 0, opacity: 1 }}
                 animate={started ? {
                   x: reduced ? 0 : side === 0 ? "calc(50% + 8px)" : "calc(-50% - 8px)",
                   opacity: 0,
@@ -58,7 +58,7 @@ function StoryRun({ started }: { started: boolean }) {
             ))}
             <m.div
               aria-hidden="true"
-              initial={reduced ? false : { opacity: 0, scale: 0.96 }}
+              initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: started ? 1 : 0, scale: started ? 1 : 0.96 }}
               transition={reduced ? { duration: 0 } : {
                 opacity: { duration: 0.08, delay: contact },
@@ -91,7 +91,7 @@ function StoryRun({ started }: { started: boolean }) {
         <m.p
           aria-hidden="true"
           initial={false}
-          animate={{ opacity: finished ? 1 : 0, y: finished || reduced ? 0 : 6 }}
+          animate={{ opacity: finished ? 1 : 0, y: finished ? 0 : 6 }}
           transition={{ duration: reduced ? 0 : 0.2, ease: EASE }}
           className="text-lg font-semibold text-brand sm:text-3xl"
         >28시간을 아껴요</m.p>
