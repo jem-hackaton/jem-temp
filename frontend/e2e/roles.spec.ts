@@ -17,16 +17,16 @@ const POSTINGS = [
 ];
 const SPEC: Spec = { ...EMPTY_SPEC, desired_roles: ["백엔드 개발자", "AI/ML 엔지니어"] };
 
-async function open(page: Page, spec: Spec | null) {
+async function open(page: Page, spec: Spec | null, postings = POSTINGS) {
   const me: Me = { spec, saved: [], storage: "supabase" };
   await signIn(page);
   await page.route("http://localhost:8000/api/**", (route) => {
     const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type,authorization" };
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers });
-    return route.fulfill({ headers, json: route.request().url().endsWith("/api/me") ? me : { postings: POSTINGS, sources: [] } });
+    return route.fulfill({ headers, json: route.request().url().endsWith("/api/me") ? me : { postings, sources: [] } });
   });
   await page.goto("/postings");
-  await expect(page.getByRole("heading", { level: 2 })).toHaveCount(POSTINGS.length);
+  await expect(page.getByRole("heading", { level: 2 })).toHaveCount(postings.length);
 }
 const role = (page: Page, name: string | RegExp) => page.getByRole("group", { name: "직무" }).getByRole("button", { name });
 const titles = (page: Page) => page.getByRole("heading", { level: 2 });
@@ -70,4 +70,18 @@ test("내 희망 직무를 한 번에 고르고, 좁은 화면에서도 넘치�
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
+});
+
+test("직무를 고르면 채용과 인턴을 먼저 보여 주고, 부트캠프는 유형을 골라야 나온다", async ({ page }) => {
+  const postings = [
+    posting("c", "AI 해커톤", [], { type: "contest" }),
+    posting("b", "AI 부트캠프", [], { type: "bootcamp" }),
+    posting("j", "AI 엔지니어", []),
+  ];
+  await open(page, null, postings);
+  await role(page, "AI·ML 2").click();
+  await expect(titles(page)).toHaveText(["AI 엔지니어", "AI 해커톤"]);
+  await expect(page.getByText("부트캠프와 동아리 1개는 위에서 유형을 고르면 볼 수 있어요.")).toBeVisible();
+  await page.getByRole("group", { name: "공고 유형" }).getByRole("button", { name: "부트캠프 1" }).click();
+  await expect(titles(page)).toHaveText(["AI 부트캠프"]);
 });

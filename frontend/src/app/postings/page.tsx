@@ -18,6 +18,8 @@ const PAGE_SIZE = 10;
 const NO_SAVED: SavedPosting[] = [];
 const NO_CARDS: PlanCard[] = [];
 const inRoles = (own: Role[], picked: Role[]) => picked.length === 0 || picked.some((r) => own.includes(r));
+// 직무를 고르면 채용과 인턴 위주로 보여 준다. 부트캠프와 동아리는 유형을 골랐을 때만 나온다
+const isExtra = (p: Posting) => p.type === "bootcamp" || p.type === "club";
 
 function Row({ posting, matched, preps }: { posting: Posting; matched: string[]; preps: Prep[] }) {
   const { user, login, me, save, unsave } = useApp();
@@ -161,10 +163,14 @@ export default function BoardPage() {
   );
   const typed = useMemo(() => searched.filter(({ posting }) => type === "all" || posting.type === type), [searched, type]);
   const shown = useMemo(() => {
-    const list = typed.filter((p) => inRoles(p.roles, roles) || (withUnknown && p.roles.length === 0));
+    const list = typed.filter(
+      (p) => (inRoles(p.roles, roles) || (withUnknown && p.roles.length === 0)) && !(roles.length > 0 && type === "all" && isExtra(p.posting)),
+    );
     // 서버가 마감순으로 보내고 sort는 안정 정렬이라, 겹치는 수가 같으면 마감순이 유지된다
-    return sort === "match" ? list.sort((a, b) => b.matched.length - a.matched.length) : list;
-  }, [typed, roles, withUnknown, sort]);
+    if (sort === "match") list.sort((a, b) => b.matched.length - a.matched.length);
+    // 직무를 고르면 공모전은 채용과 인턴 뒤에 둔다
+    return roles.length > 0 ? list.sort((a, b) => Number(a.posting.type === "contest") - Number(b.posting.type === "contest")) : list;
+  }, [typed, roles, withUnknown, sort, type]);
 
   const pages = Math.ceil(shown.length / PAGE_SIZE);
   const current = Math.min(page, Math.max(pages, 1)); // 다시 불러온 목록이 짧아져도 빈 쪽을 보여주지 않는다
@@ -175,6 +181,7 @@ export default function BoardPage() {
 
   const byRole = searched.filter((p) => inRoles(p.roles, roles) || (withUnknown && p.roles.length === 0));
   const counts = (t: PostingType) => byRole.filter(({ posting }) => posting.type === t).length;
+  const extra = roles.length > 0 ? byRole.filter((p) => isExtra(p.posting)).length : 0;
   const unknown = typed.filter((p) => p.roles.length === 0).length;
   const desired = desiredRoles(spec?.desired_roles ?? []);
   const desiredOn = desired.length > 0 && desired.length === roles.length && desired.every((r) => roles.includes(r));
@@ -215,7 +222,7 @@ export default function BoardPage() {
               <Chip
                 key={t}
                 label={t === "all" ? "전체" : TYPE_LABELS[t]}
-                count={board ? (t === "all" ? byRole.length : counts(t)) : "-"}
+                count={board ? (t === "all" ? byRole.length - extra : counts(t)) : "-"}
                 on={type === t}
                 onClick={() => {
                   setType(t);
@@ -232,12 +239,15 @@ export default function BoardPage() {
               <Chip
                 key={r}
                 label={r}
-                count={board ? typed.filter((p) => p.roles.includes(r)).length : "-"}
+                count={board ? typed.filter((p) => p.roles.includes(r) && !(type === "all" && isExtra(p.posting))).length : "-"}
                 on={roles.includes(r)}
                 onClick={() => pickRoles(roles.includes(r) ? roles.filter((x) => x !== r) : [...roles, r])}
               />
             ))}
           </div>
+          {type === "all" && extra > 0 && (
+            <p className="mt-3 text-sm text-muted-foreground">채용과 인턴 위주로 보여 드려요. 부트캠프와 동아리 {extra}개는 위에서 유형을 고르면 볼 수 있어요.</p>
+          )}
           {roles.length > 0 && unknown > 0 && (
             <label className="mt-3 flex w-fit cursor-pointer items-center gap-2 text-sm text-muted-foreground">
               <input
