@@ -234,7 +234,7 @@ await caption("공고를 누르면 부족한 요건과 갖춘 요건, 준비별 
 
 // ---------- 자소서: 심사받으려면 모든 문항을 써야 한다 ----------
 await caption("");
-await click(posting.getByRole("link", { name: "자소서·면접 준비" }));
+await click(posting.getByRole("link", { name: "자소서 준비" }));
 await caption("자소서는 내 스펙에 있는 사실로만 초안을 씁니다");
 for (const [i, [text, limit]] of ESSAYS.entries()) {
   if (i > 0) await click(button("문항 추가"));
@@ -428,7 +428,7 @@ await sleep(3);
 
 await menu("담은 공고");
 await caption("자소서는 초안에서 끝나지 않고, 채점하고 고쳐 줍니다");
-await click((await openPosting("다온커머스")).getByRole("link", { name: "자소서·면접 준비" }));
+await click((await openPosting("다온커머스")).getByRole("link", { name: "자소서 준비" }));
 await type(page.getByLabel("문항", { exact: true }), "다온커머스에 지원한 동기를 써 주세요.");
 await page.getByLabel("최대 글자 수", { exact: false }).fill("500");
 await click(button("문항 추가"));

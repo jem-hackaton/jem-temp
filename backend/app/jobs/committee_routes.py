@@ -1,4 +1,4 @@
-"""모의 채용위원회 API. 오래 걸려서 단계를 나누고, 화면이 단계마다 진행 상황을 보여 준다. AI 면접은 선택이다."""
+"""모의 채용위원회 API. 오래 걸려서 단계를 나누고, 화면이 단계마다 진행 상황을 보여 준다. 면접은 선택이고, AI 면접 기록을 가져와 쓴다."""
 
 import asyncio
 
@@ -71,13 +71,14 @@ async def judge(posting_id: str, req: JudgeRequest, user: UserId) -> Verdict:
 
 @router.post("/final")
 async def final(posting_id: str, req: FinalRequest, user: UserId) -> Final:
-    """끝난 AI 면접 점수를 더해 최종 순위를 매긴다. 이미 시험한 준비의 최종 순위도 함께 계산한다."""
+    """고른 AI 면접 기록의 점수를 더해 최종 순위를 매긴다. 이미 시험한 준비의 최종 순위도 함께 계산한다."""
     _check_size(req)
     _check_ranking(req)
     await _get_saved(user, posting_id)
-    interview = (await asyncio.to_thread(get_store().get_documents, user, posting_id)).interview
-    if interview is None or interview.report is None:
-        raise HTTPException(409, "AI 면접을 끝낸 뒤에 최종 순위를 매길 수 있어요.")
+    records = (await asyncio.to_thread(get_store().get_documents, user, posting_id)).interviews
+    interview = next((i for i in records if i.id == req.interview_id), None)
+    if interview is None:
+        raise HTTPException(409, "가져온 면접 기록을 찾지 못했어요. 기록을 다시 골라 주세요.")
     ranking = committee.finalize(req.ranking, interview.report.score)
     return Final(ranking=ranking, effects=[committee.with_final(e, ranking) for e in req.effects])
 
