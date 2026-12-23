@@ -40,7 +40,7 @@ const page = "relative isolate flex min-h-svh flex-col overflow-clip pt-32 pb-10
 const PILLS = {
   light: ["bg-paper text-ink", "bg-primary text-white"],
   blue: ["bg-primary text-white", "bg-paper text-ink"],
-  line: ["glass text-white", "bg-paper text-ink"],
+  line: ["glass text-foreground", "bg-paper text-ink"],
 };
 
 /** 글자 옆 동그라미에 화살표가 든 알약 버튼 */
@@ -108,7 +108,7 @@ export default function LandingPage() {
 
   return (
     <main ref={ref} data-pages className="flex-1 overflow-x-clip">
-      <section aria-label={PAGES[0]} className={page}>
+      <section aria-label={PAGES[0]} className={cn(page, "dark bg-background")}>
         <Image src={hourglass} alt="" fill preload fetchPriority="high" sizes="100vw" className="-z-10 object-cover object-[55%_50%]" />
         <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(2_3_6/0.95),rgb(2_3_6/0.6)_22%,transparent_48%)] max-lg:bg-[linear-gradient(rgb(2_3_6/0.55),rgb(2_3_6/0.35)_35%,rgb(2_3_6/0.9)_80%)]" />
         <div className="wrap flex flex-1 flex-col justify-center gap-10 lg:flex-row lg:items-center lg:justify-between">
@@ -138,10 +138,10 @@ export default function LandingPage() {
           <h2 className={heading}>
             공고마다 겹치는 준비는
             <br />
-            <span className="text-[#4f83ff]">한 번만 해요</span>
+            <span className="text-primary dark:text-[#4f83ff]">한 번만 해요</span>
           </h2>
           <div className="grid gap-4 lg:h-[min(30rem,54svh)] lg:grid-cols-3 lg:grid-rows-[1fr_1.05fr]">
-            <div className="relative isolate min-h-80 overflow-hidden rounded-3xl lg:row-span-2 lg:min-h-0">
+            <div className="dark relative isolate min-h-80 overflow-hidden rounded-3xl lg:row-span-2 lg:min-h-0">
               <Image src={cubes} alt="" fill sizes="(min-width: 1024px) 26rem, 100vw" className="-z-10 object-cover" />
               <p className="glass absolute bottom-4 left-4 rounded-full px-4 py-2 text-sm">
                 예시: 공고 2개에 <strong className="tabular-nums">{sum(1)}시간 → {sum(2)}시간</strong>
@@ -169,7 +169,7 @@ export default function LandingPage() {
                 ))}
               </ul>
             </div>
-            <div className="relative isolate flex min-h-52 flex-col justify-end overflow-hidden rounded-3xl p-6 lg:min-h-0">
+            <div className="dark relative isolate flex min-h-52 flex-col justify-end overflow-hidden rounded-3xl p-6 lg:min-h-0">
               <Image src={hourglass} alt="" fill sizes="(min-width: 1024px) 52rem, 200vw" className="-z-10 scale-150 object-cover object-[62%_50%]" />
               <div aria-hidden className="absolute inset-0 -z-10 bg-linear-to-t from-black/85 to-transparent" />
               <p className={number}>{closing ?? "-"}개</p>
@@ -182,7 +182,7 @@ export default function LandingPage() {
       <section aria-label={PAGES[2]} className={page}>
         <div className="wrap flex flex-1 flex-col justify-center gap-8 lg:gap-[5svh]">
           <h2 className={cn(heading, "lg:text-right")}>
-            <span className="text-[#4f83ff]">공고 찾기부터</span>
+            <span className="text-primary dark:text-[#4f83ff]">공고 찾기부터</span>
             <br />
             면접까지 이어서 해요
           </h2>
@@ -191,7 +191,7 @@ export default function LandingPage() {
               <li key={title} className={cn("h-64 lg:h-auto", i % 2 === 1 ? "lg:pt-10" : "lg:pb-10")}>
                 <Link
                   href={href}
-                  className="group relative isolate flex h-full flex-col justify-between gap-6 overflow-hidden rounded-3xl border border-white/10 p-5 outline-none focus-visible:ring-3 focus-visible:ring-ring"
+                  className="dark group relative isolate flex h-full flex-col justify-between gap-6 overflow-hidden rounded-3xl border border-white/10 p-5 outline-none focus-visible:ring-3 focus-visible:ring-ring"
                 >
                   <Image
                     src={art}
@@ -213,7 +213,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section aria-label={PAGES[3]} className={page}>
+      <section aria-label={PAGES[3]} className={cn(page, "dark bg-background dark:bg-transparent")}>
         <div aria-hidden className="absolute inset-y-0 right-0 -z-10 w-full opacity-40 lg:w-3/5 lg:opacity-100">
           <Image src={rings} alt="" fill sizes="(min-width: 1024px) 60vw, 100vw" className="mask-[radial-gradient(closest-side,#000_45%,transparent)] object-cover" />
         </div>
@@ -239,7 +239,11 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <nav aria-label="소개 화면 넘기기" className="fixed top-1/2 right-1 z-10 min-[1400px]:right-5 hidden -translate-y-1/2 lg:block">
+      <nav
+        aria-label="소개 화면 넘기기"
+        // 그림이 깔린 첫 장과 마지막 장은 라이트에서도 어둡다
+        className={cn("fixed top-1/2 right-1 z-10 min-[1400px]:right-5 hidden -translate-y-1/2 lg:block", (active === 0 || active === PAGES.length - 1) && "dark")}
+      >
         <ul>
           {PAGES.map((label, i) => (
             <li key={label}>
@@ -250,7 +254,7 @@ export default function LandingPage() {
                 onClick={() => goTo(i)}
                 className="group grid size-6 place-items-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring"
               >
-                <span className={cn("w-1.5 rounded-full bg-white/35 transition-all duration-500 group-hover:bg-white", i === active ? "h-5 bg-white" : "h-1.5")} />
+                <span className={cn("w-1.5 rounded-full bg-foreground/35 transition-all duration-500 group-hover:bg-foreground", i === active ? "h-5 bg-foreground" : "h-1.5")} />
               </button>
             </li>
           ))}

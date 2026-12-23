@@ -107,14 +107,14 @@ function SavedItem({ item, price, counting }: { item: SavedPosting; price?: Pric
 
   return (
     <li className="panel grid overflow-hidden lg:grid-cols-[22rem_minmax(0,1fr)]">
-      <div className="flex flex-col justify-between gap-10 bg-[linear-gradient(150deg,rgb(31_91_255/0.5),rgb(31_91_255/0.08)_60%,transparent)] p-6 sm:p-8">
+      <div className="flex flex-col justify-between gap-10 bg-[linear-gradient(150deg,rgb(31_91_255/0.2),rgb(31_91_255/0.05)_60%,transparent)] dark:bg-[linear-gradient(150deg,rgb(31_91_255/0.5),rgb(31_91_255/0.08)_60%,transparent)] p-6 sm:p-8">
         <div className="flex items-start justify-between gap-4">
           <Dday deadline={posting.deadline} />
           {analysis && analysis.score !== null && <ScoreRing score={analysis.score} />}
         </div>
         <div>
-          <p className="text-sm text-white/75">
-            {TYPE_LABELS[posting.type]} <span className="font-medium text-white">{posting.org}</span>
+          <p className="text-sm text-foreground/75">
+            {TYPE_LABELS[posting.type]} <span className="font-medium text-foreground">{posting.org}</span>
             {(rejected || item.passed || item.record?.result) && (
               <strong className="ml-2 rounded-full bg-paper px-2.5 py-1 text-xs text-ink">{resultLabel(item)}</strong>
             )}
@@ -122,14 +122,14 @@ function SavedItem({ item, price, counting }: { item: SavedPosting; price?: Pric
           <h2 className="mt-2 text-2xl leading-snug font-semibold tracking-[-0.015em] break-keep wrap-anywhere">{posting.title}</h2>
           {!rejected &&
             (busy || (counting && !price) ? (
-              <p role="status" className="mt-6 text-sm text-white/75">
+              <p role="status" className="mt-6 text-sm text-foreground/75">
                 예상 시간을 계산하는 중이에요.
               </p>
             ) : (
               price && (
                 <>
                   <PriceTag price={price} name={posting.org ?? posting.title} />
-                  {!item.analysis && <p className="mt-2 text-sm text-white/75">분석 전이라 기본 준비만 셌어요.</p>}
+                  {!item.analysis && <p className="mt-2 text-sm text-foreground/75">분석 전이라 기본 준비만 셌어요.</p>}
                 </>
               )
             ))}
@@ -144,7 +144,7 @@ function SavedItem({ item, price, counting }: { item: SavedPosting; price?: Pric
         </p>
       )}
       {!analysis && !rejected && (
-        <p className="mb-6 text-lg break-keep text-white/75">
+        <p className="mb-6 text-lg break-keep text-foreground/75">
           {me?.spec ? "내 스펙과 비교하면 무엇을 준비할지 알려 드려요." : "자소서와 면접을 이 공고에 맞춰 준비할 수 있어요."}
         </p>
       )}

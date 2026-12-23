@@ -110,7 +110,7 @@ function PlanCardItem({
         e.dataTransfer.effectAllowed = "move";
       }}
       className={cn(
-        "cursor-grab rounded-2xl border border-white/8 bg-card p-5 text-sm outline-none hover:border-ring active:cursor-grabbing",
+        "cursor-grab rounded-2xl border border-foreground/8 bg-card p-5 text-sm outline-none hover:border-ring active:cursor-grabbing",
         done && "bg-card/50",
       )}
     >

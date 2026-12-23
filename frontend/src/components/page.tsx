@@ -19,25 +19,28 @@ export function Page({
 }) {
   return (
     <main className="relative isolate flex-1 overflow-x-clip pb-24">
-      {art && (
-        <div
-          aria-hidden
-          className="absolute top-0 right-0 -z-10 h-88 w-full mask-[linear-gradient(to_bottom,#000_45%,transparent)] opacity-50 sm:w-3/4 sm:opacity-90 lg:h-[27rem] lg:w-[58%]"
-        >
-          <Image src={art} alt="" fill preload sizes="(min-width: 1024px) 62vw, 100vw" className="mask-[linear-gradient(to_right,transparent,#000_55%)] object-cover object-[50%_42%]" />
-        </div>
-      )}
-      <div className="wrap">
-        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5 pt-36 pb-8 md:pt-32 lg:min-h-80 lg:pb-10">
-          <div className="max-w-3xl min-w-0">
-            {above && <div className="mb-3 font-medium">{above}</div>}
-            <h1 className={cn("page-title", title.length > 24 && "text-3xl sm:text-4xl lg:text-5xl")}>{title}</h1>
-            {lead && <div className="mt-3 text-lg break-keep text-white/75">{lead}</div>}
+      {/* 그림은 검은 바탕에 렌더링한 것이라, 라이트에서도 그림이 있는 머리는 어둡게 둔다 */}
+      <div className={cn(art && "dark relative isolate mb-8 overflow-clip bg-background dark:isolation-auto dark:mb-0 dark:overflow-visible dark:bg-transparent")}>
+        {art && (
+          <div
+            aria-hidden
+            className="absolute top-0 right-0 -z-10 h-88 w-full mask-[linear-gradient(to_bottom,#000_45%,transparent)] opacity-50 sm:w-3/4 sm:opacity-90 lg:h-[27rem] lg:w-[58%]"
+          >
+            <Image src={art} alt="" fill preload sizes="(min-width: 1024px) 62vw, 100vw" className="mask-[linear-gradient(to_right,transparent,#000_55%)] object-cover object-[50%_42%]" />
           </div>
-          {action}
+        )}
+        <div className="wrap">
+          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5 pt-36 pb-8 md:pt-32 lg:min-h-80 lg:pb-10">
+            <div className="max-w-3xl min-w-0">
+              {above && <div className="mb-3 font-medium">{above}</div>}
+              <h1 className={cn("page-title", title.length > 24 && "text-3xl sm:text-4xl lg:text-5xl")}>{title}</h1>
+              {lead && <div className="mt-3 text-lg break-keep text-foreground/75">{lead}</div>}
+            </div>
+            {action}
+          </div>
         </div>
-        {children}
       </div>
+      <div className="wrap">{children}</div>
     </main>
   );
 }
