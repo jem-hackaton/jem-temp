@@ -82,7 +82,10 @@ with TestClient(app) as client:
         verdict = verdict.result()
         bodies = [{"ranking": verdict["ranking"], "custom": c} for c in (None, CUSTOM)]
         effects = [e for found in threads.map(lambda b: call("POST", f"{base}/what-if", b), bodies) for e in found]
-        result = call("POST", f"{base}/final", {"ranking": verdict["ranking"], "effects": effects, "interview_id": interviewed["id"]})
+        # 마감까지 쓸 수 있는 시간이 남은 준비를 모두 합친 것보다 길면 늘 같은 조합을 시험해 재생된다
+        found = call("POST", f"{base}/combo", {"ranking": verdict["ranking"], "effects": effects})
+        print("먼저 할 일", json.dumps(call("GET", "/api/plan")["focus"], ensure_ascii=False, indent=1))
+        result = call("POST", f"{base}/final", {"ranking": verdict["ranking"], "interview_id": interviewed["id"], "effects": found})
         ranking = result["ranking"]
         for r in ranking:
             print(f"  최종 {r['final_rank']}위(서류 {r['rank']}위) {r['alias'] or '(나)'} {r['total']} = 서류 {r['average']} {r['scores']}, 면접 {r['interview']}. {r['tagline']}")

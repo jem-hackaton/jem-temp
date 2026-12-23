@@ -1,0 +1,44 @@
+{
+ "scores": [
+  {
+   "number": 1,
+   "score": 70,
+   "reason": "학식 API를 800ms에서 120ms로 개선했지만 EC2는 학습 과정만 있어요."
+  },
+  {
+   "number": 2,
+   "score": 66,
+   "reason": "300명이 쓴 학식 API 성과는 좋지만 Docker·EC2·JUnit 근거가 없어요."
+  },
+  {
+   "number": 3,
+   "score": 72,
+   "reason": "실사용 API 성과에 Docker 이미지·실행 교육도 더했지만 실무 경험은 아니에요."
+  },
+  {
+   "number": 4,
+   "score": 65,
+   "reason": "학식 API 성과는 구체적이지만 캘리그라피는 필수 기술 요건과 무관해요."
+  },
+  {
+   "number": 5,
+   "score": 67,
+   "reason": "학식 API의 사용자 성과는 확인되지만 배포와 테스트 경험이 드러나지 않아요."
+  },
+  {
+   "number": 6,
+   "score": 69,
+   "reason": "학식 API 개선은 강점이고 Docker 학습도 있으나 이미지·실행 경험은 불분명해요."
+  },
+  {
+   "number": 7,
+   "score": 68,
+   "reason": "학식 API 구현은 확인되지만 REST 교육은 이미 있는 경험을 보완하는 정도예요."
+  },
+  {
+   "number": 8,
+   "score": 71,
+   "reason": "실사용 API 성과와 JUnit 교육은 강점이나 테스트 작성 실무 근거는 부족해요."
+  }
+ ]
+}
