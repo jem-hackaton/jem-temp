@@ -8,7 +8,6 @@ import { Page } from "@/components/page";
 import { TimeBar } from "@/components/price";
 import { PriceDrops } from "@/components/price-drops";
 import { ScoreRing } from "@/components/score-mark";
-import { ResultButtons } from "@/components/stages";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -16,8 +15,8 @@ import { useApp } from "@/hooks/use-app";
 import { usePlan } from "@/hooks/use-plan";
 import demo from "@/lib/demo.json";
 import { daysLeft, TYPE_LABELS } from "@/lib/postings";
-import { expired, groupOf, GROUPS, needsResult, stageStatus, summarize, type Group } from "@/lib/stages";
-import type { Price, SavedPosting, Stage } from "@/lib/types";
+import { expired, groupOf, GROUPS, summarize, type Group } from "@/lib/stages";
+import type { Price, SavedPosting } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { PostingDialog } from "./posting-dialog";
 
@@ -34,19 +33,10 @@ function urgent({ posting }: SavedPosting) {
   return days !== null && days >= 0 && days <= 3;
 }
 
-function SavedRow({ item, group, price, counting, onOpen }: { item: SavedPosting; group: Group; price?: Price; counting: boolean; onOpen: () => void }) {
-  const { me, analyzing, setResult } = useApp();
-  const { posting, rejected, stages } = item;
-  const [saving, setSaving] = useState(false);
-  const now = stages.findIndex((s) => s.result === null);
-  const asks = needsResult(item);
-  // 단계를 통째로 보내므로, 저장이 끝나기 전에 또 누르면 앞의 변경을 덮어쓴다
-  async function change(next: Stage[]) {
-    setSaving(true);
-    await setResult(posting.id, { stages: next });
-    setSaving(false);
-  }
-  const analysis = rejected ? null : item.analysis;
+/** 전형 상태와 합격/불합격은 여기 두지 않고 공고를 눌러 여는 창에서만 보여 준다 (ADR 0038) */
+function SavedRow({ item, price, counting, onOpen }: { item: SavedPosting; price?: Price; counting: boolean; onOpen: () => void }) {
+  const { me, analyzing } = useApp();
+  const { posting, rejected, analysis } = item;
   const busy = analyzing.has(posting.id);
   return (
     <li
@@ -56,7 +46,7 @@ function SavedRow({ item, group, price, counting, onOpen }: { item: SavedPosting
         <ScoreRing score={analysis.score} />
       ) : (
         <p className="grid size-16 place-items-center rounded-full border-2 border-dashed border-input text-center text-xs leading-tight text-muted-foreground">
-          {rejected ? "불합격" : busy ? "분석 중" : analysis ? "점수 없음" : "분석 전"}
+          {busy ? "분석 중" : analysis ? "점수 없음" : "분석 전"}
         </p>
       )}
       <div className="min-w-0">
@@ -69,21 +59,7 @@ function SavedRow({ item, group, price, counting, onOpen }: { item: SavedPosting
             {posting.title}
           </button>
         </h2>
-        {me?.spec && analysis?.stale && !busy && <p className="mt-1 text-sm text-urgent">스펙이 바뀌어 다시 분석해야 해요.</p>}
-      </div>
-      <div className={cn(
-        "col-span-full flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t pt-2 text-sm",
-        asks && "rounded-xl border-t-0 border-l-2 border-urgent bg-urgent/10 px-3 py-1.5",
-      )}>
-        <p className={cn("font-medium break-keep wrap-anywhere", item.passed && "text-brand", asks && "font-semibold text-urgent", group === "preparing" && !asks && "text-muted-foreground")}>
-          {asks ? `${stages[now].name} 결과가 나왔나요?` : group === "preparing" ? `${now + 1}차 ${stages[now].name} 준비 중` : stageStatus(stages)}
-        </p>
-        {/* 줄 전체를 덮는 버튼보다 위에 둔다 */}
-        {now >= 0 && !rejected && (
-          <div className={cn("relative z-1", group === "preparing" && !asks && "[&_button]:border-transparent [&_button]:bg-transparent [&_button]:text-muted-foreground [&_button:hover]:bg-muted [&_button:hover]:text-foreground")}>
-            <ResultButtons name={posting.org ?? posting.title} stages={stages} index={now} busy={busy || saving} onChange={change} />
-          </div>
-        )}
+        {me?.spec && analysis?.stale && !rejected && !busy && <p className="mt-1 text-sm text-urgent">스펙이 바뀌어 다시 분석해야 해요.</p>}
       </div>
       {/* 좁은 화면에서는 아래 줄로 내려간다 */}
       <div className="col-span-full empty:hidden lg:col-span-1 lg:col-start-3 lg:row-start-1 lg:empty:block">
@@ -265,13 +241,14 @@ export default function SavedPage() {
       </div>
       <ul aria-label="담은 공고" className="space-y-4">
         {shown.map((s) => (
-          <SavedRow key={s.posting.id} item={s} group={groups.get(s.posting.id)!} price={prices.get(s.posting.id)} counting={pricing(s)} onOpen={() => setOpenId(s.posting.id)} />
+          <SavedRow key={s.posting.id} item={s} price={prices.get(s.posting.id)} counting={pricing(s)} onOpen={() => setOpenId(s.posting.id)} />
         ))}
       </ul>
       {opened && (
         <PostingDialog
           key={opened.posting.id}
           item={opened}
+          group={groups.get(opened.posting.id)!}
           price={prices.get(opened.posting.id)}
           counting={pricing(opened)}
           line={plan?.lines.find((l) => l.posting_id === opened.posting.id)}

@@ -278,6 +278,7 @@ export type StudyToday = {
 export type CertSuggestion = {
   exam_id: string;
   name: string;
+  fit: "named" | "high" | "some"; // 공고에 적힘 > 핵심 업무와 맞음 > 일부 도움
   reason: string;
   note: string | null; // 응시 자격처럼 미리 확인할 것
   hours: number;

@@ -427,11 +427,11 @@ await look(region("캘린더 등록"));
 await sleep(5.5);
 
 // ---------- 나머지 기능 (짧게) ----------
-await caption("떨어져도 끝낸 준비는 남습니다. 담은 공고에서 불합격을 누르면");
+await caption("떨어져도 끝낸 준비는 남습니다. 담은 공고를 열어 불합격을 누르면");
 await menu("담은 공고");
+await openPosting("누리페이");
 await button("누리페이 1차 서류 불합격").waitFor();
 await click(button("누리페이 1차 서류 불합격"));
-await openPosting("누리페이");
 await button("다온커머스로 환승하기").waitFor();
 await caption("이미 한 준비로 갈 수 있는 다른 공고를 알려 주고, 바로 갈아탈 수 있습니다", 6);
 await click(button("다온커머스로 환승하기"));
