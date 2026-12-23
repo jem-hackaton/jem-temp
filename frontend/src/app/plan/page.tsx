@@ -1,10 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import cubes from "@/art/cubes.webp";
 import { CalendarExport } from "@/components/calendar-export";
 import { Page } from "@/components/page";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
 import { usePlan } from "@/hooks/use-plan";
 import { daysLeft, ddayLabel, prepareHref, safeUrl, type PrepareTab } from "@/lib/postings";
@@ -92,7 +94,10 @@ function PlanCardItem({
         e.dataTransfer.setData("text/plain", card.id);
         e.dataTransfer.effectAllowed = "move";
       }}
-      className="cursor-grab rounded-2xl bg-card p-4 text-sm ring-1 ring-border hover:ring-brand active:cursor-grabbing"
+      className={cn(
+        "cursor-grab rounded-2xl border border-white/8 bg-card p-5 text-sm outline-none hover:border-ring active:cursor-grabbing",
+        done && "bg-card/50",
+      )}
     >
       <div className="flex items-baseline justify-between gap-2 text-xs text-muted-foreground">
         <span>
@@ -104,9 +109,9 @@ function PlanCardItem({
           </span>
         )}
       </div>
-      <h3 className={cn("mt-1.5 text-base leading-snug font-semibold break-keep", done && "text-muted-foreground")}>{card.title}</h3>
+      <h3 className={cn("mt-2 text-lg leading-snug font-semibold tracking-[-0.02em] break-keep", done && "text-muted-foreground")}>{card.title}</h3>
       {names.length > 1 ? (
-        <p className="mt-1.5 font-medium text-brand">
+        <p className="mt-2 w-fit rounded-full bg-primary/25 px-2.5 py-1 text-xs font-medium text-brand">
           공고 {names.length}개 공통{card.saved_hours > 0 && `, ${card.saved_hours}시간 절약`}
         </p>
       ) : (
@@ -213,13 +218,15 @@ function Column({
         setOver(false);
         onDropCard(e.dataTransfer.getData("text/plain"));
       }}
-      className={cn("rounded-[1.75rem] bg-tint p-3 sm:p-4", over && "ring-2 ring-brand")}
+      className={cn("panel min-h-40 p-3", over && "ring-2 ring-ring")}
     >
-      <h2 className="section-title flex items-baseline justify-between px-2 pt-1">
-        {label} <span className="text-brand">{cards.length}</span>
+      <h2 className="flex items-baseline justify-between px-3 pt-2 text-lg font-bold">
+        {label} <span className="text-brand tabular-nums">{cards.length}</span>
       </h2>
-      {cards.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">{empty}</p>}
-      <ul className="mt-3 space-y-3">
+      {cards.length === 0 && (
+        <p className="mt-3 rounded-2xl border border-dashed border-input py-8 text-center text-sm text-muted-foreground">{empty}</p>
+      )}
+      <ul className="mt-3 space-y-2.5">
         {cards.map((c) => (
           <PlanCardItem key={c.id} card={c} postings={postings} onMove={onMove} />
         ))}
@@ -228,60 +235,105 @@ function Column({
   );
 }
 
-/** 원 두 개가 겹친 자리에 아낀 시간을 넣는다. 원은 준비를 함께 쓰는 공고 */
-function OverlapFigure({ names, hours }: { names: string[]; hours: number }) {
-  const circle = "absolute top-0 flex aspect-square w-[58%] items-center rounded-full border border-white bg-white/40 text-sm";
+/** 가장 먼저 할 카드 하나를 크게 보여 주고, 바로 시작할 수 있게 한다 */
+function FocusCard({
+  items,
+  onMove,
+}: {
+  items: { card: PlanCard; reason: string }[];
+  onMove: (id: string, status: CardStatus) => void;
+}) {
+  const [{ card, reason }, ...rest] = items;
+  const helper = HELPERS[card.kind];
+  const href = STUDY_KINDS.includes(card.kind)
+    ? `/study?card=${encodeURIComponent(card.id)}`
+    : helper && card.posting_ids[0] && prepareHref(card.posting_ids[0], helper.tab, card.sources.find((s) => s.posting_id === card.posting_ids[0])?.text);
   return (
-    <div aria-hidden className="relative mx-auto aspect-[1.72] w-full max-w-md">
-      <p className={cn(circle, "left-0")}>
-        <span className="w-[62%] truncate pl-6">{names[0]}</span>
-      </p>
-      <p className={cn(circle, "right-0 justify-end text-right")}>
-        <span className="w-[62%] truncate pr-6">{names[1]}</span>
-      </p>
-      <p className="absolute inset-0 grid place-items-center font-display text-4xl font-light tracking-tighter sm:text-5xl">
-        {hours}
-      </p>
-    </div>
+    <section aria-label="먼저 할 일" className="feature relative isolate flex min-h-72 flex-col justify-between gap-8 overflow-hidden break-keep">
+      <Image src={cubes} alt="" fill sizes="(min-width: 1024px) 50rem, 100vw" className="-z-10 mask-[linear-gradient(to_right,transparent_25%,#000)] object-cover opacity-90 mix-blend-luminosity max-sm:opacity-30" />
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h2 className="font-medium text-white/80">지금 먼저 할 일</h2>
+          <p className="mt-2 text-4xl leading-tight font-semibold tracking-[-0.045em] sm:text-5xl sm:leading-tight">{card.title}</p>
+          <p className="mt-1 text-white/80">{reason}</p>
+        </div>
+        {href ? (
+          <Link href={href} className={buttonVariants({ variant: "light", size: "lg" })}>
+            {card.status === "doing" ? "이어서 하기" : "바로 하기"}
+          </Link>
+        ) : (
+          card.status === "todo" && (
+            <Button variant="light" size="lg" onClick={() => onMove(card.id, "doing")}>
+              진행 중으로 옮기기
+            </Button>
+          )
+        )}
+      </div>
+      {rest.length > 0 && (
+        <ol start={2} aria-label="그다음 할 일" className="space-y-1.5 border-t border-white/25 pt-4 text-sm">
+          {rest.map(({ card: next, reason: why }, i) => (
+            <li key={next.id} className="flex gap-3">
+              <span className="text-white/80 tabular-nums">{i + 2}</span>
+              <span>
+                <span className="font-semibold">{next.title}</span> <span className="text-white/80">{why}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
   );
 }
 
-function Summary({ plan, postings }: { plan: PlanView; postings: Map<string, Posting> }) {
-  const titles = new Map(plan.cards.map((c) => [c.id, c.title]));
-  const shared = plan.cards.find((c) => c.saved_hours > 0);
-  const names = (shared?.posting_ids ?? []).slice(0, 2).map((id) => postings.get(id)?.org ?? postings.get(id)?.title ?? "");
+function Summary({
+  plan,
+  cards,
+  postings,
+  onMove,
+}: {
+  plan: PlanView;
+  cards: PlanCard[];
+  postings: Map<string, Posting>;
+  onMove: (id: string, status: CardStatus) => void;
+}) {
+  const focus = plan.focus.flatMap(({ card_id, reason }) => {
+    const card = cards.find((c) => c.id === card_id && c.status !== "done");
+    return card ? [{ card, reason }] : [];
+  });
+  const shared = new Set(cards.filter((c) => c.saved_hours > 0).flatMap((c) => c.posting_ids));
+  const names = [...shared].flatMap((id) => postings.get(id)?.org ?? postings.get(id)?.title ?? []);
   return (
-    <div className="space-y-10">
-      {plan.saved_hours > 0 && (
-        <div className="feature grid items-center gap-8 lg:grid-cols-2">
-          <p className="feature-title">
-            겹치는 준비를 한 번에 묶어 약 <strong className="font-normal">{plan.saved_hours}시간</strong>을 아꼈어요.
-          </p>
-          <OverlapFigure names={names} hours={plan.saved_hours} />
-        </div>
-      )}
+    <div className="space-y-4">
+      <div className={cn("grid gap-4", focus.length > 0 && plan.saved_hours > 0 && "lg:grid-cols-[5fr_3fr]")}>
+        {focus.length > 0 && <FocusCard items={focus} onMove={onMove} />}
+        {plan.saved_hours > 0 && (
+          <div className="paper flex flex-col justify-between gap-6 p-6 sm:p-8">
+            <p className="text-lg font-semibold break-keep">
+              겹치는 준비를 묶어 약
+              <br />
+              <strong className="mr-1 text-5xl leading-tight font-semibold tracking-[-0.06em] text-primary sm:text-7xl sm:leading-tight">
+                {plan.saved_hours}시간
+              </strong>
+              을 아꼈어요.
+            </p>
+            {names.length > 0 && (
+              <ul aria-label="함께 준비하는 공고" className="flex flex-wrap gap-1.5 text-xs font-medium">
+                {names.map((name, i) => (
+                  <li key={i} className="max-w-full truncate rounded-full bg-ink/8 px-2.5 py-1">
+                    {name}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
       {plan.warnings.length > 0 && (
-        <ul aria-label="일정 주의" className="space-y-1 border-l-2 border-urgent pl-4 break-keep">
+        <ul aria-label="일정 주의" className="panel space-y-1 px-5 py-4 font-medium break-keep text-urgent sm:px-8">
           {plan.warnings.map((w) => (
             <li key={w}>{w}</li>
           ))}
         </ul>
-      )}
-      {plan.focus.length > 0 && (
-        <section aria-label="먼저 할 일" className="grid gap-4 md:grid-cols-[1fr_2fr]">
-          <h2 className="section-title">먼저 할 일</h2>
-          <ol className="divide-y border-y">
-            {plan.focus.map((f, i) => (
-              <li key={f.card_id} className="flex gap-6 py-4">
-                <span className="w-6 font-display text-3xl leading-none font-light text-brand">{i + 1}</span>
-                <div className="min-w-0 break-keep">
-                  <p className="text-lg font-semibold">{titles.get(f.card_id)}</p>
-                  <p className="text-muted-foreground">{f.reason}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
       )}
     </div>
   );
@@ -295,17 +347,20 @@ export default function PlanPage() {
 
   return (
     <Page
+      art={cubes}
       title="준비 일정"
       lead={
-        <p role="status" className="min-h-7">
+        <p role="status">
           {analyzing.size > 0
             ? "담은 공고를 분석하고 있어요. 끝나면 일정에 넣을게요."
-            : syncing && "공고마다 필요한 준비를 비교해 겹치는 것을 묶고 있어요."}
+            : syncing
+              ? "공고마다 필요한 준비를 비교해 겹치는 것을 묶고 있어요."
+              : "마감일부터 거꾸로 나눈 할 일이에요. 카드를 끌어서 옮길 수 있어요."}
         </p>
       }
     >
       {error && (
-        <div role="alert" className="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-urgent bg-card px-4 py-2 text-sm">
+        <div role="alert" className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-urgent bg-card px-4 py-2 text-sm">
           <p>{error}</p>
           <Button size="sm" variant="outline" onClick={() => void reload()}>
             다시 시도
@@ -334,9 +389,9 @@ export default function PlanPage() {
                 하면 공고마다 부족한 준비도 일정에 넣어 드려요.
               </p>
             )}
-            <Summary plan={plan} postings={postings} />
+            <Summary plan={plan} cards={cards} postings={postings} onMove={move} />
             <CalendarExport cards={cards} postings={postings} />
-            <div className="mt-6 grid items-start gap-4 md:grid-cols-3">
+            <div className="mt-6 grid items-stretch gap-4 md:grid-cols-3">
               {COLUMNS.map((col) => (
                 <Column
                   key={col.status}

@@ -6,34 +6,26 @@
 
 import json
 import re
+import uuid
 
 from pydantic import BaseModel
 
 from app.jobs.analysis import UNTRUSTED, spec_items
 from app.llm.client import generate_structured
-from app.schemas import (Criterion, EssayQuestion, Evaluation, Evidence, Plan, PostingType, SavedPosting, Spec,
+from app.schemas import (Criterion, Documents, EssayQuestion, Evaluation, Evidence, Plan, SavedPosting, Spec,
                          Version)
 
-JOB_QUESTIONS = ["지원 동기와 입사 후 하고 싶은 일", "직무 역량을 보여 주는 경험", "협업하며 문제를 해결한 경험"]
-COMMON_QUESTIONS: dict[PostingType, list[str]] = {
-    "bootcamp": ["지원 동기와 수료 후 목표", "관련 경험과 더 배우고 싶은 것"],
-    "club": ["지원 동기", "활동에 기여할 수 있는 경험"],
-    "contest": ["참가 동기", "아이디어 소개"],
-}
 CRITERIA = ["직무 적합도", "구체성", "공고 키워드 반영", "문장 완성도"]
 MEMO = "M"
 FACTS = ("[S1] 같은 번호가 붙은 사실과 [M] 메모에 있는 내용만 쓴다. 적혀 있지 않은 경험, 역할, 기술, 숫자, 감정을 지어내지 않는다. "
          "공고에서 요구하지만 사실에 없는 기술은 가졌다고 쓰지 않는다. ")
 
 
-def questions_of(saved: SavedPosting) -> tuple[list[EssayQuestion], str]:
-    original = saved.analysis.essay_questions if saved.analysis else []
-    texts = original or COMMON_QUESTIONS.get(saved.posting.type, JOB_QUESTIONS)
-    out = []
-    for t in dict.fromkeys(texts):
-        limit = re.search(r"(\d[\d,]*)\s*자", t)
-        out.append(EssayQuestion(text=t, limit=int(limit[1].replace(",", "")) if limit else None))
-    return out, "original" if original else "common"
+def questions_of(docs: Documents) -> list[EssayQuestion]:
+    """직접 추가한 문항. 문항을 자동으로 채우던 때 쓴 답이 있으면 그 문항도 넣는다."""
+    known = {q.text for q in docs.questions}
+    return docs.questions + [EssayQuestion(id=uuid.uuid5(uuid.NAMESPACE_URL, t).hex[:12], text=t)
+                             for t in docs.essays if t not in known]
 
 
 def similar_questions(plan: Plan, posting_id: str, question: str) -> list[tuple[str, str]]:
@@ -90,17 +82,18 @@ OUTPUT = ("결과는 문장마다 나눠 순서대로 쓴다. evidence_ids에는
           "회사에 대한 말이나 다짐처럼 내 사실이 아닌 문장은 비워 둔다. 본문에 번호를 쓰지 않는다. "
           "line_break는 그 문장 뒤에서 줄을 바꿀 때 true다. ")
 ESSAY = ("자기소개서 문항의 답을 쓴다. 첫 문장에 결론을 쓰고, 상황, 내가 한 행동, 결과 순서로 한 가지 경험에 집중한다. "
-         "문체는 '~했습니다'로 통일하고 뻔한 표현(어릴 때부터, 열정적인, 귀사)을 피한다. 문항에 글자 수가 있으면 "
-         "그 70~95%를 목표로 하고, 없으면 400~600자로 쓴다. 사실을 나열하지 말고 왜 그렇게 했는지, 그 경험이 공고의 어떤 업무로 "
+         "문체는 '~했습니다'로 통일하고 뻔한 표현(어릴 때부터, 열정적인, 귀사)을 피한다. 최대 글자 수(없으면 문항에 적힌 글자 수)가 있으면 "
+         "공백을 포함해 그 70~95%를 목표로 하고 절대 넘기지 않는다. 없으면 400~600자로 쓴다. 사실을 나열하지 말고 왜 그렇게 했는지, 그 경험이 공고의 어떤 업무로 "
          "이어지는지, 입사 후 무엇을 하고 싶은지로 살을 붙인다. 이런 생각과 다짐 문장은 사실이 아니므로 evidence_ids를 비우고, "
          "하지 않은 행동이나 결과를 넣지 않는다. 같은 말을 반복해 늘리지 않는다. ")
 
 
-async def write(saved: SavedPosting, spec: Spec, question: str, note: str,
+async def write(saved: SavedPosting, spec: Spec, question: str, note: str, limit: int | None = None,
                 reuse: str | None = None, current: Version | None = None) -> Version:
     """초안을 쓴다. reuse가 있으면 그 답을 이 공고에 맞게 바꾸고, current가 있으면 평가를 반영해 고친다."""
     facts = _facts(spec, note)
-    prompt = "내 사실:\n" + "\n".join(f"[{k}] {v}" for k, v in facts.items()) + "\n\n" + posting_text(saved) + f"\n\n문항: {question}"
+    prompt = "내 사실:\n" + "\n".join(f"[{k}] {v}" for k, v in facts.items()) + "\n\n" + posting_text(saved)
+    prompt += f"\n\n문항: {question}" + (f"\n최대 글자 수: {limit}자" if limit else "")
     task = ""
     if current:
         prompt += f"\n\n지금 글:\n{current.text}"
@@ -111,8 +104,14 @@ async def write(saved: SavedPosting, spec: Spec, question: str, note: str,
     elif reuse:
         prompt += f"\n\n비슷한 문항에 이미 쓴 답:\n{reuse}"
         task = "이미 쓴 답의 경험을 그대로 살리고, 이 문항과 이 공고에 맞게 강조점과 표현만 바꾼다. 다른 회사 이름은 남기지 않는다. "
-    draft = await generate_structured(prompt, DraftText, system=ESSAY + task + FACTS + OUTPUT + UNTRUSTED)
-    return build(draft, facts)
+    system = ESSAY + task + FACTS + OUTPUT + UNTRUSTED
+    version = build(await generate_structured(prompt, DraftText, system=system), facts)
+    if limit and len(version.text) > limit:
+        prompt += (f"\n\n방금 쓴 글({len(version.text)}자):\n{version.text}\n\n최대 {limit}자를 넘었다. "
+                   f"핵심 경험과 결과는 남기고 덜 중요한 문장을 빼서 {limit * 9 // 10}자 안팎으로 줄인다.")
+        shorter = build(await generate_structured(prompt, DraftText, system=system), facts)
+        version = min(version, shorter, key=lambda v: len(v.text))
+    return version
 
 
 # ---------- 평가 ----------
