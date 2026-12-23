@@ -83,7 +83,7 @@ test("자소서 확인 → 서류 순위와 준비 효과 → 면접 보러 가�
   await page.getByRole("button", { name: demo.postings[0].label }).click();
   await page.getByRole("button", { name: "공고 등록", exact: true }).click();
   await page.getByRole("list", { name: "진행 중인 공고" }).getByRole("button").click();
-  await page.getByRole("dialog").getByRole("link", { name: "모의 심사" }).click();
+  await page.getByRole("dialog").getByRole("link", { name: "취업 시뮬레이션" }).click();
 
   // 쓰지 않은 문항이 있으면 시작할 수 없다
   const essays = page.getByRole("region", { name: "자소서를 먼저 완성해 주세요" });
@@ -143,7 +143,7 @@ test("자소서 확인 → 서류 순위와 준비 효과 → 면접 보러 가�
   await page.getByRole("button", { name: "답변 시작하기" }).click();
   await page.evaluate(() => ((window as unknown as { __say: string }).__say = "느려서요"));
   await page.getByRole("button", { name: "답변 끝내기" }).click();
-  await page.getByRole("link", { name: "모의 심사로 가기" }).click();
+  await page.getByRole("link", { name: "취업 시뮬레이션으로 가기" }).click();
 
   // 돌아오면 서류 결과가 그대로 있고, 기록을 골라야 최종 순위를 매긴다
   await expect(result).toContainText("31명 중 18위");
