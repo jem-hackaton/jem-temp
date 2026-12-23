@@ -105,7 +105,8 @@
 - `POST /api/plan/cards/{id}/reuse` `{apply}`: 완료한 카드 재사용 제안을 적용하거나 거절. `POST /api/plan/transfer` `{from_id, to_id}`: 불합격한 공고에서 환승. 둘 다 `PlanView`를 돌려준다 (ADR 0019)
 - `/api/agent/*`, `/api/reset`과 아래 API는 `Authorization: Bearer <Supabase 로그인 토큰>` 헤더가 필요하다(없거나 틀리면 401). `GET /api/postings`만 로그인 없이 쓴다. 새 엔드포인트는 `app/auth.py`의 `UserId`를 받는다.
   - `GET /api/postings`: 모집 중인 공고와 출처별 실시간 여부. `GET /api/me`: 내 스펙, 담은 공고
-  - `POST /api/spec/parse` `{text}` → 스펙 초안(저장 안 함). `PUT /api/spec`: 저장
+  - `POST /api/spec/parse` `{text}` → 스펙 초안(저장 안 함). `PUT /api/spec`: 저장(`portfolio`는 무시). 인적사항은 저장만 하고 LLM에 보내지 않는다 (ADR 0022)
+  - `/api/spec/portfolio`: `PUT` PDF 올리기(multipart `file`, 10MB), `GET` 내려받기, `DELETE` 삭제. PDF에서 뽑은 글자는 `spec.portfolio.text`에 저장해 LLM의 근거로 쓴다
   - `POST /api/saved` `{posting_id}`, `POST /api/saved/import` `{text, url?}`, `POST /api/saved/{id}/analyze` `{text?}`, `DELETE /api/saved/{id}`
   - `GET /api/plan`: 준비 일정(카드, 먼저 할 일, 오늘 할 공부, 주의). `POST /api/plan/sync`: 새 요건을 기존 카드와 합침(LLM). `PATCH /api/plan/cards/{id}` `{status}`: 카드 옮기기. `PATCH /api/plan` `{daily_hours}`: 하루 준비 시간(1~8). 공고별 예상 시간(`prices`)과 시간 잔액(`budget`)은 코드가 계산해 일정 응답에 담는다 (ADR 0020)
   - `POST /api/plan/certs`: 담은 공고에 도움이 될 자격증 추천(LLM, 저장 안 함). `POST /api/plan/certs/{exam_id}` `{posting_ids}`: 고른 자격증을 일정에 넣기
@@ -184,6 +185,8 @@
 - **백엔드 테스트의 `X-User-Id` 헤더** → 실제 서버는 받지 않고 `conftest.py`의 `login` 픽스처가 로그인한 사용자로 바꿔 줌 → 실제 토큰 확인은 `tests/test_auth.py`에서 한다.
 - **서버는 살아 있는데 화면에 `서버에 연결하지 못했어요`** → 처리하지 못한 500 응답에는 CORS 헤더가 없어 브라우저가 막음 (예: 부트텐트가 준 마감일 `2026-12-98`을 계산하다 `ValueError`) → Render 로그에서 실제 오류를 본다. 공고 마감일로 날짜를 계산할 때는 `sources.py`의 `valid_day`로 먼저 거른다.
 - **담은 공고와 스펙이 서버 재시작 후 사라짐** → `SUPABASE_URL`/`SUPABASE_SECRET_KEY`가 없으면 메모리에 저장함 → Supabase SQL Editor에서 `backend/sql/schema.sql`을 실행하고 환경 변수를 넣는다.
+
+- **포트폴리오를 올리면 503** → Supabase에 `portfolios` 버킷이 없음 → SQL Editor에서 `backend/sql/schema.sql`을 다시 실행한다 (여러 번 실행해도 안전하다).
 
 ### 프론트
 

@@ -18,8 +18,7 @@ def isolated(monkeypatch):
     get_store.cache_clear()
     get_store().put_saved(USER, SavedPosting(saved_at="2027-01-01", posting=Posting(
         id="a", type="job", org="회사", title="백엔드", deadline=None, tags=[], url=None, apply_url=None, source="테스트", details={})))
-    get_store().put_spec(USER, Spec(name=None, school=None, major=None, grade=None, gpa=None, desired_roles=[], skills=["Java"],
-                                    projects=[], experiences=[], certificates=[], awards=[], languages=[], links=[]))
+    get_store().put_spec(USER, Spec.model_validate({"skills": ["Java"]}))
     yield
     get_store.cache_clear()
 
@@ -133,3 +132,30 @@ def test_no_signals_means_no_manner(client, llm):
 def test_rejects_impossible_signals(client, llm):
     post(client, "start")
     assert post(client, "answer", answer="답", signals={**CAM, "gaze": 2}).status_code == 422
+
+
+def test_voice_reads_only_current_question(client, llm, monkeypatch):
+    read = []
+
+    async def speech(text, voice, style):
+        read.append(text)
+        return b"mp3"
+    monkeypatch.setattr(interview, "generate_speech", speech)
+    url = "/api/saved/a/interview/voice"
+    assert client.post(url, headers=A).status_code == 409  # 시작 전
+    post(client, "start")
+    r = client.post(url, headers=A)
+    assert (r.status_code, r.content, r.headers["content-type"]) == (200, b"mp3", "audio/mpeg")
+    post(client, "answer", answer="답")
+    client.post(url, headers=A)
+    assert read == ["질문0", "질문1"]
+    post(client, "finish")
+    assert client.post(url, headers=A).status_code == 409  # 끝난 뒤
+
+
+def test_voice_failure_is_502(client, llm, monkeypatch):
+    async def speech(*_):
+        raise RuntimeError
+    monkeypatch.setattr(interview, "generate_speech", speech)
+    post(client, "start")
+    assert client.post("/api/saved/a/interview/voice", headers=A).status_code == 502

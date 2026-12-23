@@ -1,0 +1,14 @@
+{
+ "scores": [
+  {
+   "number": 1,
+   "score": 59,
+   "reason": "Docker 교육 수료만으로는 이미지 생성·컨테이너 실행 경험을 입증하지 못해 점수에 반영하지 않았어요."
+  },
+  {
+   "number": 2,
+   "score": 59,
+   "reason": "Java·Spring Boot API와 실제 사용 성과는 확인되지만 Docker·EC2 배포와 JUnit 근거가 없어요."
+  }
+ ]
+}

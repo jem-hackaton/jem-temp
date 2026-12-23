@@ -18,30 +18,35 @@ test("공고 2개 담기 → 가격 → 공통 준비 완료 → 둘 다 할인 
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   await page.setViewportSize({ width: 375, height: 800 });
 
-  const price = (name: string) => page.getByRole("region", { name: `${name} 예상 시간` });
+  const row = (name: string) => page.getByRole("listitem").filter({ hasText: name });
   await page.goto("/saved");
   const before = (await plan()).prices[0].current;
-  for (const name of ["누리페이", "다온커머스"]) await expect(price(name).locator("strong")).toHaveText(`${before}시간`);
-  await price("누리페이").getByText("영수증 보기").click();
-  await expect(price("누리페이").getByText("자소서 공통 문항 쓰기")).toBeVisible();
+  for (const name of ["누리페이", "다온커머스"]) await expect(row(name)).toContainText(`${before}시간 남음`);
+  await row("누리페이").getByRole("button").click();
+  await expect(page.getByRole("region", { name: "누리페이 예상 시간" }).getByText("자소서 공통 문항 쓰기")).toBeVisible();
   expect(await fits()).toBe(true);
 
   await page.goto("/plan");
+  await page.getByRole("tab", { name: "시간 배분" }).click();
+  const hours = page.getByRole("group", { name: "하루 준비 시간" });
   const budget = page.getByRole("region", { name: "내 시간 잔액" });
   await expect(budget).toContainText("1월 29일까지 152시간");
-  await budget.getByRole("button", { name: "1시간", exact: true }).click();
+  await hours.getByRole("button", { name: "1시간", exact: true }).click();
   await expect(budget).toContainText("1월 29일까지 38시간");
-  await budget.getByRole("button", { name: "4시간", exact: true }).click();
+  await hours.getByRole("button", { name: "4시간", exact: true }).click();
   await expect(budget).toContainText("1월 29일까지 152시간");
+  await page.getByRole("tab", { name: "할 일" }).click();
   await expect(page.getByRole("heading", { name: "누리페이 지원서 제출하기" })).toBeVisible();
   await page.getByRole("button", { name: "자소서 공통 문항 쓰기 시작" }).click();
   await page.getByRole("button", { name: "자소서 공통 문항 쓰기 완료" }).click();
-  await expect(page.getByText("공고 2개의 가격이 내려갔어요")).toBeVisible();
-  await expect(page.getByText(`예상 ${before}시간 → ${before - 6}시간`)).toHaveCount(2);
+  await expect(page.getByText("공고 2개의 예상 시간이 줄었어요")).toBeVisible();
+  const drops = page.getByRole("region", { name: "준비 시간 변경" });
+  await expect(drops.getByRole("listitem")).toHaveCount(2);
+  for (const i of [0, 1]) await expect(drops.getByRole("listitem").nth(i)).toContainText(`예상 ${before}시간 → ${before - 6}시간`);
   expect(await fits()).toBe(true);
 
   await page.goto("/saved");
-  for (const name of ["누리페이", "다온커머스"]) await expect(price(name)).toContainText("이미 한 준비로 6시간 할인");
+  for (const name of ["누리페이", "다온커머스"]) await expect(row(name)).toContainText(`${before}시간 중 6시간 완료`);
   expect(await fits()).toBe(true);
 
   await page.goto("/status");

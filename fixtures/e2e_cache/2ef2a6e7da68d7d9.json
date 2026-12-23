@@ -1,0 +1,95 @@
+{
+ "tasks": [
+  {
+   "existing_id": null,
+   "title": "REST API 개발 경험 만들기",
+   "kind": "study",
+   "item_ids": [
+    "I0"
+   ],
+   "hours": 8,
+   "steps": [
+    "간단한 도메인과 데이터 모델을 정한다",
+    "조회·생성·수정·삭제 API를 구현한다",
+    "요청과 응답 예시를 정리해 실행 결과를 확인한다"
+   ],
+   "exam": null
+  },
+  {
+   "existing_id": null,
+   "title": "Docker 이미지 생성·컨테이너 실행하기",
+   "kind": "study",
+   "item_ids": [
+    "I1",
+    "I2"
+   ],
+   "hours": 5,
+   "steps": [
+    "작은 애플리케이션에 Dockerfile을 작성한다",
+    "Docker 이미지를 빌드하고 실행한다",
+    "컨테이너 상태와 애플리케이션 응답을 확인한다"
+   ],
+   "exam": null
+  },
+  {
+   "existing_id": null,
+   "title": "AWS EC2에 서버 배포하기",
+   "kind": "study",
+   "item_ids": [
+    "I3"
+   ],
+   "hours": 6,
+   "steps": [
+    "EC2 인스턴스를 생성하고 보안 그룹을 설정한다",
+    "애플리케이션을 서버에 배포하고 실행한다",
+    "외부에서 접속해 응답을 확인한다"
+   ],
+   "exam": null
+  },
+  {
+   "existing_id": null,
+   "title": "JUnit 단위 테스트 작성하기",
+   "kind": "study",
+   "item_ids": [
+    "I4"
+   ],
+   "hours": 4,
+   "steps": [
+    "테스트할 핵심 로직을 하나 정한다",
+    "성공·실패 조건을 포함해 JUnit 테스트를 작성한다",
+    "테스트를 실행하고 결과를 정리한다"
+   ],
+   "exam": null
+  },
+  {
+   "existing_id": null,
+   "title": "누리페이 지원 동기 작성하기",
+   "kind": "essay",
+   "item_ids": [
+    "I5"
+   ],
+   "hours": 3,
+   "steps": [
+    "누리페이의 서비스와 백엔드 인턴 업무를 조사한다",
+    "관심을 갖게 된 계기와 직무 경험을 연결한다",
+    "500자 분량으로 작성하고 문장을 다듬는다"
+   ],
+   "exam": null
+  },
+  {
+   "existing_id": "C0",
+   "title": "자소서 공통 문항 쓰기",
+   "kind": "essay",
+   "item_ids": [
+    "I6"
+   ],
+   "hours": 2,
+   "steps": [
+    "의견 차이가 있었던 협업 경험을 고른다",
+    "상황·행동·결과와 배운 점을 정리한다",
+    "700자 분량에 맞춰 작성하고 질문에 답했는지 확인한다"
+   ],
+   "exam": null
+  }
+ ]
+}

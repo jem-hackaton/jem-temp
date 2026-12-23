@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import cubes from "@/art/cubes.webp";
 import { Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { request } from "@/lib/api";
@@ -57,7 +56,7 @@ function QuizForm({ lesson, day, busy, onSubmit }: {
               <label
                 key={n}
                 className={cn(
-                  "flex cursor-pointer gap-3 rounded-2xl border bg-card px-5 py-3 break-keep has-checked:border-brand has-checked:bg-secondary",
+                  "flex cursor-pointer gap-3 rounded-2xl border bg-card px-5 py-3 break-keep has-checked:border-brand has-checked:bg-paper dark:has-checked:bg-secondary",
                   graded && "cursor-default",
                   graded && n === q.answer && "border-brand font-semibold",
                   graded && picked[i] === n && n !== q.answer && "border-urgent has-checked:border-urgent",
@@ -197,7 +196,7 @@ function CardStudy({ id }: { id: string }) {
 
   if (!view)
     return (
-      <Page art={cubes} title="공부" lead={!error && (id ? "불러오는 중이에요." : "일정에서 공부할 카드를 골라 주세요.")} above={(error || !id) && back}>
+      <Page art="book" title="공부" lead={!error && (id ? "불러오는 중이에요." : "일정에서 공부할 카드를 골라 주세요.")} above={(error || !id) && back}>
         {error && notice}
       </Page>
     );
@@ -214,7 +213,7 @@ function CardStudy({ id }: { id: string }) {
 
   return (
     <Page
-      art={cubes}
+      art="book"
       title={card.title}
       above={back}
       lead={
@@ -264,7 +263,7 @@ function CardStudy({ id }: { id: string }) {
                     onClick={() => setChosen(i)}
                     className={cn(
                       "flex w-full gap-3 rounded-2xl px-3 py-3 text-left hover:bg-secondary",
-                      i === current && "bg-secondary font-semibold",
+                      i === current && "bg-paper ring-2 ring-primary font-semibold dark:bg-secondary dark:ring-0",
                     )}
                   >
                     <span className="w-12 shrink-0 font-medium tabular-nums text-brand">
@@ -281,7 +280,7 @@ function CardStudy({ id }: { id: string }) {
           <div className="panel min-w-0 space-y-10 p-5 sm:p-8">
             <section aria-label="오늘 할 일" className="border-t pt-8 first:border-t-0 first:pt-0">
               <p className="text-sm text-muted-foreground">{current + 1}일차</p>
-              <h2 className="mt-1 text-3xl font-semibold tracking-[-0.045em] sm:text-4xl break-keep">{day.title}</h2>
+              <h2 className="mt-1 text-3xl font-semibold tracking-[-0.022em] sm:text-4xl break-keep">{day.title}</h2>
               <ul className="mt-4 list-disc space-y-1.5 pl-5 break-keep">
                 {day.tasks.map((t, i) => (
                   <li key={i}><Rich text={t} /></li>

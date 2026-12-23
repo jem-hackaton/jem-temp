@@ -1,0 +1,14 @@
+{
+ "scores": [
+  {
+   "number": 1,
+   "score": 52,
+   "reason": "실사용 API 성능 개선은 강점이지만 Docker 교육은 실무 경험이 아니에요."
+  },
+  {
+   "number": 2,
+   "score": 52,
+   "reason": "실사용 API 성능 개선은 강점이지만 Docker·EC2 배포와 JUnit 근거가 없어요."
+  }
+ ]
+}

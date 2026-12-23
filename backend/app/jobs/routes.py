@@ -7,19 +7,19 @@ import asyncio
 import logging
 import uuid
 from collections import defaultdict
-from collections.abc import Awaitable
+from collections.abc import Awaitable, Callable
 from datetime import datetime
 from typing import TypeVar
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query, Response, UploadFile
 
 from app.auth import UserId
-from app.jobs import analysis, certs, insights, interview, plan, recycle, reuse, study, writing
+from app.jobs import analysis, certs, insights, interview, optimize, plan, portfolio, recycle, reuse, study, writing
 from app.jobs.sources import KST, load_postings, valid_day
 from app.jobs.store import get_store
 from app.schemas import (AnalyzeRequest, ApplyRecord, Card, CardUpdate, CertRequest, CertSuggestion, Documents, DocumentsView,
                          EssayQuestion, EssayQuestionInput, ExamId, ImportRequest, Insights, InterviewRequest,
-                         InterviewView, Me, NextPosting, Plan, PlanUpdate, PlanView, Posting, PostingList, QuizRequest,
+                         InterviewView, Me, NextPosting, OptimizationExample, Plan, PlanUpdate, PlanView, Portfolio, Posting, PostingList, QuizRequest,
                          Recycle, ReuseDecision, SavedPosting, SavedUpdate, SaveRequest, Spec, SpecParseRequest, StudyView,
                          TransferRequest, Version, Writing, WritingRequest)
 
@@ -64,17 +64,67 @@ async def parse_spec(req: SpecParseRequest, _: UserId) -> Spec:
     return await _ai(analysis.parse_spec(req.text))
 
 
-@router.put("/spec")
-async def put_spec(spec: Spec, user: UserId) -> Me:
+async def _store_spec(user: str, old: Spec | None, spec: Spec) -> Me:
     store = get_store()
-    changed = await asyncio.to_thread(store.get_spec, user) != spec
     await asyncio.to_thread(store.put_spec, user, spec)
-    if changed:
+    # LLM에 보내지 않는 개인정보만 바뀌었으면 분석 결과는 그대로다
+    if old is None or analysis.spec_items(old) != analysis.spec_items(spec):
         for s in await asyncio.to_thread(store.list_saved, user):
             if s.analysis and not s.analysis.stale:
                 s.analysis.stale = True
                 await asyncio.to_thread(store.put_saved, user, s)
     return await me(user)
+
+
+@router.put("/spec")
+async def put_spec(spec: Spec, user: UserId) -> Me:
+    old = await asyncio.to_thread(get_store().get_spec, user)
+    spec.portfolio = old.portfolio if old else None  # 파일은 아래 API로만 바꾼다
+    return await _store_spec(user, old, spec)
+
+
+async def _files(work: Callable[..., T], *args) -> T:
+    try:
+        return await asyncio.to_thread(work, *args)
+    except Exception as e:
+        log.exception("파일 저장소 오류. Supabase에 portfolios 버킷이 있는지 확인 (sql/schema.sql)")
+        raise HTTPException(503, "포트폴리오 파일을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.") from e
+
+
+@router.put("/spec/portfolio")
+async def put_portfolio(file: UploadFile, user: UserId) -> Me:
+    data = await file.read(portfolio.MAX_BYTES + 1)
+    if len(data) > portfolio.MAX_BYTES:
+        raise HTTPException(413, "10MB까지 올릴 수 있어요.")
+    if b"%PDF-" not in data[:1024]:
+        raise HTTPException(415, "PDF 파일만 올릴 수 있어요.")
+    text = await asyncio.to_thread(portfolio.extract_text, data)
+    store = get_store()
+    await _files(store.put_portfolio, user, data)
+    old = await asyncio.to_thread(store.get_spec, user)
+    spec = (old or Spec.model_validate({})).model_copy(update={"portfolio": Portfolio(
+        filename=(file.filename or "portfolio.pdf")[:200], size=len(data), uploaded_at=_now(), text=text)})
+    return await _store_spec(user, old, spec)
+
+
+@router.get("/spec/portfolio")
+async def get_portfolio(user: UserId) -> Response:
+    store = get_store()
+    spec = await asyncio.to_thread(store.get_spec, user)
+    data = await _files(store.get_portfolio, user) if spec and spec.portfolio else None
+    if data is None:
+        raise HTTPException(404, "올린 포트폴리오가 없어요.")
+    return Response(data, media_type="application/pdf", headers={"Cache-Control": "private, no-store"})
+
+
+@router.delete("/spec/portfolio")
+async def delete_portfolio(user: UserId) -> Me:
+    store = get_store()
+    old = await asyncio.to_thread(store.get_spec, user)
+    if old is None or old.portfolio is None:
+        return await me(user)
+    await _files(store.delete_portfolio, user)
+    return await _store_spec(user, old, old.model_copy(update={"portfolio": None}))
 
 
 @router.post("/saved")
@@ -114,7 +164,8 @@ async def analyze(posting_id: str, req: AnalyzeRequest, user: UserId) -> SavedPo
         saved.source_text = req.text
     saved.analysis = await _ai(analysis.analyze(saved, spec))
     await _get_saved(user, posting_id)  # 분석하는 동안 공고를 뺐으면 되살리지 않는다
-    saved.analysis.stale = await asyncio.to_thread(store.get_spec, user) != spec
+    now = await asyncio.to_thread(store.get_spec, user)
+    saved.analysis.stale = now is None or analysis.spec_items(now) != analysis.spec_items(spec)
     await asyncio.to_thread(store.put_saved, user, saved)
     return saved
 
@@ -163,6 +214,12 @@ async def _load_plan(user: str):
 @router.get("/plan")
 async def get_plan(user: UserId) -> PlanView:
     return plan.build_view(*await _load_plan(user))
+
+
+@router.get("/plan/optimize/example")
+async def optimize_example(_: UserId, daily_hours: int = Query(2, ge=1, le=8)) -> OptimizationExample:
+    """마감순과 골라서 준비하는 것의 차이를 보여 주는 예시 데이터. 내 일정과는 상관없다."""
+    return optimize.example(daily_hours)
 
 
 @router.patch("/plan")
@@ -525,6 +582,16 @@ async def run_interview(posting_id: str, req: InterviewRequest, user: UserId) ->
         await _ai(interview.finish(saved, spec, docs, now))
         await store_interview(before)
     return interview.view(now)
+
+
+@router.post("/saved/{posting_id}/interview/voice", response_class=Response)
+async def interview_voice(posting_id: str, user: UserId) -> Response:
+    """지금 답할 질문을 읽은 소리(mp3). 읽을 글은 저장된 면접에서만 가져온다."""
+    await _get_saved(user, posting_id)
+    now = (await asyncio.to_thread(get_store().get_documents, user, posting_id)).interview
+    if now is None or now.report or now.turns[-1].answer is not None:
+        raise HTTPException(409, "지금 읽을 질문이 없어요.")
+    return Response(await _ai(interview.ask_aloud(now)), media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
 
 # ---------- 불합격한 준비 되살리기 ----------

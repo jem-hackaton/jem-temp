@@ -1,0 +1,159 @@
+{
+ "scores": [
+  {
+   "number": 1,
+   "score": 42,
+   "reason": "Java·JUnit 기초는 있으나 API·배포 근거 부족"
+  },
+  {
+   "number": 2,
+   "score": 58,
+   "reason": "Spring REST API 구현과 오류 검증, 배포 경험 없음"
+  },
+  {
+   "number": 3,
+   "score": 52,
+   "reason": "Java 기능 구현은 했으나 API·테스트·배포 미흡"
+  },
+  {
+   "number": 4,
+   "score": 40,
+   "reason": "JUnit 경계 테스트는 있으나 개발 요건 대부분 미충족"
+  },
+  {
+   "number": 5,
+   "score": 92,
+   "reason": "Spring API·Docker·EC2·JUnit과 인턴 실무 경험"
+  },
+  {
+   "number": 6,
+   "score": 70,
+   "reason": "API와 EC2 배포, 이미지 경험 있으나 컨테이너·테스트 약함"
+  },
+  {
+   "number": 7,
+   "score": 91,
+   "reason": "정산·예약 API를 테스트하고 Docker·EC2까지 구현"
+  },
+  {
+   "number": 8,
+   "score": 47,
+   "reason": "Java 오류 수정 실무는 있으나 REST API 설계 부족"
+  },
+  {
+   "number": 9,
+   "score": 57,
+   "reason": "Spring REST API 구현은 명확하나 배포·테스트 근거 부족"
+  },
+  {
+   "number": 10,
+   "score": 56,
+   "reason": "인턴·API 경험에 Docker 실행과 기초 테스트 보유"
+  },
+  {
+   "number": 11,
+   "score": 45,
+   "reason": "Java·Spring과 Docker 실행은 있으나 API·EC2 경험 부족"
+  },
+  {
+   "number": 12,
+   "score": 49,
+   "reason": "Spring API 구현, Docker 실행은 도움받아 확인한 수준"
+  },
+  {
+   "number": 13,
+   "score": 86,
+   "reason": "Spring API·JUnit·EC2·Docker 실행까지 프로젝트로 증명"
+  },
+  {
+   "number": 14,
+   "score": 55,
+   "reason": "API 명세와 검증 구현, Docker·EC2 경험은 미흡"
+  },
+  {
+   "number": 15,
+   "score": 53,
+   "reason": "Java·API·JUnit·컨테이너 실행은 했으나 EC2·이미지 부족"
+  },
+  {
+   "number": 16,
+   "score": 50,
+   "reason": "Spring API와 상태 검증 경험, 배포·테스트 근거 없음"
+  },
+  {
+   "number": 17,
+   "score": 37,
+   "reason": "Docker 실행은 직접 했으나 Spring·API 구현 부족"
+  },
+  {
+   "number": 18,
+   "score": 74,
+   "reason": "실사용 API와 인턴 개선 경험, EC2·컨테이너·JUnit 부족"
+  },
+  {
+   "number": 19,
+   "score": 55,
+   "reason": "개인 REST API 문제 해결은 좋으나 Docker·EC2·JUnit 부족"
+  },
+  {
+   "number": 20,
+   "score": 63,
+   "reason": "Spring API·컨테이너 경험, 이미지·실서비스 배포는 미흡"
+  },
+  {
+   "number": 21,
+   "score": 52,
+   "reason": "EC2 API 배포는 했으나 Docker 실행과 테스트 미완성"
+  },
+  {
+   "number": 22,
+   "score": 94,
+   "reason": "API·JUnit·Docker·EC2 모두 직접 구현하고 검증"
+  },
+  {
+   "number": 23,
+   "score": 65,
+   "reason": "Spring API·EC2 배포와 일부 JUnit 경험, Docker 부족"
+  },
+  {
+   "number": 24,
+   "score": 61,
+   "reason": "API와 Docker 이미지·Compose 구현, EC2·JUnit 경험 없음"
+  },
+  {
+   "number": 25,
+   "score": 89,
+   "reason": "JUnit 28건·Docker·EC2와 실제 사용 API를 직접 구현"
+  },
+  {
+   "number": 26,
+   "score": 62,
+   "reason": "300명 사용 API 성능 개선 성과, 배포·테스트 근거 부족"
+  },
+  {
+   "number": 27,
+   "score": 80,
+   "reason": "Spring API·Docker 이미지·EC2 배포 경험, 테스트 부족"
+  },
+  {
+   "number": 28,
+   "score": 35,
+   "reason": "Docker 이미지와 컨테이너는 만들었으나 API 개발 없음"
+  },
+  {
+   "number": 29,
+   "score": 83,
+   "reason": "Spring API·JUnit·EC2 컨테이너 실행, 이미지 설계는 약함"
+  },
+  {
+   "number": 30,
+   "score": 54,
+   "reason": "Spring API와 권한·상태 검증 경험, EC2·이미지 부족"
+  },
+  {
+   "number": 31,
+   "score": 51,
+   "reason": "Spring API·상태 검증과 JUnit 기초, 배포 경험 부족"
+  }
+ ]
+}

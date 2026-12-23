@@ -1,12 +1,18 @@
 "use client";
 
+import { Volume2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { ScoreMark } from "@/components/score-mark";
 import { Button } from "@/components/ui/button";
-import { request } from "@/lib/api";
+import { VoiceBars, VoiceOrb } from "@/components/voice-visuals";
+import { request, requestBlob } from "@/lib/api";
 import { MannerTracker } from "@/lib/manner";
+import { useMicLevel } from "@/lib/sound";
 import { useSpeech } from "@/lib/speech";
 import type { AnswerSignals, Interview, InterviewRequest, InterviewTurn } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import { useVoice } from "@/lib/voice";
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -44,8 +50,8 @@ function MannerNumbers({ signals, className }: { signals: AnswerSignals; classNa
 
 const INTRO = [
   ["질문 4개에 답해요", "AI 면접관이 이 공고와 내 스펙, 여기서 쓴 자소서를 읽고 물어봐요. 답이 모호하면 꼬리 질문이 이어져요."],
-  ["화상 면접처럼 말로 답해요", "카메라를 보고 '답변 시작하기'를 누른 뒤 말하고, 다 말하면 '답변 끝내기'를 눌러요."],
-  ["답변마다 평가받아요", "끝나면 점수와 모범 답안, 시선과 자세, 말 속도와 군말을 알려 드려요."],
+  ["질문을 듣고 말로 답해요", "면접관이 질문을 읽어 줘요. '답변 시작하기'를 누른 뒤 말하고, 다 말하면 '답변 끝내기'를 눌러요."],
+  ["답변마다 평가받아요", "끝나면 점수와 모범 답안, 말 속도와 군말을 알려 드려요. 화상 면접은 시선과 자세도 봐요."],
 ];
 
 function Turn({ turn, number }: { turn: InterviewTurn; number: number }) {
@@ -55,7 +61,7 @@ function Turn({ turn, number }: { turn: InterviewTurn; number: number }) {
         <span className="text-3xl leading-none font-semibold text-brand">{number}</span> {turn.kind}
       </p>
       <p className="mt-3 text-xl leading-snug font-semibold break-keep sm:text-2xl">{turn.question}</p>
-      {turn.answer && <p className="mt-4 ml-auto w-fit max-w-[90%] rounded-2xl rounded-tr-md bg-primary px-6 py-4 whitespace-pre-wrap">{turn.answer}</p>}
+      {turn.answer && <p className="mt-4 ml-auto w-fit max-w-[90%] rounded-2xl rounded-tr-md bg-primary not-dark:text-primary-foreground px-6 py-4 whitespace-pre-wrap">{turn.answer}</p>}
       {turn.feedback && (
         <div className="mt-6 space-y-2 break-keep">
           <p className="text-lg font-semibold tabular-nums text-brand">{turn.feedback.score}점</p>
@@ -104,7 +110,7 @@ function Report({ report }: { report: NonNullable<Interview["report"]> }) {
       {report.signals && (
         <div className="mt-6 border-t pt-6">
           <h3 className="section-title">태도</h3>
-          <p className="mt-1.5 text-xs text-muted-foreground">내용 점수에는 넣지 않았어요. 웹캠과 음성 인식으로 잰 값이라 참고용이에요.</p>
+          <p className="mt-1.5 text-xs text-muted-foreground">내용 점수에는 넣지 않았어요. {report.signals.face === null ? "음성 인식" : "웹캠과 음성 인식"}으로 잰 값이라 참고용이에요.</p>
           {report.manner && <p className="mt-3 break-keep">{report.manner}</p>}
           <MannerNumbers signals={report.signals} className="mt-3" />
         </div>
@@ -113,14 +119,54 @@ function Report({ report }: { report: NonNullable<Interview["report"]> }) {
   );
 }
 
-type Devices = "off" | "loading" | "on";
+/** 끝난 면접의 결과: 총평과 답변별 피드백 */
+export function InterviewResult({ interview, children }: { interview: Interview; children?: ReactNode }) {
+  if (!interview.report) return null;
+  return (
+    <>
+      <Report report={interview.report} />
+      <div className="panel space-y-8 p-5 sm:p-8">
+        <ol className="space-y-8">
+          {interview.turns.map((t, i) => (
+            <Turn key={i} turn={t} number={i + 1} />
+          ))}
+        </ol>
+        {children}
+      </div>
+    </>
+  );
+}
 
-function deviceError(e: unknown): string {
+type Devices = "off" | "loading" | "on";
+// 화상 면접은 웹캠으로 태도까지 재고, 음성 면접은 카메라 없이 듣고 말하기만 한다
+type Mode = "video" | "voice";
+
+function deviceError(e: unknown, mode: Mode): string {
   const name = e instanceof DOMException ? e.name : "";
+  if (mode === "voice") {
+    if (name === "NotAllowedError") return "마이크를 허용해야 면접을 할 수 있어요. 주소창의 권한 설정에서 마이크를 허용해 주세요.";
+    if (name === "NotFoundError") return "마이크를 찾지 못했어요. 연결한 뒤 다시 눌러 주세요.";
+    if (name === "NotReadableError") return "다른 앱이 마이크를 쓰고 있어요. 그 앱을 닫고 다시 눌러 주세요.";
+    return "마이크를 켜지 못했어요. 새로 고친 뒤 다시 눌러 주세요.";
+  }
   if (name === "NotAllowedError") return "카메라와 마이크를 허용해야 면접을 할 수 있어요. 주소창 왼쪽의 권한 설정에서 둘 다 허용해 주세요.";
   if (name === "NotFoundError") return "카메라나 마이크를 찾지 못했어요. 연결한 뒤 다시 눌러 주세요.";
   if (name === "NotReadableError") return "다른 앱이 카메라나 마이크를 쓰고 있어요. 그 앱을 닫고 다시 눌러 주세요.";
   return "카메라를 켜지 못했어요. 새로 고친 뒤 다시 눌러 주세요.";
+}
+
+/** 화상과 음성 가운데 고르는 버튼 */
+function ModeButtons({ verb, disabled, onPick, variant }: { verb: string; disabled: boolean; onPick: (mode: Mode) => void; variant?: "outline" }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button size="lg" variant={variant} onClick={() => onPick("video")} disabled={disabled}>
+        화상 면접 {verb}
+      </Button>
+      <Button size="lg" variant="outline" onClick={() => onPick("voice")} disabled={disabled}>
+        음성 면접 {verb}
+      </Button>
+    </div>
+  );
 }
 
 export function InterviewRoom({
@@ -135,12 +181,16 @@ export function InterviewRoom({
   const [busy, setBusy] = useState<InterviewRequest["action"] | "prepare" | "hearing" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [devices, setDevices] = useState<Devices>("off");
+  const [mode, setMode] = useState<Mode>("video");
   const [answering, setAnswering] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const videoRef = useRef<HTMLVideoElement>(null);
   const tracker = useRef<MannerTracker | null>(null);
   const answerStart = useRef(0);
   const speech = useSpeech();
+  const voice = useVoice();
+  const mic = useMicLevel();
+  const wakeLock = useRef<WakeLockSentinel | null>(null);
 
   const last = interview?.turns[interview.turns.length - 1];
   const inProgress = !!interview && !interview.report;
@@ -150,11 +200,29 @@ export function InterviewRoom({
   const stopDevices = useCallback(() => {
     tracker.current?.stop();
     tracker.current = null;
+    void wakeLock.current?.release();
+    wakeLock.current = null;
     setDevices("off");
   }, []);
 
-  // 화면을 떠나면 카메라를 끈다 (마이크는 useSpeech가 끈다)
-  useEffect(() => () => tracker.current?.stop(), []);
+  // 화면을 떠나면 카메라를 끈다 (마이크는 useSpeech가, 목소리는 useVoice가 끈다)
+  useEffect(
+    () => () => {
+      tracker.current?.stop();
+      void wakeLock.current?.release();
+    },
+    [],
+  );
+
+  /** 휴대폰 화면이 꺼지면 음성 인식이 끊기므로 켜 둔다. 지원하지 않거나 거절돼도 면접은 할 수 있다. */
+  const keepAwake = async () => {
+    if (!("wakeLock" in navigator) || (wakeLock.current && !wakeLock.current.released)) return;
+    try {
+      wakeLock.current = await navigator.wakeLock.request("screen");
+    } catch {
+      // 배터리 절약 모드 등에서 거절된다
+    }
+  };
 
   // 답변 중 경과 시간
   useEffect(() => {
@@ -163,37 +231,43 @@ export function InterviewRoom({
     return () => clearInterval(timer);
   }, [answering]);
 
-  /** 카메라와 마이크를 켜고 분석 모델을 불러온다. 하나라도 안 되면 면접을 시작하지 않는다. */
-  const prepare = async (): Promise<boolean> => {
-    if (tracker.current) return true;
+  /** 마이크를 켜고, 화상 면접이면 카메라와 분석 모델도 켠다. 하나라도 안 되면 면접을 시작하지 않는다. */
+  const prepare = async (next: Mode): Promise<boolean> => {
+    if (devices === "on" && mode === next) return true;
     setError(null);
+    setMode(next);
     if (!speech.supported) {
       setError("이 브라우저는 음성 답변을 지원하지 않아요. Chrome으로 열어 주세요.");
       return false;
     }
     if (!videoRef.current) return false;
+    voice.unlock();
     setBusy("prepare");
     setDevices("loading");
     try {
       // 마이크 권한을 미리 받아 둔다. 녹음은 음성 인식이 따로 한다
       (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach((t) => t.stop());
-      tracker.current = await MannerTracker.start(videoRef.current);
+      if (next === "video") tracker.current = await MannerTracker.start(videoRef.current);
+      else await keepAwake();
       setDevices("on");
       return true;
     } catch (e) {
       setDevices("off");
-      setError(deviceError(e));
+      setError(deviceError(e, next));
       return false;
     } finally {
       setBusy(null);
     }
   };
 
+  const path = `/api/saved/${encodeURIComponent(postingId)}/interview`;
+  const ask = (question: string) => void voice.speak(question, () => requestBlob("POST", `${path}/voice`));
+
   const run = async (action: InterviewRequest["action"], body?: Partial<InterviewRequest>) => {
     setBusy(action);
     setError(null);
     try {
-      const next = await request<Interview>("POST", `/api/saved/${encodeURIComponent(postingId)}/interview`, {
+      const next = await request<Interview>("POST", path, {
         action,
         answer: "",
         ...body,
@@ -201,9 +275,12 @@ export function InterviewRoom({
       if (next.report) {
         // 면접이 끝나면 카메라와 마이크를 끈다
         speech.cancel();
+        voice.stop();
         stopDevices();
       }
       onChange(next);
+      const asked = next.turns.at(-1);
+      if (!next.report && asked?.answer === null) ask(asked.question);
     } catch (e) {
       setError(e instanceof Error ? e.message : "알 수 없는 오류가 났어요.");
     } finally {
@@ -211,21 +288,29 @@ export function InterviewRoom({
     }
   };
 
-  const begin = async () => {
-    if (await prepare()) await run("start");
+  const begin = async (next: Mode) => {
+    if (await prepare(next)) await run("start");
+  };
+
+  const resume = async (next: Mode) => {
+    if ((await prepare(next)) && waitingForMe && last) ask(last.question);
   };
 
   const startAnswer = () => {
     setError(null);
+    voice.stop(); // 면접관 목소리가 답변으로 인식되지 않게 한다
+    if (mode === "voice") void keepAwake();
     tracker.current?.reset();
     answerStart.current = performance.now();
     setElapsed(0);
     speech.start();
+    void mic.start();
     setAnswering(true);
   };
 
   const finishAnswer = async () => {
     setAnswering(false);
+    mic.stop();
     setBusy("hearing");
     const spoken = await speech.finish();
     const seconds = Math.min(3600, Math.round((performance.now() - answerStart.current) / 100) / 10);
@@ -252,15 +337,21 @@ export function InterviewRoom({
     await run("answer", { answer: spoken.text.slice(0, 3000), signals });
   };
 
+  const live = devices !== "off" && !interview?.report;
   const status = (
     <>
       <p role="status" className="text-sm text-muted-foreground empty:sr-only">
-        {busy === "prepare" && "카메라와 마이크를 켜고 있어요. 처음에는 몇 초 걸려요."}
+        {busy === "prepare" && (mode === "voice" ? "마이크를 켜고 있어요." : "카메라와 마이크를 켜고 있어요. 처음에는 몇 초 걸려요.")}
+        {!busy && voice.state === "loading" && "면접관이 곧 질문해요. 소리를 켜 주세요."}
+        {!busy && voice.state === "speaking" && "면접관이 질문하고 있어요."}
         {busy === "start" && "공고와 내 스펙, 자소서를 읽고 질문을 준비하고 있어요."}
         {busy === "hearing" && "마지막 말까지 받아 적고 있어요."}
         {busy === "answer" && (interview?.remaining ? "답변을 듣고 있어요." : "답변을 듣고 있어요. 마지막 답변이면 평가까지 10초쯤 걸려요.")}
         {busy === "finish" && "면접을 평가하고 있어요. 10초쯤 걸려요."}
       </p>
+      {live && voice.failed && (
+        <p className="text-sm break-keep text-muted-foreground">이 기기에서는 질문을 읽어 줄 수 없어요. 화면의 질문을 보고 답해 주세요.</p>
+      )}
       {(error || speech.error) && (
         <p role="alert" className="text-sm break-keep text-urgent">
           {error ?? speech.error}
@@ -269,9 +360,14 @@ export function InterviewRoom({
     </>
   );
 
-  // 면접장: 가운데 내 모습, 그 위에 지금 질문. 비디오는 카메라를 켜기 전에도 있어야 하므로 늘 그리고 숨긴다
-  const live = devices !== "off" && !interview?.report;
+  // 면접장: 가운데 내 모습(음성 면접은 마이크), 그 위에 지금 질문. 비디오는 카메라를 켜기 전에도 있어야 하므로 늘 그리고 숨긴다
   const number = interview?.turns.length ?? 0;
+  const clock = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`;
+  // 걸으면서도 누르기 쉽게 음성 면접은 버튼을 크게 한다
+  const answerButton = mode === "voice" ? "h-20 w-full max-w-md text-xl" : undefined;
+  const asking = voice.state === "speaking";
+  // 마이크를 잴 수 없는 기기(휴대폰)에서는 음성 인식이 말소리를 들을 때만 막대를 움직인다
+  const bars = (size: string) => <VoiceBars analyser={mic.analyser} active={mic.analyser ? answering : speech.talking} className={cn("animate-in fade-in", size)} />;
   const room = (
     <section aria-label="면접장" hidden={!live} className="panel space-y-5 p-5 sm:p-8">
       <div className="min-h-24 text-center">
@@ -282,28 +378,57 @@ export function InterviewRoom({
               {interview.remaining > 0 ? ` · 남은 질문 ${interview.remaining}개` : " · 마지막 질문"}
             </p>
             <h2 className="mt-2 text-xl leading-snug font-semibold break-keep sm:text-2xl">{last.question}</h2>
+            {!voice.failed && (
+              <Button
+                variant={voice.state === "idle" ? "ghost" : "secondary"}
+                className={cn("mt-3", voice.state !== "idle" && "disabled:opacity-100", answering && "invisible")} // 답변 중에도 자리를 남겨 화면이 튀지 않는다
+                onClick={() => ask(last.question)}
+                disabled={!!busy || voice.state !== "idle"}
+              >
+                <Volume2 aria-hidden className={cn(voice.state !== "idle" && "animate-pulse")} />
+                {{ idle: "질문 다시 듣기", loading: "소리 준비 중", speaking: "질문 읽는 중" }[voice.state]}
+              </Button>
+            )}
           </>
         )}
       </div>
-      <div className="relative mx-auto max-w-3xl overflow-hidden rounded-2xl bg-secondary">
+      {mode === "voice" && (
+        <div className="flex flex-col items-center gap-3">
+          {/* 원과 막대가 바뀌어도 아래 버튼이 움직이지 않게 높이를 고정한다 */}
+          <div className="grid h-60 w-full place-items-center sm:h-72">
+            {answering ? bars("h-32 w-full max-w-lg sm:h-36") : <VoiceOrb analyser={voice.analyser} active={asking} className="size-60 animate-in fade-in sm:size-72" />}
+          </div>
+          <p className="text-lg font-medium tabular-nums">{answering ? `답변 중 ${clock}` : "AI 면접관"}</p>
+        </div>
+      )}
+      <div hidden={mode === "voice"} className="relative mx-auto max-w-3xl overflow-hidden rounded-2xl bg-secondary">
         {/* 거울처럼 보이게 좌우만 뒤집는다. 분석은 원본 영상으로 한다 */}
         <video ref={videoRef} muted playsInline aria-label="내 모습" className="aspect-[4/3] w-full -scale-x-100 object-cover" />
-        {answering && (
-          <p className="absolute top-4 left-4 flex items-center gap-2 rounded-full bg-background/85 px-3 py-1 text-sm font-medium tabular-nums">
-            <span aria-hidden className="size-2.5 animate-pulse rounded-full bg-urgent" />
-            답변 중 {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}
-          </p>
+        {mode === "video" && devices === "on" && (
+          <div className="dark absolute top-3 right-3 rounded-full bg-black/55">
+            <VoiceOrb analyser={voice.analyser} active={asking} className="size-20 sm:size-28" />
+          </div>
+        )}
+        {answering && mode === "video" && (
+          <div className="absolute inset-x-3 bottom-3 mx-auto flex w-fit max-w-full items-center gap-4 rounded-full bg-background/85 px-5 py-2 text-sm font-medium tabular-nums">
+            <p className="flex shrink-0 items-center gap-2">
+              <span aria-hidden className="size-2.5 animate-pulse rounded-full bg-urgent" />
+              답변 중 {clock}
+            </p>
+            {bars("h-10 w-36 min-w-0 sm:w-64")}
+          </div>
         )}
       </div>
       {devices === "on" && inProgress && (
         <div className="flex flex-wrap items-center justify-center gap-2">
           {waitingForMe &&
             (answering ? (
-              <Button size="lg" onClick={() => void finishAnswer()}>
+              <Button size="lg" className={answerButton} onClick={() => void finishAnswer()}>
                 답변 끝내기
               </Button>
             ) : (
-              <Button size="lg" onClick={startAnswer} disabled={!!busy}>
+              // 소리가 나오기 전에 누르면 질문을 듣지 못하므로 기다린다. 읽는 중에는 눌러서 바로 답할 수 있다
+              <Button size="lg" className={answerButton} onClick={startAnswer} disabled={!!busy || voice.state === "loading"}>
                 답변 시작하기
               </Button>
             ))}
@@ -338,36 +463,25 @@ export function InterviewRoom({
             ))}
           </ol>
           <p className="text-sm break-keep text-muted-foreground">
-            카메라와 마이크가 필요해요. 영상은 이 브라우저 안에서만 분석하고 저장하지 않아요. 말은 Chrome 음성 인식으로 글자로
-            바꿔요.
+            화상 면접은 카메라와 마이크를 써요. 영상은 이 브라우저 안에서만 분석하고 저장하지 않아요. 음성 면접은 마이크만 써서 이동
+            중에도 휴대폰으로 할 수 있어요. 화면은 켜 두고, 길을 건널 때는 잠시 멈춰 주세요. 말은 Chrome 음성 인식으로 글자로 바꿔요.
           </p>
-          <Button onClick={() => void begin()} disabled={!!busy}>
-            면접 시작
-          </Button>
+          <ModeButtons verb="시작" onPick={(m) => void begin(m)} disabled={!!busy} />
         </div>
       )}
       {inProgress && devices === "off" && (
         <div className="panel space-y-4 p-5 sm:p-8">
-          <p className="break-keep">진행 중인 면접이 있어요. 카메라와 마이크를 켜고 이어서 답해 주세요.</p>
-          <Button onClick={() => void prepare()} disabled={!!busy}>
-            면접 이어하기
-          </Button>
+          <p className="break-keep">진행 중인 면접이 있어요. 화상과 음성 가운데 골라 이어서 답해 주세요.</p>
+          <ModeButtons verb="이어하기" onPick={(m) => void resume(m)} disabled={!!busy} />
         </div>
       )}
       {interview?.report && (
-        <>
-          <Report report={interview.report} />
-          <div className="panel space-y-8 p-5 sm:p-8">
-            <ol className="space-y-8">
-              {interview.turns.map((t, i) => (
-                <Turn key={i} turn={t} number={i + 1} />
-              ))}
-            </ol>
-            <Button variant="outline" onClick={() => void begin()} disabled={!!busy}>
-              새 질문으로 다시 하기
-            </Button>
+        <InterviewResult interview={interview}>
+          <div className="space-y-3">
+            <p className="font-medium">새 질문으로 다시 해 볼까요?</p>
+            <ModeButtons verb="다시 하기" onPick={(m) => void begin(m)} disabled={!!busy} variant="outline" />
           </div>
-        </>
+        </InterviewResult>
       )}
       {room}
       {status}

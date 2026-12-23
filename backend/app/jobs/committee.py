@@ -1,28 +1,51 @@
-"""모의 채용위원회: 가상 지원자 30명과 함께 심사받고, 조건을 하나씩 바꿔 다시 심사받는다.
+"""모의 채용위원회: 가상 지원자 30명과 서류 심사를 받고, 원하면 AI 면접 점수를 더해 최종 순위를 매긴다. 조건을 하나씩 바꿔 다시 심사받는다.
 
-지원서 작성, 점수, 토론은 LLM이 하고 순위와 순위 변화는 코드가 계산한다. 실제 합격률이 아니라 가상 순위다.
+지원서 작성, 점수, 토론은 LLM이 하고 순위와 순위 변화는 코드가 계산한다. 가상 지원자의 면접 점수는 코드가 서류 점수 근처에서 뽑는다. 실제 합격률이 아니라 가상 순위다.
 서버에 저장하지 않는다. 화면이 앞 단계의 결과를 들고 있다가 다음 단계에 보낸다.
 """
 
 import asyncio
 import json
 import random
+import re
 from statistics import mean, median
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.jobs.analysis import UNTRUSTED
+from app.jobs.analysis import UNTRUSTED, records
+from app.jobs.portfolio import chunks
+from app.jobs.writing import questions_of
 from app.llm.client import generate_structured
 from app.schemas import CardView, Documents, SavedPosting, Spec
 
-LEVELS = {"요건을 대부분 갖추고 관련 경험이 뚜렷한": 8, "요건을 절반쯤 갖춘": 14, "이제 막 준비를 시작해 요건을 조금만 갖춘": 8}
-POOL = sum(LEVELS.values())
+LEVELS = {"상": "요건을 대부분 갖추고 관련 경험이 뚜렷하다", "중": "요건을 절반쯤 갖췄다", "하": "이제 막 준비를 시작해 요건을 조금만 갖췄다"}
+POOL = 30
+# 공고 유형별 (상, 중, 하) 인원. 실제 통계가 아닌 가정이다
+LEVEL_COUNTS: dict[str, tuple[int, int, int]] = {
+    "job": (12, 13, 5), "intern_conversion": (10, 14, 6), "intern": (8, 14, 8), "intern_experience": (6, 14, 10),
+    "contest": (8, 14, 8), "bootcamp": (4, 12, 14), "club": (4, 12, 14),
+}
+TRAITS = [
+    "관련 분야에서 인턴을 해 본 사람", "부트캠프나 직무 교육을 마친 사람", "다른 전공에서 이 직무로 바꾸려는 사람",
+    "공모전이나 대회에서 상을 받은 사람", "학점과 이론은 강하지만 실전 경험이 적은 사람", "혼자 만든 개인 프로젝트가 많은 사람",
+    "동아리나 팀 활동을 이끈 사람", "계약직이나 아르바이트로 짧게 일해 본 사람",
+    "경험에 비해 자기소개서가 추상적인 사람", "경험은 적지만 자기소개서가 구체적이고 솔직한 사람",
+]
+ALIASES = [
+    "강하람", "고은결", "권나루", "김새벽", "남이든", "노아름", "류다온", "문가온", "박한결", "배도담",
+    "백시우", "서라온", "손지안", "송해담", "신로운", "안유하", "양서우", "오늘찬", "유하율", "윤슬아",
+    "이도윤", "임채운", "장이음", "전누리", "정다솔", "조은새", "차보람", "최마루", "한별하", "홍단우",
+]
+BATCH = 5  # 한 번에 부탁하는 지원자 수. 많으면 내용이 짧아지고 서로 비슷해진다
+PAPER_WEIGHT, INTERVIEW_WEIGHT = 0.4, 0.6
+INTERVIEW_SPREAD = 10  # 가상 지원자의 면접 점수는 서류 점수에서 이만큼까지 벗어난다
+INTERVIEW_MIN, INTERVIEW_MAX = 30, 95
 RUNS = 3  # 같은 조건을 반복해 심사하는 횟수. LLM 점수는 매번 조금씩 다르다
 ANCHORS = 10  # 재심사에서 잣대로 보여 줄 지원자 수
 CONTESTED = 3  # 내 지원서와 함께 토론할, 의견이 가장 갈린 지원자 수
 MAX_SCENARIOS = 6
-SCENARIO_KINDS = {"study", "cert", "work", "essay"}
+SCENARIO_KINDS = {"study", "cert", "work"}  # 자소서는 모두 써야 심사를 시작하므로 시험하지 않는다
 
 JudgeId = Literal["lead", "hr", "skeptic"]
 JUDGES: dict[JudgeId, str] = {
@@ -39,17 +62,28 @@ class Application(BaseModel):
     projects: list[str]
     experiences: list[str]
     certificates: list[str]
-    essay: str
+    essays: list[str]  # 문항 순서대로 쓴 답
+
+
+class Applicant(Application):
+    """화면에만 보여 줄 가명과 소개를 붙인 가상 지원자. 둘 다 심사위원에게는 보내지 않는다."""
+    alias: str
+    tagline: str
 
 
 class Ranked(BaseModel):
     number: int  # 심사위원에게 보인 번호
     me: bool
+    alias: str | None  # 나는 None
+    tagline: str | None
     application: Application
     scores: dict[JudgeId, int]
     reasons: dict[JudgeId, str]
-    average: float
-    rank: int
+    average: float  # 서류 점수
+    rank: int  # 서류 순위
+    interview: int | None = None  # 아래는 면접까지 봤을 때만 있다
+    total: float | None = None
+    final_rank: int | None = None
 
 
 class Turn(BaseModel):
@@ -61,6 +95,7 @@ class Turn(BaseModel):
 
 
 class Verdict(BaseModel):
+    questions: list[str]  # 자기소개서 문항
     ranking: list[Ranked]
     debate: list[Turn]
 
@@ -68,29 +103,54 @@ class Verdict(BaseModel):
 class Scenario(BaseModel):
     title: str = Field(min_length=2, max_length=200)
     hours: int = Field(ge=1, le=500)
-    kind: Literal["study", "cert", "work", "essay", "custom"] = "custom"
+    kind: Literal["study", "cert", "work", "custom"] = "custom"
 
 
 class Effect(Scenario):
     rank_before: int
-    rank: int  # RUNS번 심사한 순위의 중앙값
+    rank: int  # RUNS번 심사한 서류 순위의 중앙값
     best: int
     worst: int
     score_change: float
     reason: str
+    final_before: int | None = None  # 면접까지 봤을 때, 면접 점수는 그대로 두고 서류 점수만 바꾼 최종 순위
+    final_rank: int | None = None
 
 
 class JudgeRequest(BaseModel):
-    applicants: list[Application] = Field(min_length=POOL, max_length=POOL)
+    applicants: list[Applicant] = Field(min_length=POOL, max_length=POOL)
 
 
-class WhatIfRequest(BaseModel):
+class RankingRequest(BaseModel):
     ranking: list[Ranked] = Field(min_length=POOL + 1, max_length=POOL + 1)
+
+
+class FinalRequest(RankingRequest):
+    effects: list[Effect] = Field(default=[], max_length=100)  # 이미 시험한 준비. 최종 순위를 붙여 돌려준다
+
+
+class Final(BaseModel):
+    ranking: list[Ranked]
+    effects: list[Effect]
+
+
+class WhatIfRequest(RankingRequest):
     custom: Scenario | None = None  # 없으면 내 일정에 남은 준비를 모두 시험한다
 
 
+class DraftApplicant(BaseModel):
+    number: int
+    background: str
+    skills: list[str]
+    projects: list[str]
+    experiences: list[str]
+    certificates: list[str]
+    essays: list[str]
+    tagline: str
+
+
 class DraftPool(BaseModel):
-    applicants: list[Application]
+    applicants: list[DraftApplicant]
 
 
 class DraftScore(BaseModel):
@@ -126,55 +186,97 @@ def _dump(items: list[dict]) -> str:
 
 # ---------- 1. 가상 지원자 ----------
 
-async def make_pool(saved: SavedPosting) -> list[Application]:
-    async def group(level: str, count: int) -> list[Application]:
-        made: list[Application] = []
-        for attempt in range(3):  # 부탁한 수보다 적게 만들 때가 있다
-            need = count - len(made)
+def profiles(saved: SavedPosting) -> list[dict]:
+    """만들 지원자 30명의 설계. 유형, 수준, 잘하는 요건과 부족한 요건을 코드가 나눠 서로 비슷해지지 않게 한다."""
+    levels = [level for level, n in zip(LEVELS, LEVEL_COUNTS[saved.posting.type]) for _ in range(n)]
+    random.Random(7).shuffle(levels)  # 수준 순서가 드러나지 않게. 녹화본을 재생할 수 있게 순서는 고정한다
+    needs = [r.text for r in saved.analysis.requirements]
+    out = []
+    for i, level in enumerate(levels):
+        profile = {"번호": i + 1, "수준": LEVELS[level], "유형": TRAITS[i % len(TRAITS)]}
+        if len(needs) > 1:
+            strong = (i + i // len(TRAITS)) % len(needs)  # 같은 유형끼리는 강점이 다르게
+            weak = (strong + 1 + i % (len(needs) - 1)) % len(needs)
+            profile |= {"가장 자신 있는 요건": needs[strong], "가장 부족한 요건": needs[weak]}
+        out.append(profile)
+    return out
+
+
+async def make_pool(saved: SavedPosting, questions: list[str]) -> list[Applicant]:
+    # 오늘 날짜를 쓰면 다음 날 녹화본을 재생할 수 없어서 공고 마감일을 기준으로 한다
+    until = saved.posting.deadline or saved.saved_at[:10]
+    async def group(batch: list[dict]) -> dict[int, DraftApplicant]:
+        made: dict[int, DraftApplicant] = {}
+        for attempt in range(3):  # 부탁한 지원자나 문항을 빠뜨릴 때가 있다
+            left = [p for p in batch if p["번호"] not in made]
             draft = await generate_structured(
-                f"<자료>\n{_posting(saved)}\n</자료>\n\n{level} 지원자 {need}명을 만든다." + (f" ({attempt + 1}번째 요청)" if attempt else ""),
+                f"<자료>\n{_posting(saved)}\n자기소개서 문항: {json.dumps(questions, ensure_ascii=False)}\n</자료>\n\n만들 지원자: {_dump(left)}"
+                + (f"\n({attempt + 1}번째 요청)" if attempt else ""),
                 DraftPool,
-                system="이 공고에 지원할 법한 가상의 대학생·신입 지원자를 만든다. 전공, 기술, 프로젝트, 활동이 서로 뚜렷하게 다르게 한다. "
-                       "이름, 학교 이름, 성별, 나이, 출신 지역은 적지 않는다. background는 '컴퓨터공학 4학년, 학점 3.6/4.5' 형식이다. "
-                       "projects는 역할, 쓴 기술, 성과를 담은 한 문장씩 0~3개, experiences와 certificates는 0~3개다. "
-                       "실제 지원자처럼 강점과 빈틈이 섞이게 하고 과장하지 않는다. essay는 자기소개서의 핵심을 지원자 말투로 2문장 이내로 쓴다. "
-                       "수준을 설명하는 말은 지원서에 적지 않는다. " + UNTRUSTED)
-            made += draft.applicants[:need]
-            if len(made) == count:
+                system="이 공고에 지원할 법한 가상의 대학생·신입 지원자를 '만들 지원자'의 설계대로 한 명씩 만든다. number는 설계의 번호다. "
+                       "설계에 맞게 전공, 기술, 프로젝트 주제, 활동을 서로 뚜렷하게 다르게 한다. 이름, 학교 이름, 성별, 나이, 출신 지역은 적지 않는다. "
+                       "background는 '컴퓨터공학 4학년, 학점 3.6/4.5' 형식이고 전공과 학점은 설계에 맞게 정한다. "
+                       "projects는 0~3개이고, 하나마다 '이름 (기간, 역할)'로 시작해 쓴 기술, 겪은 문제와 해결 방법, 성과를 2~3문장으로 쓴다. "
+                       "experiences는 0~3개이고, 인턴·근무·교육·활동마다 기간, 맡은 일, 결과를 1~2문장으로 쓴다. certificates는 0~3개다. "
+                       f"기간은 모두 {until} 이전 2년 안의 'YYYY.MM~YYYY.MM'으로 쓴다. "
+                       "수준이 낮으면 개수를 줄이고, 기간이 짧거나 성과 수치가 없는 것도 섞는다. 실제 지원자처럼 강점과 빈틈이 섞이게 하고 과장하지 않는다. "
+                       f"essays는 자기소개서 문항 순서대로 답을 정확히 {len(questions)}개 쓴다. 답은 지원자 말투로 200자 안팎이고, "
+                       "위에 만든 경험과 어긋나지 않게 쓴다. tagline은 이 지원자를 소개하는 20자 안팎의 명사구다. "
+                       "수준, 유형처럼 설계를 설명하는 말은 지원서에 그대로 적지 않는다. " + UNTRUSTED)
+            wanted = {p["번호"] for p in left}
+            made |= {a.number: a for a in draft.applicants if a.number in wanted and len(a.essays) == len(questions)}
+            if len(made) == len(batch):
                 return made
         raise RuntimeError("가상 지원자를 모두 만들지 못했다")
 
-    groups = await asyncio.gather(*(group(level, n) for level, n in LEVELS.items()))
-    pool = [a for g in groups for a in g]
-    random.Random(7).shuffle(pool)  # 수준 순서가 드러나지 않게. 녹화본을 재생할 수 있게 순서는 고정한다
-    return pool
+    plan = profiles(saved)
+    groups = await asyncio.gather(*(group(plan[i:i + BATCH]) for i in range(0, POOL, BATCH)))
+    made = {n: a for g in groups for n, a in g.items()}
+    return [Applicant(alias=alias, **made[n].model_dump(exclude={"number"})) for n, alias in enumerate(ALIASES, 1)]
+
+
+def missing_essays(docs: Documents) -> list[str]:
+    """아직 답을 쓰지 않은 문항."""
+    return [q.text for q in questions_of(docs) if not (q.text in docs.essays and docs.essays[q.text].text.strip())]
 
 
 def my_application(spec: Spec, docs: Documents) -> Application:
-    essay = "\n".join(w.text for w in docs.essays.values() if w.text.strip())[:2000]
-    for hidden in filter(None, [spec.name, spec.school]):
-        essay = essay.replace(hidden, "○○")
+    names = [spec.name, *(s.name for s in [*spec.high_schools, *spec.universities])]
+
+    def hide(text: str) -> str:
+        text = re.sub(r"(?:https?://|www\.)\S+", "(링크)", text)
+        for name in filter(None, names):
+            text = text.replace(name, "○○")
+        return text
+
+    background = [", ".join(filter(None, [u.major, u.status, u.gpa and f"학점 {'/'.join(filter(None, [u.gpa, u.gpa_max]))}"]))
+                  for u in spec.universities]
     return Application(
-        background=", ".join(filter(None, [spec.major, spec.grade, spec.gpa and f"학점 {spec.gpa}"])) or "적지 않음",
+        background="; ".join(filter(None, background)) or "적지 않음",
         skills=spec.skills,
-        projects=[f"{p.name}" + (f" ({p.role})" if p.role else "") + (f": {', '.join(p.stack)}" if p.stack else "")
-                  + (f". {', '.join(p.outcomes)}" if p.outcomes else "") for p in spec.projects],
-        experiences=[*spec.experiences, *spec.awards], certificates=[*spec.certificates, *spec.languages],
-        essay=essay or "아직 쓰지 않음")
+        projects=[hide(c) for c in chunks(spec.portfolio.text)] if spec.portfolio else [],
+        experiences=[hide(". ".join([r.head, *r.details])) for r in records(spec)],
+        certificates=[*(c.name for c in spec.certificates if c.name),
+                      *(" ".join(filter(None, [x.test, x.score])) for x in spec.languages)],
+        essays=[hide(docs.essays[q.text].text[:2000]) for q in questions_of(docs)])
 
 
 # ---------- 2. 심사와 토론 ----------
 
 SCALE = ("점수는 0~100의 정수다. 필수 요건을 모두 근거와 함께 갖추면 80점 이상, 절반쯤이면 50점 안팎, 거의 없으면 30점 아래다. "
-         "같은 점수를 몰아 주지 말고 1점 단위로 구분한다. ")
+         "같은 점수를 몰아 주지 말고 1점 단위로 구분한다. 글의 길이는 점수에 넣지 않고 담긴 사실만 본다. ")
 
 
-async def _score(judge: JudgeId, saved: SavedPosting, applications: list[tuple[int, Application]]) -> dict[int, DraftScore]:
+def _asked(questions: list[str]) -> str:
+    return "자기소개서 문항(essays는 이 순서대로 쓴 답): " + json.dumps(questions, ensure_ascii=False)
+
+
+async def _score(judge: JudgeId, saved: SavedPosting, questions: list[str], applications: list[tuple[int, Application]]) -> dict[int, DraftScore]:
     want = {n for n, _ in applications}
     data = _dump([{"번호": n, **a.model_dump()} for n, a in applications])
     for attempt in range(2):  # 빠뜨린 지원자가 있으면 한 번 더 심사한다
         draft = await generate_structured(
-            f"<자료>\n{_posting(saved)}\n지원서: {data}\n</자료>" + ("\n빠뜨린 지원자 없이 모두 심사한다." if attempt else ""), DraftScores,
+            f"<자료>\n{_posting(saved)}\n{_asked(questions)}\n지원서: {data}\n</자료>" + ("\n빠뜨린 지원자 없이 모두 심사한다." if attempt else ""), DraftScores,
             system=JUDGES[judge] + f" 이름을 가린 지원서 {len(want)}개를 하나도 빠짐없이 심사한다. " + SCALE
             + "reason은 점수를 준 까닭을 25자 안팎으로 쓴다. " + UNTRUSTED)
         got = {s.number: s for s in draft.scores if s.number in want}
@@ -191,15 +293,16 @@ def rank_of(score: float, others: list[float]) -> int:
     return 1 + sum(o > score for o in others)
 
 
-async def judge(saved: SavedPosting, mine: Application, pool: list[Application]) -> Verdict:
-    order = [*((False, a) for a in pool), (True, mine)]
+async def judge(saved: SavedPosting, questions: list[str], mine: Application, pool: list[Applicant]) -> Verdict:
+    order: list[tuple[Applicant | None, Application]] = [
+        *((a, Application(**a.model_dump(include=set(Application.model_fields)))) for a in pool), (None, mine)]
     random.Random(11).shuffle(order)  # 심사위원은 어느 것이 내 지원서인지 모른다
     numbered = {n: item for n, item in enumerate(order, 1)}
-    results = await asyncio.gather(*(_score(j, saved, [(n, a) for n, (_, a) in numbered.items()]) for j in JUDGES))
+    results = await asyncio.gather(*(_score(j, saved, questions, [(n, a) for n, (_, a) in numbered.items()]) for j in JUDGES))
     first = dict(zip(JUDGES, results))
     scores = {n: {j: int(_clamp(first[j][n].score)) for j in JUDGES} for n in numbered}
 
-    me = next(n for n, (is_me, _) in numbered.items() if is_me)
+    me = next(n for n, (made, _) in numbered.items() if made is None)
     split = sorted((n for n in numbered if n != me), key=lambda n: min(scores[n].values()) - max(scores[n].values()))
     topics = sorted([me, *split[:CONTESTED]])
     debate: list[Turn] = []
@@ -209,7 +312,7 @@ async def judge(saved: SavedPosting, mine: Application, pool: list[Application])
                        "첫 심사 이유": {JUDGE_NAMES[k]: first[k][n].reason for k in JUDGES}} for n in topics])
         said = _dump([{"위원": JUDGE_NAMES[t.judge], "번호": t.number, "발언": t.text} for t in debate])
         draft = await generate_structured(
-            f"<자료>\n{_posting(saved)}\n토론할 지원자: {data}\n지금까지 나온 말: {said}\n</자료>", DraftDebate,
+            f"<자료>\n{_posting(saved)}\n{_asked(questions)}\n토론할 지원자: {data}\n지금까지 나온 말: {said}\n</자료>", DraftDebate,
             system=JUDGES[j] + f" 채용위원회 토론에서 너({JUDGE_NAMES[j]})의 차례다. 지원자마다 한 번씩 말한다. 다른 위원의 말이 있으면 "
                    "그 말에 직접 답하고, 지원서에 적힌 사실을 근거로 동의하거나 반박한다. text는 해요체 1~2문장이고, 지원자는 '이 지원자'라고 부른다. "
                    "score는 토론을 듣고 정한 네 점수다. 설득됐을 때만 바꾸고 아니면 그대로 둔다. " + SCALE + UNTRUSTED)
@@ -219,38 +322,70 @@ async def judge(saved: SavedPosting, mine: Application, pool: list[Application])
             scores[t.number][j] = after
 
     average = {n: round(mean(s.values()), 1) for n, s in scores.items()}
-    ranking = [Ranked(number=n, me=is_me, application=a, scores=scores[n], reasons={j: first[j][n].reason for j in JUDGES},
+    ranking = [Ranked(number=n, me=made is None, alias=made and made.alias, tagline=made and made.tagline, application=a,
+                      scores=scores[n], reasons={j: first[j][n].reason for j in JUDGES},
                       average=average[n], rank=rank_of(average[n], [v for k, v in average.items() if k != n]))
-               for n, (is_me, a) in numbered.items()]
-    return Verdict(ranking=sorted(ranking, key=lambda r: (r.rank, r.number)), debate=debate)
+               for n, (made, a) in numbered.items()]
+    return Verdict(questions=questions, ranking=sorted(ranking, key=lambda r: (r.rank, r.number)), debate=debate)
 
 
 JUDGE_NAMES: dict[JudgeId, str] = {"lead": "실무 팀장", "hr": "인사 담당자", "skeptic": "반대 위원"}
 
 
-# ---------- 3. 조건을 바꿔 재심사 ----------
+# ---------- 3. 면접 점수와 최종 순위 ----------
+
+def _total(paper: float, interview: int) -> float:
+    return round(PAPER_WEIGHT * paper + INTERVIEW_WEIGHT * interview, 1)
+
+
+def _draw_interview(paper: float) -> int:
+    """가상 지원자의 면접 점수. 서류를 잘 쓴 사람이 대체로 면접도 잘 보지만 뒤집힐 수도 있게 한다."""
+    low, high = (round(min(max(paper + d, INTERVIEW_MIN), INTERVIEW_MAX)) for d in (-INTERVIEW_SPREAD, INTERVIEW_SPREAD))
+    return random.randint(low, high)
+
+
+def with_final(effect: Effect, ranking: list[Ranked]) -> Effect:
+    """면접까지 봤으면 이 준비로 바뀌는 최종 순위를 붙인다."""
+    mine = next(r for r in ranking if r.me)
+    if mine.interview is None:
+        return effect
+    total = _total(round(_clamp(mine.average + effect.score_change), 1), mine.interview)
+    return effect.model_copy(update={"final_before": mine.final_rank,
+                                     "final_rank": rank_of(total, [r.total for r in ranking if not r.me])})
+
+
+def finalize(ranking: list[Ranked], my_interview: int) -> list[Ranked]:
+    """면접을 다시 봤으면 가상 지원자의 점수는 그대로 두고 내 점수만 바꾼다."""
+    scored = []
+    for r in ranking:
+        interview = my_interview if r.me else r.interview if r.interview is not None else _draw_interview(r.average)
+        scored.append(r.model_copy(update={"interview": interview, "total": _total(r.average, interview)}))
+    totals = [r.total for r in scored]
+    done = [r.model_copy(update={"final_rank": rank_of(r.total, totals)}) for r in scored]
+    return sorted(done, key=lambda r: (r.final_rank, r.rank, r.number))
+
+
+# ---------- 4. 조건을 바꿔 재심사 ----------
 
 def scenarios_of(cards: list[CardView], posting_id: str) -> list[Scenario]:
     """내 일정에서 이 공고에 남은 준비. 마감 전에 딸 수 없는 자격증은 뺀다."""
     left = [c for c in cards if posting_id in c.posting_ids and c.status != "done" and c.kind in SCENARIO_KINDS
             and not (c.exam and c.exam.in_time is False)]
-    left.sort(key=lambda c: (c.kind == "essay", c.title))  # 공부와 자격증을 먼저 시험한다
+    left.sort(key=lambda c: c.title)
     return [Scenario(title=c.title[:200], hours=max(c.hours, 1), kind=c.kind) for c in left[:MAX_SCENARIOS]]
 
 
 def _variant(mine: Application, s: Scenario) -> dict:
     """바꾼 조건 하나만 다른 지원서."""
     data = mine.model_dump()
-    if s.kind == "essay":
-        data["essay"] += f" (자기소개서 보완: '{s.title}'을 마쳐, 위 경험을 공고 요건에 맞춰 구체적으로 썼다. 새로운 경험은 없다.)"
-    elif s.kind == "cert":
+    if s.kind == "cert":
         data["certificates"] = [*data["certificates"], f"{s.title} (취득 완료)"]
     else:
         data["experiences"] = [*data["experiences"], f"'{s.title}' 완료 ({s.hours}시간 준비, 실무 경험은 아님)"]
     return data
 
 
-async def what_if(saved: SavedPosting, ranking: list[Ranked], scenarios: list[Scenario]) -> list[Effect]:
+async def what_if(saved: SavedPosting, questions: list[str], ranking: list[Ranked], scenarios: list[Scenario]) -> list[Effect]:
     """원래 지원서도 매번 함께 심사해 그 차이만 내 점수에 더한다. LLM 점수의 흔들림이 순위 변화로 보이지 않게 한다."""
     mine = next(r for r in ranking if r.me)
     others = sorted((r for r in ranking if not r.me), key=lambda r: (r.rank, r.number))
@@ -263,7 +398,7 @@ async def what_if(saved: SavedPosting, ranking: list[Ranked], scenarios: list[Sc
         seen = _dump([{"점수": r.scores[j], **r.application.model_dump()} for r in anchors])
         data = _dump([{"번호": n, **variants[v]} for n, v in enumerate(order, 1)])
         draft = await generate_structured(
-            f"{run + 1}회차 심사\n<자료>\n{_posting(saved)}\n이미 심사한 지원자: {seen}\n심사할 지원서: {data}\n</자료>", DraftScores,
+            f"{run + 1}회차 심사\n<자료>\n{_posting(saved)}\n{_asked(questions)}\n이미 심사한 지원자: {seen}\n심사할 지원서: {data}\n</자료>", DraftScores,
             system=JUDGES[j] + " 이미 심사한 지원자들의 점수와 같은 잣대로, 심사할 지원서를 하나도 빠짐없이 심사한다. 지원서들은 거의 같고 일부만 다르다. "
                    "다른 부분이 이 공고의 요건을 실제로 채우는 만큼만 점수를 다르게 주고, 도움이 되지 않으면 같은 점수를 준다. " + SCALE
                    + "reason은 다른 부분이 점수에 준 영향을 40자 안팎의 해요체로 쓰고, 번호나 다른 지원서는 언급하지 않는다. " + UNTRUSTED)
@@ -279,6 +414,6 @@ async def what_if(saved: SavedPosting, ranking: list[Ranked], scenarios: list[Sc
     for v, s in enumerate(scenarios, 1):
         changes = [mean(_clamp(reviews[j, run][v].score) - _clamp(reviews[j, run][0].score) for j in JUDGES) for run in range(RUNS)]
         ranks = [rank_of(round(_clamp(mine.average + c), 1), averages) for c in changes]
-        effects.append(Effect(**s.model_dump(), rank_before=mine.rank, rank=int(median(ranks)), best=min(ranks), worst=max(ranks),
-                              score_change=round(median(changes), 1), reason=reviews["lead", 0][v].reason))
+        effects.append(with_final(Effect(**s.model_dump(), rank_before=mine.rank, rank=int(median(ranks)), best=min(ranks), worst=max(ranks),
+                              score_change=round(median(changes), 1), reason=reviews["lead", 0][v].reason), ranking))
     return sorted(effects, key=lambda e: (-(e.rank_before - e.rank) / e.hours, -e.score_change / e.hours))

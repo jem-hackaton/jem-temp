@@ -32,22 +32,64 @@ export type PostingType =
   | "contest"
   | "job";
 
-export type Project = { name: string; role: string | null; stack: string[]; outcomes: string[] };
+/** 모든 칸은 비워 둘 수 있다. 달은 YYYY-MM, 날짜는 YYYY-MM-DD */
+export type Military = { status: string | null; start: string | null; end: string | null };
+export type HighSchool = { name: string | null; start: string | null; end: string | null };
+export type University = {
+  name: string | null;
+  major: string | null;
+  start: string | null;
+  end: string | null;
+  status: string | null;
+  gpa: string | null;
+  gpa_max: string | null;
+};
+export type Career = {
+  employment: string | null;
+  company: string | null;
+  department: string | null;
+  start: string | null;
+  end: string | null; // 재직 중이면 null
+  position: string | null;
+  duties: string | null;
+};
+export type Activity = { kind: string | null; name: string | null; start: string | null; end: string | null; description: string | null };
+export type GlobalExperience = {
+  kind: string | null;
+  country: string | null;
+  start: string | null;
+  end: string | null;
+  language: string | null;
+  note: string | null;
+};
+export type Certificate = { name: string | null; issuer: string | null; acquired: string | null };
+export type LanguageScore = { test: string | null; score: string | null; acquired: string | null };
+export type Award = { name: string | null; organizer: string | null; date: string | null; description: string | null };
+/** 올린 PDF. text는 서버가 뽑은 글자이고, 읽지 못했으면 비어 있다 */
+export type Portfolio = { filename: string; size: number; uploaded_at: string; text: string };
 
 export type Spec = {
   name: string | null;
-  school: string | null;
-  major: string | null;
-  grade: string | null;
-  gpa: string | null;
+  birth_date: string | null;
+  gender: string | null;
+  email: string | null;
+  phone: string | null;
+  military: Military | null;
+  nationality: string | null;
+  veteran: string | null;
+  disability: string | null;
   desired_roles: string[];
+  high_schools: HighSchool[];
+  universities: University[];
+  careers: Career[];
+  activities: Activity[];
+  global_experiences: GlobalExperience[];
+  certificates: Certificate[];
+  languages: LanguageScore[];
+  awards: Award[];
   skills: string[];
-  projects: Project[];
-  experiences: string[];
-  certificates: string[];
-  awards: string[];
-  languages: string[];
   links: string[];
+  portfolio: Portfolio | null; // /api/spec/portfolio 로만 바꾼다. PUT /api/spec 에 보낸 값은 서버가 무시한다
 };
 
 export type Posting = {
@@ -185,6 +227,26 @@ export type Budget = {
   balance: number | null; // 음수면 부족한 시간
 };
 
+/** 준비할 공고를 고른 한 가지 방법. 함께 쓰는 카드는 한 번만 센다 */
+export type Choice = { posting_ids: string[]; card_ids: string[]; hours: number };
+
+/** 남은 시간 안에 몇 곳에 지원할 수 있는지 코드로 계산한 결과 (ADR 0023) */
+export type Optimization = {
+  daily_hours: number;
+  candidates: number;
+  by_deadline: Choice; // 마감 급한 순
+  best: Choice; // 골라서
+  exact: boolean; // false면 탐색 한도에 닿아, 찾은 것 중 가장 좋은 결과
+};
+
+/** 시연용 예시 데이터로 계산한 결과 */
+export type OptimizationExample = {
+  names: Record<string, string>;
+  cards: Record<string, string>;
+  deadlines: Record<string, number>; // 마감까지 남은 날
+  result: Optimization;
+};
+
 export type StudyToday = {
   card_id: string;
   card_title: string;
@@ -215,6 +277,7 @@ export type PlanView = {
   lines: Line[];
   prices: Price[]; // 불합격했거나 마감이 지난 공고는 빠진다
   budget: Budget;
+  optimization?: Optimization | null;
 };
 
 // ---- 개취뽀: 자소서 도우미 ----

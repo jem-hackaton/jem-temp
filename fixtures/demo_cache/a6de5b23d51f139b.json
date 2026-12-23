@@ -1,0 +1,34 @@
+{
+ "sentences": [
+  {
+   "text": "학식 알리미 개발에서 메뉴 조회 API 응답시간을 800ms에서 120ms로 개선한 경험을 바탕으로, 사용자에게 빠른 서비스를 제공하는 백엔드 개발자로 성장하고자 누리페이에 지원했습니다.",
+   "evidence_ids": [
+    "S14"
+   ],
+   "line_break": false
+  },
+  {
+   "text": "4인 팀에서 백엔드를 맡아 Spring Boot, MySQL, Redis를 활용했고, 완성한 서비스는 사용자 300명이 이용했습니다.",
+   "evidence_ids": [
+    "S13",
+    "S15"
+   ],
+   "line_break": false
+  },
+  {
+   "text": "응답시간 개선은 기능 구현에 그치지 않고 실제 이용자가 체감할 수 있는 품질을 고민하는 계기가 되었습니다.",
+   "evidence_ids": [],
+   "line_break": false
+  },
+  {
+   "text": "이 경험을 통해 성능을 고려한 API 개발이 서비스 품질을 뒷받침한다고 생각했습니다.",
+   "evidence_ids": [],
+   "line_break": false
+  },
+  {
+   "text": "Java와 Spring Boot를 바탕으로 누리페이의 백엔드 개발 업무를 배우고, 사용자 관점에서 안정적이고 효율적인 API를 만드는 데 기여하고 싶습니다.",
+   "evidence_ids": [],
+   "line_break": false
+  }
+ ]
+}

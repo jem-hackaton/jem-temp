@@ -1,0 +1,14 @@
+{
+ "scores": [
+  {
+   "number": 1,
+   "score": 63,
+   "reason": "실사용 API 성능 개선은 강점이지만 Docker·EC2 배포와 JUnit 근거가 없어요."
+  },
+  {
+   "number": 2,
+   "score": 63,
+   "reason": "API 성능 개선은 강점이고 Docker 수료는 실습 근거가 아니라 점수 차가 없어요."
+  }
+ ]
+}

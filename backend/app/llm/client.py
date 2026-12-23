@@ -110,3 +110,19 @@ async def generate_structured(prompt: str, schema: type[T], system: str | None =
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(result.model_dump_json(indent=1), encoding="utf-8")
     return result
+
+
+async def generate_speech(text: str, voice: str, style: str) -> bytes:
+    """글을 사람 목소리(mp3)로 바꾼다. LLM_PROVIDER와 상관없이 OpenAI를 쓴다. 데모 모드 지원."""
+    settings = get_settings()
+    path = _cache_path(cache_key("speech", settings.openai_tts_model, voice, style, text)).with_suffix(".mp3")
+
+    if settings.demo_mode == "replay":
+        return path.read_bytes()
+
+    response = await get_openai_client().audio.speech.create(
+        model=settings.openai_tts_model, voice=voice, input=text, instructions=style, response_format="mp3", timeout=20)
+    if settings.demo_mode == "record":
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(response.content)
+    return response.content
