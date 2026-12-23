@@ -10,8 +10,8 @@ from app.schemas import (Analysis, Card, CardSource, Documents, EssayQuestion, P
 A = {"X-User-Id": "00000000-0000-4000-8000-00000000000a"}
 B = {"X-User-Id": "00000000-0000-4000-8000-00000000000b"}
 USER = A["X-User-Id"]
-SPEC = Spec(name=None, school=None, major=None, grade=None, gpa=None, desired_roles=[], skills=["Java"], projects=[],
-            experiences=["API 응답 800ms를 120ms로 개선"], certificates=[], awards=[], languages=[], links=[])
+SPEC = Spec.model_validate({"skills": ["Java"], "activities": [
+    {"kind": None, "name": "API 응답 800ms를 120ms로 개선", "start": None, "end": None, "description": None}]})
 URL = "/api/saved/a/documents"
 QUESTIONS = "/api/saved/a/questions"
 
