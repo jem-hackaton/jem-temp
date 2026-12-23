@@ -7,10 +7,13 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-plex-sans);
+  --font-sans: "Pretendard Variable", Pretendard, system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+  --font-pixel: "Neo둥근모", ui-monospace, monospace;
+  --font-mono: var(--font-pixel);
   --color-urgent: var(--urgent);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-plex-sans);
+  --color-phosphor: var(--phosphor);
+  --color-phosphor-ink: var(--phosphor-ink);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -50,74 +53,30 @@
 }
 
 :root {
-  --background: oklch(0.99 0.003 165);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.44 0.1 165);
-  --urgent: oklch(0.56 0.2 32);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.6 0.1 165);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.8 0.13 165);
-  --urgent: oklch(0.72 0.17 35);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  color-scheme: dark;
+  /* 앰버색 글자: CRT 화면의 형광색. 밝은 면으로 쓸 때 위에 올리는 글자는 phosphor-ink */
+  --phosphor: #ffb14a;
+  --phosphor-ink: #5c0019;
+  --urgent: #ff8595;
+  --background: #120407;
+  --foreground: #fff;
+  --card: #22090f;
+  --card-foreground: #fff;
+  --popover: #22090f;
+  --popover-foreground: #fff;
+  --primary: #ba083c;
+  --primary-foreground: #fff;
+  --secondary: rgb(255 255 255 / 14%);
+  --secondary-foreground: #fff;
+  --muted: rgb(255 255 255 / 9%);
+  --muted-foreground: #d3bfc3;
+  --accent: rgb(255 255 255 / 14%);
+  --accent-foreground: #fff;
+  --destructive: #ff8595;
+  --border: rgb(255 255 255 / 20%);
+  --input: rgb(255 255 255 / 32%);
+  --ring: #ffb14a;
+  --radius: 0.5rem;
 }
 
 @layer base {
@@ -130,4 +89,80 @@
   html {
     @apply font-sans;
   }
+}
+
+/* 화면 뼈대 */
+@utility page {
+  @apply mx-auto w-full max-w-7xl flex-1 px-4 pt-10 pb-24 sm:px-6 sm:pt-14;
+}
+@utility page-title {
+  @apply text-4xl leading-tight font-bold tracking-tight break-keep sm:text-5xl;
+}
+
+/* 유리 패널: 배경 빛 위에서도 흰 글자가 읽히도록 어둡게 깐다 */
+@utility glass {
+  @apply rounded-lg border backdrop-blur-xl;
+  background-color: rgb(24 5 10 / 66%);
+}
+
+/* CRT 화면: 데이터가 주인공인 곳(공고 메뉴, 절약 시간, 에이전트 작업 과정)에만 쓴다 */
+@utility crt {
+  @apply font-pixel text-phosphor;
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.75rem / 1.25rem;
+  border: 1px solid rgb(255 177 74 / 35%);
+  background: radial-gradient(ellipse at 50% 40%, #1c0a35 0%, #0b0412 55%, #040104 100%);
+  box-shadow:
+    0 0 70px -18px rgb(255 140 50 / 55%),
+    inset 0 0 70px rgb(0 0 0 / 80%);
+  text-shadow: 0 0 9px rgb(255 140 50 / 60%);
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(rgb(0 0 0 / 16%) 0 1px, transparent 1px 3px);
+  }
+}
+/* CRT 안에서 선택된 줄: 형광색으로 채우고 글자를 반전 */
+@utility crt-inverse {
+  background-color: var(--phosphor);
+  color: var(--phosphor-ink);
+  text-shadow: none;
+}
+@utility crt-on {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: crt-on 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+@keyframes crt-on {
+  from {
+    transform: scale(0.9, 0.01);
+    filter: brightness(5);
+  }
+  55% {
+    transform: scale(1, 0.02);
+    filter: brightness(4);
+  }
+}
+
+/* 메뉴 이름과 숫자 사이를 잇는 점선 */
+@utility leader {
+  flex: 1;
+  min-width: 1rem;
+  height: 0.125rem;
+  background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 8px);
+  opacity: 0.55;
+}
+
+/* 페이지 위쪽을 가로지르는 빛 */
+@utility aurora {
+  background:
+    radial-gradient(38% 9% at 30% 47%, rgb(255 205 150 / 85%), transparent),
+    radial-gradient(55% 12% at 68% 52%, rgb(247 183 234 / 80%), transparent),
+    radial-gradient(70% 16% at 25% 58%, rgb(231 105 120 / 65%), transparent),
+    radial-gradient(75% 20% at 72% 68%, rgb(131 126 231 / 75%), transparent),
+    radial-gradient(60% 18% at 15% 76%, rgb(80 70 200 / 55%), transparent),
+    linear-gradient(#120407, #3a0a16 42%, #2a0a2c 70%, #120407);
 }

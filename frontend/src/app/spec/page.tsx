@@ -41,12 +41,12 @@ export default function SpecPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6">
-      <h1 className="text-2xl font-bold">내 스펙</h1>
-      <p className="mt-2 break-keep text-muted-foreground">한 번만 등록해 두면 모든 공고와 비교할 때 써요.</p>
+    <main className="page max-w-5xl">
+      <h1 className="page-title">내 스펙</h1>
+      <p className="mt-3 text-lg break-keep">한 번만 등록해 두면 모든 공고와 비교할 때 써요.</p>
 
-      <form onSubmit={parse} className="mt-6 space-y-3">
-        <label className="block space-y-1.5 text-sm font-medium">
+      <form onSubmit={parse} className="glass mt-8 space-y-4 p-4 sm:p-8">
+        <label className="flex flex-col gap-2 text-sm font-medium">
           <span>이력서나 메모 붙여 넣기</span>
           <Textarea
             required
@@ -74,8 +74,8 @@ export default function SpecPage() {
       </form>
 
       {spec && (
-        <section className="mt-8 border-t pt-6">
-          <h2 className="text-lg font-semibold">
+        <section className="glass mt-6 p-4 sm:p-8">
+          <h2 className="text-2xl font-bold">
             {parsed && !saved ? "정리한 내용을 확인하고 저장하세요" : "저장된 스펙"}
           </h2>
           <SpecForm
@@ -89,7 +89,7 @@ export default function SpecPage() {
           {saved && (
             <p role="status" className="mt-4 text-sm">
               저장했어요.{" "}
-              <Link href="/" className="font-medium text-primary underline underline-offset-4">
+              <Link href="/" className="font-medium text-phosphor underline underline-offset-4">
                 나와 겹치는 공고 보기
               </Link>
             </p>

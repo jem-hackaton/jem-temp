@@ -42,7 +42,7 @@ const LINE_FIELDS = [
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <label className="block space-y-1.5 text-sm">
+    <label className="flex flex-col gap-2 text-sm">
       <span className="font-medium">{label}</span>
       {children}
     </label>
@@ -79,7 +79,7 @@ export function SpecForm({ initial, onSave }: { initial: Spec; onSave: (spec: Sp
   }
 
   return (
-    <form onSubmit={submit} className="mt-4 space-y-5">
+    <form onSubmit={submit} className="mt-6 space-y-6">
       <div className="grid gap-4 sm:grid-cols-2">
         {TEXT_FIELDS.map(([k, label]) => (
           <Field key={k} label={label}>
@@ -96,7 +96,7 @@ export function SpecForm({ initial, onSave }: { initial: Spec; onSave: (spec: Sp
       <fieldset className="space-y-4">
         <legend className="mb-2 text-sm font-medium">프로젝트</legend>
         {projects.map((p) => (
-          <div key={p.id} className="space-y-3 rounded-xl bg-card p-4 ring-1 ring-foreground/10">
+          <div key={p.id} className="space-y-3 rounded-lg border bg-white/5 p-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="프로젝트 이름">
                 <Input value={p.name} onChange={(e) => edit(p.id, { name: e.target.value })} />

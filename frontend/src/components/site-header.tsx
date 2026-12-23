@@ -4,7 +4,35 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
+import { daysLeft, ddayLabel } from "@/lib/postings";
 import { cn } from "@/lib/utils";
+
+/** 맨 위 띠배너: 스펙이 없으면 등록 안내, 있으면 담은 공고 중 가장 빠른 마감 */
+function Notice() {
+  const { me } = useApp();
+  const next = me?.saved
+    .map((s) => ({ posting: s.posting, days: daysLeft(s.posting.deadline) }))
+    .filter((s): s is typeof s & { days: number } => s.days !== null && s.days >= 0)
+    .sort((a, b) => a.days - b.days)[0];
+  const box =
+    "flex min-h-11 items-center justify-center gap-3 rounded-lg bg-primary px-4 py-2 text-center text-sm font-semibold break-keep";
+
+  if (me && !me.spec)
+    return (
+      <Link href="/spec" className={cn(box, "hover:underline")}>
+        내 스펙을 등록하면 나와 겹치는 공고부터 보여 드려요.
+      </Link>
+    );
+  if (next)
+    return (
+      <Link href="/plan" className={cn(box, "group")}>
+        <span className="shrink-0">가장 빠른 마감</span>
+        <span className="shrink-0 font-pixel text-base font-normal">{ddayLabel(next.days)}</span>
+        <span className="truncate font-medium group-hover:underline">{next.posting.title}</span>
+      </Link>
+    );
+  return <p className={box}>공고를 담으면 마감에 맞춰 준비할 일을 정리해 드려요.</p>;
+}
 
 export function SiteHeader() {
   const pathname = usePathname();
@@ -17,39 +45,40 @@ export function SiteHeader() {
   ];
   return (
     <>
-      <header className="sticky top-0 z-10 border-b bg-background">
-        <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-6 px-4 sm:px-6">
-          <Link href="/" className="text-lg font-bold text-primary">
+      <div className="px-3 pt-3 sm:px-5">
+        <Notice />
+      </div>
+      <header className="sticky top-3 z-10 mx-3 mt-3 sm:mx-5">
+        <div className="glass flex h-16 items-center justify-between gap-2 px-3 sm:px-6">
+          <Link href="/" className="shrink-0 font-pixel text-xl text-phosphor sm:text-[2rem]">
             개취뽀
           </Link>
-          <nav aria-label="주 메뉴" className="flex h-full gap-4 sm:gap-6">
+          <nav aria-label="주 메뉴" className="flex sm:gap-2">
             {items.map(({ href, label, count }) => (
               <Link
                 key={href}
                 href={href}
                 aria-current={pathname === href ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-1.5 border-b-2 border-transparent text-sm text-muted-foreground hover:text-foreground",
-                  pathname === href && "border-primary font-semibold text-foreground",
+                  "flex h-10 items-center gap-1.5 rounded-full px-2.5 text-sm font-semibold whitespace-nowrap hover:bg-white/15 sm:px-5 sm:text-base",
+                  pathname === href && "bg-primary hover:bg-primary",
                 )}
               >
                 {label}
-                {!!count && <span className="text-primary tabular-nums">{count}</span>}
+                {!!count && <span className="font-pixel text-base font-normal text-phosphor">{count}</span>}
               </Link>
             ))}
           </nav>
         </div>
-      </header>
-      {(error || loadError) && (
-        <div role="alert" className="border-b bg-urgent/10 text-sm">
-          <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
+        {(error || loadError) && (
+          <div role="alert" className="mt-2 flex items-center justify-between gap-3 rounded-lg border border-urgent bg-card px-4 py-2 text-sm sm:px-6">
             <p>{error ?? loadError}</p>
             <Button variant="outline" size="sm" onClick={error ? clearError : reload}>
               {error ? "닫기" : "다시 불러오기"}
             </Button>
           </div>
-        </div>
-      )}
+        )}
+      </header>
     </>
   );
 }
