@@ -18,7 +18,12 @@ export function SiteHeader() {
     { href: "/spec", label: "내 스펙" },
   ];
   return (
-    <header className="sticky top-0 z-10 bg-background/85 pt-3 pb-1 backdrop-blur-sm">
+    <header
+      className={cn(
+        "sticky top-0 z-10 pb-1",
+        pathname === "/" ? "pt-6" : "bg-background/85 pt-3 backdrop-blur-sm", // 소개 화면은 첫 패널이 메뉴 뒤까지 올라온다
+      )}
+    >
       <div className="wrap">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl bg-card p-2 md:flex-nowrap md:pl-4">
         <Link href="/" className="flex h-10 shrink-0 items-center gap-2 rounded-lg px-1 text-xl font-extrabold tracking-tight">
