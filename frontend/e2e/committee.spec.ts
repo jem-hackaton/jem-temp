@@ -143,6 +143,7 @@ test("자소서 확인 → 서류 순위와 준비 효과 → 면접 보러 가�
   await page.getByRole("button", { name: "답변 시작하기" }).click();
   await page.evaluate(() => ((window as unknown as { __say: string }).__say = "느려서요"));
   await page.getByRole("button", { name: "답변 끝내기" }).click();
+  await page.getByRole("button", { name: "이 답변 제출하기" }).click();
   await page.getByRole("link", { name: "취업 시뮬레이션으로 가기" }).click();
 
   // 돌아오면 서류 결과가 그대로 있고, 기록을 골라야 최종 순위를 매긴다

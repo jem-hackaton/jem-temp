@@ -277,6 +277,8 @@ for (let n = 0; n < 8; n++) {
   await click(button("답변 시작하기"), null);
   await sleep(n === 0 ? 3 : 1);
   await click(button("답변 끝내기"), null);
+  await sleep(n === 0 ? 3 : 1); // 받아 적은 답변을 보여 준다
+  await click(button("이 답변 제출하기"), null);
   await page.waitForFunction((q) => document.querySelector('[aria-label="면접장"] h2')?.textContent !== q, question);
 }
 await click(back);

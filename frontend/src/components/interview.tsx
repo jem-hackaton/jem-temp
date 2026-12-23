@@ -3,6 +3,7 @@
 import { Volume2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { AnswerReview } from "@/components/answer-review";
 import { MannerClips } from "@/components/manner-clips";
 import { ScoreMark } from "@/components/score-mark";
 import { Button } from "@/components/ui/button";
@@ -53,7 +54,7 @@ function MannerNumbers({ signals, className }: { signals: AnswerSignals; classNa
 
 const INTRO = [
   ["질문 4개에 답해요", "AI 면접관이 이 공고와 내 스펙, 여기서 쓴 자소서를 읽고 물어봐요. 답이 모호하면 꼬리 질문이 이어져요."],
-  ["질문을 듣고 말로 답해요", "면접관이 질문을 읽어 줘요. '답변 시작하기'를 누른 뒤 말하고, 다 말하면 '답변 끝내기'를 눌러요."],
+  ["질문을 듣고 말로 답해요", "면접관이 질문을 읽어 줘요. '답변 시작하기'를 누른 뒤 말하고, '답변 끝내기'를 누르면 받아 적은 답변을 확인하고 제출해요."],
   ["답변마다 평가받아요", "끝나면 점수와 모범 답안, 말 속도와 군말을 알려 드려요. 화상 면접은 시선, 자세, 손동작이 흐트러진 순간을 짧은 영상으로 보여 드려요."],
 ];
 
@@ -188,6 +189,7 @@ export function InterviewRoom({
   const [mode, setMode] = useState<Mode>("video");
   const [answering, setAnswering] = useState(false);
   const [elapsed, setElapsed] = useState(0);
+  const [draft, setDraft] = useState<{ answer: string; signals: AnswerSignals } | null>(null); // 말은 끝냈고 아직 제출하지 않은 답변
   const videoRef = useRef<HTMLVideoElement>(null);
   const tracker = useRef<MannerTracker | null>(null);
   const answerStart = useRef(0);
@@ -283,6 +285,7 @@ export function InterviewRoom({
         voice.stop();
         stopDevices();
       }
+      setDraft(null); // 실패하면 남겨서 다시 제출할 수 있게 한다
       onChange(next);
       const asked = next.turns.at(-1);
       if (!next.report && asked?.answer === null) ask(asked.question);
@@ -305,6 +308,7 @@ export function InterviewRoom({
 
   const startAnswer = () => {
     setError(null);
+    setDraft(null);
     voice.stop(); // 면접관 목소리가 답변으로 인식되지 않게 한다
     if (mode === "voice") void keepAwake();
     tracker.current?.reset();
@@ -323,6 +327,7 @@ export function InterviewRoom({
     const spoken = await speech.finish();
     const seconds = Math.min(3600, Math.round((performance.now() - answerStart.current) / 100) / 10);
     const camera = tracker.current?.summary() ?? null;
+    const clip = (await recording) ?? null;
     setBusy(null);
     if (!spoken.text) {
       setError("답변을 알아듣지 못했어요. 마이크를 확인하고 다시 답변해 주세요.");
@@ -342,8 +347,14 @@ export function InterviewRoom({
       chars_per_min: spoken.chars_per_min,
       fillers: spoken.fillers,
     };
-    if (interview) clips.put(interview.turns.length - 1, (await recording) ?? null);
-    await run("answer", { answer: spoken.text.slice(0, 3000), signals });
+    if (interview) clips.put(interview.turns.length - 1, clip); // 다시 답변하면 새 클립으로 바뀐다
+    setDraft({ answer: spoken.text.slice(0, 3000), signals });
+  };
+
+  const submitAnswer = () => {
+    if (!draft) return;
+    voice.stop(); // 다시 듣던 질문이 다음 질문과 겹치지 않게 한다
+    void run("answer", draft);
   };
 
   const live = devices !== "off" && !interview?.report;
@@ -401,7 +412,7 @@ export function InterviewRoom({
           </>
         )}
       </div>
-      {mode === "voice" && (
+      {mode === "voice" && !draft && (
         <div className="flex flex-col items-center gap-3">
           {/* 원과 막대가 바뀌어도 아래 버튼이 움직이지 않게 높이를 고정한다 */}
           <div className="grid h-60 w-full place-items-center sm:h-72">
@@ -410,7 +421,7 @@ export function InterviewRoom({
           <p className="text-lg font-medium tabular-nums">{answering ? `답변 중 ${clock}` : "AI 면접관"}</p>
         </div>
       )}
-      <div hidden={mode === "voice"} className="relative mx-auto max-w-3xl overflow-hidden rounded-2xl bg-secondary">
+      <div hidden={mode === "voice" || !!draft} className="relative mx-auto max-w-3xl overflow-hidden rounded-2xl bg-secondary">
         {/* 거울처럼 보이게 좌우만 뒤집는다. 분석은 원본 영상으로 한다 */}
         <video ref={videoRef} muted playsInline aria-label="내 모습" className="aspect-[4/3] w-full -scale-x-100 object-cover" />
         {mode === "video" && devices === "on" && (
@@ -428,7 +439,17 @@ export function InterviewRoom({
           </div>
         )}
       </div>
-      {devices === "on" && inProgress && (
+      {draft && (
+        <AnswerReview
+          text={draft.answer}
+          seconds={draft.signals.seconds}
+          large={mode === "voice"}
+          busy={!!busy}
+          onSubmit={submitAnswer}
+          onRetry={startAnswer}
+        />
+      )}
+      {devices === "on" && inProgress && !draft && (
         <div className="flex flex-wrap items-center justify-center gap-2">
           {waitingForMe &&
             (answering ? (
