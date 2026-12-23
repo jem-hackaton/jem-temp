@@ -107,6 +107,7 @@
   - `POST /api/spec/parse` `{text}` → 스펙 초안(저장 안 함). `PUT /api/spec`: 저장
   - `POST /api/saved` `{posting_id}`, `POST /api/saved/import` `{text, url?}`, `POST /api/saved/{id}/analyze` `{text?}`, `DELETE /api/saved/{id}`
   - `GET /api/plan`: 준비 일정(카드, 먼저 할 일, 주의). `POST /api/plan/sync`: 새 요건을 기존 카드와 합침(LLM). `PATCH /api/plan/cards/{id}` `{status}`: 카드 옮기기
+  - `POST /api/saved/{id}/questions` `{text, limit}`: 자소서 문항 직접 추가(`limit`은 최대 글자 수, 없으면 null). `PUT`, `DELETE .../questions/{question_id}`: 수정(답 유지), 삭제(답도 삭제). 모두 `GET .../documents`와 같은 응답
   - `GET /api/saved/{id}/documents`: 이력서, 문항별 자소서. `POST` 같은 주소 `{question, action, text, note}` → 글 하나(`question`이 null이면 이력서, `action`은 `draft`/`evaluate`/`improve`/`restore`)
   - `POST /api/saved/{id}/interview` `{action, answer}` (`start`/`answer`/`finish`) → 면접 진행 상태. 평가는 끝난 뒤에만 나온다
   - `PATCH /api/saved/{id}` `{rejected}`: 불합격 표시. `GET /api/saved/{id}/recycle`: 남은 준비 시간. `POST` 같은 주소 → 그 준비로 갈 수 있는 공고와 추가 시간

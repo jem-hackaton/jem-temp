@@ -1,15 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { InterviewRoom } from "@/components/interview";
 import { Page } from "@/components/page";
+import { QuestionForm } from "@/components/question-form";
+import { Button } from "@/components/ui/button";
 import { WritingEditor } from "@/components/writing-editor";
 import { useApp } from "@/hooks/use-app";
 import { request } from "@/lib/api";
 import { daysLeft, ddayLabel, prepareHref, type PrepareTab } from "@/lib/postings";
-import type { DocumentsView } from "@/lib/types";
+import type { DocumentsView, EssayQuestionInput } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const TABS: { id: PrepareTab; label: string }[] = [
@@ -22,11 +24,32 @@ export function Prepare() {
   const params = useSearchParams();
   const id = params.get("posting") ?? "";
   // 공고를 바꾸면 이전 공고의 글이 남지 않게 새로 만든다
-  return <PreparePosting key={id} id={id} tab={params.get("tab")} question={params.get("q")} />;
+  return (
+    <PreparePosting
+      key={id}
+      id={id}
+      tab={params.get("tab")}
+      question={params.get("q")}
+      questionId={params.get("n")}
+    />
+  );
 }
 
-function PreparePosting({ id, tab, question }: { id: string; tab: string | null; question: string | null }) {
+/** question은 준비 일정에서 고른 문항 글, questionId는 이 화면에서 고른 문항 */
+function PreparePosting({
+  id,
+  tab,
+  question,
+  questionId,
+}: {
+  id: string;
+  tab: string | null;
+  question: string | null;
+  questionId: string | null;
+}) {
+  const router = useRouter();
   const { me } = useApp();
+  const [form, setForm] = useState<"add" | "edit" | null>(null);
   const [docs, setDocs] = useState<DocumentsView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const posting = me?.saved.find((s) => s.posting.id === id)?.posting;
@@ -54,7 +77,35 @@ function PreparePosting({ id, tab, question }: { id: string; tab: string | null;
     );
 
   const active = TABS.find((t) => t.id === tab)?.id ?? "resume";
-  const current = docs?.questions.find((q) => q.text === question) ?? docs?.questions[0];
+  const current =
+    docs?.questions.find((q) => q.id === questionId) ??
+    (question ? docs?.questions.find((q) => q.text === question) : docs?.questions[0]);
+  const adding = form === "add" || !current; // 일정에서 온 문항이 아직 없으면 그 글로 추가 폼을 연다
+  const essayHref = (questionId?: string) =>
+    prepareHref(id, "essay") + (questionId ? `&n=${encodeURIComponent(questionId)}` : "");
+  const select = (questionId?: string) => router.replace(essayHref(questionId), { scroll: false });
+  const questionsPath = `/api/saved/${encodeURIComponent(id)}/questions`;
+
+  const saveQuestion = async (input: EssayQuestionInput) => {
+    const d =
+      form === "edit" && current
+        ? await request<DocumentsView>("PUT", `${questionsPath}/${current.id}`, input)
+        : await request<DocumentsView>("POST", questionsPath, input);
+    setDocs(d);
+    if (form !== "edit") select(d.questions.at(-1)!.id);
+    setForm(null);
+  };
+  const deleteQuestion = async () => {
+    if (!current || !window.confirm("이 문항을 지울까요? 써 둔 답도 함께 지워져요.")) return;
+    try {
+      setDocs(await request<DocumentsView>("DELETE", `${questionsPath}/${current.id}`));
+      setForm(null);
+      setError(null);
+      select();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "알 수 없는 오류가 났어요.");
+    }
+  };
   const days = daysLeft(posting.deadline);
 
   return (
@@ -124,44 +175,86 @@ function PreparePosting({ id, tab, question }: { id: string; tab: string | null;
           />
         </div>
       )}
-      {docs && active === "essay" && current && (
+      {docs && active === "essay" && (
         <div className="mt-8">
-          {docs.questions_basis === "common" && (
-            <p className="mb-3 text-sm break-keep text-muted-foreground">
-              공고에 문항이 없어 자주 나오는 문항을 넣었어요. 담은 공고에서 원문을 붙여 넣으면 실제 문항으로 바뀌어요.
-            </p>
+          {docs.questions.length === 0 && (
+            <p className="mb-3 break-keep text-muted-foreground">이 공고의 자기소개서 문항을 추가해 주세요.</p>
           )}
-          <ol className="mb-8 divide-y border-y">
-            {docs.questions.map((q, i) => (
-              <li key={q.text}>
-                <Link
-                  href={prepareHref(id, "essay", q.text)}
-                  replace
-                  aria-current={q === current ? "true" : undefined}
-                  className={cn(
-                    "flex gap-4 px-3 py-4 break-keep hover:bg-muted",
-                    q === current && "bg-tint font-semibold text-brand",
-                  )}
-                >
-                  <span className="tabular-nums">{i + 1}.</span>
-                  <span className="flex-1">{q.text}</span>
-                  {docs.essays[q.text] && (
-                    <span className="shrink-0 font-semibold tabular-nums text-brand">
-                      {docs.essays[q.text].evaluation ? `${docs.essays[q.text].evaluation!.score}점` : "작성 중"}
-                    </span>
-                  )}
-                </Link>
-              </li>
-            ))}
-          </ol>
-          <WritingEditor
-            key={current.text}
-            postingId={id}
-            question={current.text}
-            limit={current.limit}
-            writing={docs.essays[current.text] ?? null}
-            onSaved={(w) => setDocs((d) => d && { ...d, essays: { ...d.essays, [current.text]: w } })}
-          />
+          {docs.questions.length > 0 && (
+            <ol className="mb-4 divide-y border-y">
+              {docs.questions.map((q, i) => (
+                <li key={q.id}>
+                  <Link
+                    href={essayHref(q.id)}
+                    onClick={() => setForm(null)}
+                    replace
+                    aria-current={q === current ? "true" : undefined}
+                    className={cn(
+                      "flex gap-4 px-3 py-4 break-keep hover:bg-muted",
+                      q === current && "bg-tint font-semibold text-brand",
+                    )}
+                  >
+                    <span className="tabular-nums">{i + 1}.</span>
+                    <span className="min-w-0 flex-1 break-words">{q.text}</span>
+                    {q.limit && (
+                      <span className="shrink-0 font-normal text-muted-foreground tabular-nums">
+                        {q.limit.toLocaleString()}자
+                      </span>
+                    )}
+                    {docs.essays[q.text] && (
+                      <span className="shrink-0 font-semibold tabular-nums text-brand">
+                        {docs.essays[q.text].evaluation ? `${docs.essays[q.text].evaluation!.score}점` : "작성 중"}
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          )}
+          {adding || form === "edit" ? (
+            <QuestionForm
+              key={adding ? "form-add" : `form-${current?.id}`}
+              initial={adding ? { text: (!current && question) || "", limit: null } : current!}
+              submitLabel={adding ? "문항 추가" : "저장"}
+              onSubmit={saveQuestion}
+              onCancel={
+                docs.questions.length > 0
+                  ? () => {
+                      setForm(null);
+                      if (!current) select();
+                    }
+                  : undefined
+              }
+            />
+          ) : (
+            <div className="mb-8 flex flex-wrap gap-2">
+              <Button variant="outline" onClick={() => setForm("add")}>
+                문항 추가
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setForm("edit");
+                  select(current.id); // 글이 바뀌어도 같은 문항을 가리키게 한다
+                }}
+              >
+                고른 문항 수정
+              </Button>
+              <Button variant="ghost" onClick={deleteQuestion}>
+                고른 문항 삭제
+              </Button>
+            </div>
+          )}
+          {current && (
+            <WritingEditor
+              key={current.id}
+              postingId={id}
+              question={current.text}
+              limit={current.limit}
+              writing={docs.essays[current.text] ?? null}
+              onSaved={(w) => setDocs((d) => d && { ...d, essays: { ...d.essays, [current.text]: w } })}
+            />
+          )}
         </div>
       )}
     </Page>

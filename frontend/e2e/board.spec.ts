@@ -65,8 +65,7 @@ async function mockApi(page: Page) {
     resume: null,
     essays: {},
     interview: null,
-    questions: [{ text: "협업 경험(700자)", limit: 700 }],
-    questions_basis: "original",
+    questions: [],
   };
   await signIn(page);
   await page.route(API, async (route) => {
@@ -114,6 +113,22 @@ async function mockApi(page: Page) {
         }
       }
       return json(now);
+    }
+    if (path.includes("/questions")) {
+      const qid = path.split("/questions/")[1];
+      const i = docs.questions.findIndex((q) => q.id === qid);
+      if (req.method() === "POST") docs.questions.push({ id: `q${docs.questions.length + 1}`, ...req.postDataJSON() });
+      else {
+        const old = docs.questions[i].text;
+        const answer = docs.essays[old];
+        delete docs.essays[old];
+        if (req.method() === "DELETE") docs.questions.splice(i, 1);
+        else {
+          docs.questions[i] = { id: qid, ...req.postDataJSON() };
+          if (answer) docs.essays[docs.questions[i].text] = answer;
+        }
+      }
+      return json(docs);
     }
     if (path.endsWith("/documents")) {
       if (req.method() === "GET") return json(docs);
@@ -267,7 +282,11 @@ test("자소서 초안 → 평가 → 질문에 답해 개선 → 점수 변화"
   await page.getByRole("link", { name: "이력서·자소서·면접 준비" }).click();
   await page.getByRole("link", { name: "자기소개서" }).click();
 
-  const answer = page.getByRole("textbox", { name: "협업 경험(700자)" });
+  await page.getByRole("textbox", { name: "문항", exact: true }).fill("협업 경험");
+  await page.getByLabel("최대 글자 수").fill("700");
+  await page.getByRole("button", { name: "문항 추가" }).click();
+
+  const answer = page.getByRole("textbox", { name: "협업 경험" });
   await expect(answer).toBeVisible(); // 탭이 바뀌기 전에 이력서의 "초안 쓰기"를 누르지 않게 기다린다
   await page.getByRole("button", { name: "초안 쓰기" }).click();
   await expect(answer).toHaveValue(/API 형식을 맞췄습니다/);
@@ -284,6 +303,39 @@ test("자소서 초안 → 평가 → 질문에 답해 개선 → 점수 변화"
 
   await page.reload();
   await expect(answer).toHaveValue("오류가 6건에서 1건으로 줄었습니다.");
+});
+
+test("자소서 문항 추가 → 수정해도 쓰던 글 유지 → 삭제", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/postings");
+  await page.getByRole("button", { name: "서버 인턴 담기" }).click();
+  await page.getByRole("link", { name: /담은 공고/ }).click();
+  await page.getByRole("link", { name: "이력서·자소서·면접 준비" }).click();
+  await page.getByRole("link", { name: "자기소개서" }).click();
+
+  const add = async (text: string, limit: string) => {
+    await page.getByRole("textbox", { name: "문항", exact: true }).fill(text);
+    await page.getByLabel("최대 글자 수").fill(limit);
+    await page.getByRole("button", { name: "문항 추가" }).click();
+    await expect(page.getByRole("textbox", { name: text })).toBeVisible();
+  };
+  await add("지원 동기", "500");
+  await page.getByRole("button", { name: "문항 추가" }).click();
+  await add("협업 경험", "");
+
+  await page.getByRole("link", { name: /지원 동기/ }).click();
+  await page.getByRole("textbox", { name: "지원 동기" }).fill("아직 저장하지 않은 글");
+  await page.getByRole("button", { name: "고른 문항 수정" }).click();
+  await page.getByRole("textbox", { name: "문항", exact: true }).fill("지원 이유");
+  await page.getByLabel("최대 글자 수").fill("5");
+  await page.getByRole("button", { name: "저장" }).click();
+  await expect(page.getByRole("textbox", { name: "지원 이유" })).toHaveValue("아직 저장하지 않은 글");
+  await expect(page.getByText("12 / 5자")).toBeVisible();
+
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "고른 문항 삭제" }).click();
+  await expect(page.getByRole("link", { name: /지원 이유/ })).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "협업 경험" })).toBeVisible();
 });
 
 test("AI 면접 → 꼬리 질문 → 답변별 피드백", async ({ page }) => {
