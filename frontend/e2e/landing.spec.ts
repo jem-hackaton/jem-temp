@@ -42,7 +42,7 @@ test("움직임을 줄이도록 설정하면 도와주는 것을 아래로 차�
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   const journey = page.getByRole("region", { name: "할 수 있는 일" });
-  for (const name of ["공고 찾기", "일정 짜기", "공부와 자격증", "자소서 쓰기", "취업 시뮬레이션", "AI 면접"]) {
+  for (const name of ["공고 찾기", "일정 관리", "공부와 자격증", "자소서 쓰기", "취업 시뮬레이션", "AI 면접"]) {
     const title = journey.getByRole("heading", { name, exact: true });
     await title.scrollIntoViewIfNeeded();
     await expect(title).toBeInViewport();

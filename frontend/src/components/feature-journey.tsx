@@ -9,9 +9,9 @@ import type { ArtName } from "@/lib/art";
 
 const CHAPTERS: { title: string; body: string; art: ArtName }[] = [
   { title: "공고 찾기", body: "채용, 인턴, 부트캠프, 공모전을 한곳에서 봐요. 내 스펙과 겹치는 공고부터 보여요.", art: "magnifier" },
-  { title: "일정 짜기", body: "마감일부터 거꾸로 할 일을 나눠요. 먼저 할 일과 시간이 모자란 공고도 알려 줘요.", art: "cubes" },
-  { title: "공부와 자격증", body: "준비할 시간에 맞춰 공부를 날짜별로 나누고, 마감 전에 볼 수 있는 시험을 찾아요.", art: "book" },
-  { title: "자소서 쓰기", body: "문항별로 초안을 쓰고, 평가받고, 고친 뒤 점수 변화를 봐요.", art: "papers" },
+  { title: "일정 관리", body: "마감일부터 거꾸로 할 일을 나눠요. 먼저 할 일과 시간이 모자란 공고도 알려 줘요.", art: "cubes" },
+  { title: "공부와 자격증", body: "일정 관리에서 준비할 시간에 맞춰 공부를 날짜별로 나누고, 마감 전에 볼 수 있는 시험을 찾아요.", art: "book" },
+  { title: "자소서 쓰기", body: "일정 관리나 담은 공고에서 문항별로 초안을 쓰고, 평가받고, 고친 뒤 점수 변화를 봐요.", art: "papers" },
   { title: "취업 시뮬레이션", body: "가상 지원자와 함께 심사받고, 어떤 준비가 순위를 올리는지 확인해요.", art: "chairs" },
   { title: "AI 면접", body: "면접관의 질문에 말로 답하고, 끝나면 답변별 피드백을 받아요.", art: "mic" },
 ];
