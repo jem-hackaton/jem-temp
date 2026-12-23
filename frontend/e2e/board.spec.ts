@@ -135,7 +135,7 @@ test("자소서 문항 추가 → 수정해도 쓰던 글 유지 → 삭제", as
 });
 
 
-test("담은 공고 → 정렬을 바꾸고, 지원 상태로 거르고, 결과를 묻는다", async ({ page }) => {
+test("담은 공고 → 정렬을 바꾸고, 지원 상태로 거르고, 상태는 공고 창에서만 본다", async ({ page }) => {
   await mockApi(page);
   const item = (id: string, due: string, score: number, over: Partial<SavedPosting> = {}): SavedPosting => ({
     posting: { ...POSTINGS[0], id, title: id, deadline: due },
@@ -161,9 +161,17 @@ test("담은 공고 → 정렬을 바꾸고, 지원 상태로 거르고, 결과�
   await expect(titles).toHaveText(["급한 공고", "붙은 공고", "결과 기다리는 공고", "지나간 공고", "잘 맞는 공고", "떨어진 공고"]);
   await expect(page.getByLabel("지원 요약")).toHaveText("지원 3곳, 서류 합격 1곳, 면접 대기 1곳, 최종 합격 1곳, 불합격 1곳");
 
-  // 마감이 지났는데 결과가 없는 공고에만 묻는다
-  await expect(page.getByText("서류 결과가 나왔나요?")).toHaveCount(1);
-  await expect(list.getByRole("listitem").filter({ hasText: "지나간 공고" })).toContainText("서류 결과가 나왔나요?");
+  // 목록에는 전형 상태와 합격/불합격이 없고, 공고를 누르면 보인다. 마감이 지났는데 결과가 없으면 묻는다
+  await expect(list.getByText(/1차|2차|합격|준비 중|결과 대기|나왔나요/)).toHaveCount(0);
+  await expect(list.getByRole("button")).toHaveCount(6); // 공고 제목뿐이다
+  for (const [name, status] of [["급한 공고", "1차 서류 준비 중"], ["지나간 공고", "서류 결과가 나왔나요?"], ["결과 기다리는 공고", "2차 면접 결과 대기"], ["떨어진 공고", "1차 서류 불합격"], ["붙은 공고", "최종 합격"]]) {
+    await list.getByRole("button", { name, exact: true }).click();
+    const dialog = page.getByRole("dialog", { name });
+    await expect(dialog.getByText(status, { exact: true })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: /1차 서류 불합격/ })).toBeVisible();
+    await dialog.getByRole("button", { name: "닫기" }).click();
+    await expect(dialog).toBeHidden();
+  }
 
   const pick = (name: string) => page.getByRole("group", { name: "지원 상태" }).getByRole("button", { name, exact: true }).click();
   await pick("준비 중 2");

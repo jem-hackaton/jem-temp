@@ -12,7 +12,7 @@ export const GROUPS: [Group, string][] = [
 export const expired = (s: SavedPosting) => (daysLeft(s.posting.deadline) ?? 0) < 0;
 
 /** 지금 상태를 한 줄로: 몇 차에서 결과를 기다리는지, 붙었는지, 떨어졌는지 */
-export function stageStatus(stages: Stage[]): string {
+function stageStatus(stages: Stage[]): string {
   const lost = stages.findIndex((s) => s.result === "rejected");
   if (lost >= 0) return `${lost + 1}차 ${stages[lost].name} 불합격`;
   const now = stages.findIndex((s) => s.result === null);
@@ -28,6 +28,13 @@ export function groupOf(s: SavedPosting, submitted: boolean): Group {
 
 /** 마감이 지났는데 첫 결과도 적지 않은 공고. 결과가 나왔는지 물어본다 */
 export const needsResult = (s: SavedPosting) => !s.rejected && !s.passed && expired(s) && !s.stages.some((x) => x.result);
+
+/** 공고 창에 보여 줄 지금 상태 */
+export function statusText(s: SavedPosting, group: Group): string {
+  const now = s.stages.findIndex((x) => x.result === null);
+  if (needsResult(s)) return `${s.stages[now].name} 결과가 나왔나요?`;
+  return group === "preparing" ? `${now + 1}차 ${s.stages[now].name} 준비 중` : stageStatus(s.stages);
+}
 
 /** 지금까지의 지원 결과. 냈는지 알 수 없는 공고는 세지 않는다 */
 export function summarize(saved: SavedPosting[], submitted: ReadonlySet<string>): string[] {

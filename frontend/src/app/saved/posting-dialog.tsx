@@ -16,8 +16,9 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useApp } from "@/hooks/use-app";
 import { deadlineLabel, interviewHref, prepareHref, safeUrl, TYPE_LABELS } from "@/lib/postings";
-import { stageStatus } from "@/lib/stages";
+import { needsResult, statusText, type Group } from "@/lib/stages";
 import type { Analysis, Line, Price, Requirement, SavedPosting, Stage } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 const KIND_LABELS: Record<Requirement["kind"], string> = {
   required: "필수",
@@ -132,6 +133,7 @@ function Requirements({ postingId, analysis, busy }: { postingId: string; analys
 /** 담은 공고 하나의 모든 내용. 목록에서 공고를 누르면 열린다 */
 export function PostingDialog({
   item,
+  group,
   price,
   counting,
   line,
@@ -143,6 +145,7 @@ export function PostingDialog({
   onClose,
 }: {
   item: SavedPosting;
+  group: Group;
   price?: Price;
   counting: boolean;
   line?: Line;
@@ -179,12 +182,12 @@ export function PostingDialog({
           <header className="flex items-start gap-4 border-b p-5 sm:items-center sm:gap-6 sm:px-8 sm:py-6">
             {typeof analysis?.score === "number" && <ScoreRing score={analysis.score} />}
             <div className="min-w-0 flex-1">
-              <p className="text-sm text-muted-foreground">
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
                 {TYPE_LABELS[posting.type]} <span className="font-medium text-foreground">{posting.org}</span>
-                <span className="ml-2 font-medium text-foreground sm:hidden">{deadlineLabel(posting.deadline)}</span>
-                {(rejected || item.passed) && (
-                  <strong className="ml-2 inline-block rounded-full bg-paper px-2.5 py-1 text-xs text-ink">{stageStatus(item.stages)}</strong>
-                )}
+                <span className="font-medium text-foreground sm:hidden">{deadlineLabel(posting.deadline)}</span>
+                <strong className={cn("rounded-full px-2.5 py-1 text-xs", needsResult(item) ? "bg-urgent/10 text-urgent" : rejected || item.passed ? "bg-paper text-ink" : "bg-tint text-foreground")}>
+                  {statusText(item, group)}
+                </strong>
               </p>
               <Dialog.Title className="mt-1 text-xl leading-snug font-semibold tracking-[-0.015em] break-keep wrap-anywhere sm:text-2xl">{posting.title}</Dialog.Title>
             </div>
