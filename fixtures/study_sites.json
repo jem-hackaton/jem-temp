@@ -240,6 +240,264 @@
    "name": "OWASP Top 10",
    "url": "https://owasp.org/www-project-top-ten/",
    "topics": "보안, 웹 취약점"
+  },
+  {
+   "id": "docker-start",
+   "name": "Docker 컨테이너 시작 과정",
+   "url": "https://docs.docker.com/learn/paths/get-started-with-docker-containers/",
+   "topics": "Docker 이미지 만들기, 컨테이너 실행 실습"
+  },
+  {
+   "id": "dockerfile",
+   "name": "첫 Dockerfile 쓰기",
+   "url": "https://docs.docker.com/learn/content/write-your-first-dockerfile/",
+   "topics": "Dockerfile, 이미지 빌드"
+  },
+  {
+   "id": "docker-compose",
+   "name": "Docker Compose 빠른 시작",
+   "url": "https://docs.docker.com/compose/gettingstarted/",
+   "topics": "Docker Compose, 여러 컨테이너 연결"
+  },
+  {
+   "id": "k8s-basics",
+   "name": "쿠버네티스 기초 학습 (한국어)",
+   "url": "https://kubernetes.io/ko/docs/tutorials/kubernetes-basics/",
+   "topics": "쿠버네티스 클러스터, 앱 배포, 스케일링"
+  },
+  {
+   "id": "spring-rest",
+   "name": "Spring으로 REST API 만들기",
+   "url": "https://spring.io/guides/gs/rest-service/",
+   "topics": "Spring Boot, REST API, 컨트롤러"
+  },
+  {
+   "id": "spring-jpa",
+   "name": "Spring Data JPA 시작하기",
+   "url": "https://spring.io/guides/gs/accessing-data-jpa/",
+   "topics": "JPA, ORM, 엔티티, 리포지토리"
+  },
+  {
+   "id": "spring-security",
+   "name": "Spring Security로 로그인 만들기",
+   "url": "https://spring.io/guides/gs/securing-web/",
+   "topics": "Spring Security, 인증, 로그인"
+  },
+  {
+   "id": "spring-test",
+   "name": "Spring 웹 계층 테스트하기",
+   "url": "https://spring.io/guides/gs/testing-web/",
+   "topics": "Spring 테스트, MockMvc, JUnit"
+  },
+  {
+   "id": "junit",
+   "name": "JUnit 사용 설명서",
+   "url": "https://docs.junit.org/current/user-guide/",
+   "topics": "JUnit, Java 단위 테스트"
+  },
+  {
+   "id": "pytest",
+   "name": "pytest 시작하기",
+   "url": "https://docs.pytest.org/en/stable/getting-started.html",
+   "topics": "pytest, Python 테스트"
+  },
+  {
+   "id": "python-data",
+   "name": "파이썬 자료 구조 (한국어)",
+   "url": "https://docs.python.org/ko/3/tutorial/datastructures.html",
+   "topics": "Python 리스트, 딕셔너리, 집합"
+  },
+  {
+   "id": "fastapi-sql",
+   "name": "FastAPI와 SQL 데이터베이스 (한국어)",
+   "url": "https://fastapi.tiangolo.com/ko/tutorial/sql-databases/",
+   "topics": "FastAPI, 데이터베이스 연결"
+  },
+  {
+   "id": "sql-join",
+   "name": "SQLZoo JOIN 실습",
+   "url": "https://sqlzoo.net/wiki/The_JOIN_operation",
+   "topics": "SQL JOIN, SQLD 연습"
+  },
+  {
+   "id": "sql-kit",
+   "name": "프로그래머스 SQL 고득점 Kit",
+   "url": "https://school.programmers.co.kr/learn/challenges?tab=sql_practice_kit",
+   "topics": "SQL 문제, SELECT, GROUP BY, JOIN, SQLD 연습"
+  },
+  {
+   "id": "sql-index",
+   "name": "Use The Index, Luke (인덱스와 튜닝)",
+   "url": "https://use-the-index-luke.com/",
+   "topics": "SQL 인덱스, 쿼리 성능 튜닝, MySQL"
+  },
+  {
+   "id": "postgres-tx",
+   "name": "PostgreSQL 트랜잭션",
+   "url": "https://www.postgresql.org/docs/current/tutorial-transactions.html",
+   "topics": "트랜잭션, 롤백"
+  },
+  {
+   "id": "postgres-explain",
+   "name": "PostgreSQL EXPLAIN 읽기",
+   "url": "https://www.postgresql.org/docs/current/using-explain.html",
+   "topics": "실행 계획, 쿼리 튜닝"
+  },
+  {
+   "id": "redis-types",
+   "name": "Redis 자료형",
+   "url": "https://redis.io/docs/latest/develop/data-types/",
+   "topics": "Redis 문자열, 해시, 정렬 집합"
+  },
+  {
+   "id": "algo-kit",
+   "name": "프로그래머스 코딩테스트 고득점 Kit",
+   "url": "https://school.programmers.co.kr/learn/challenges?tab=algorithm_practice_kit",
+   "topics": "코딩테스트 유형별 문제, 해시, DFS, BFS, 정렬, DP"
+  },
+  {
+   "id": "visualgo",
+   "name": "VisuAlgo (알고리즘 시각화)",
+   "url": "https://visualgo.net/en",
+   "topics": "자료구조, 정렬, 그래프, 트리"
+  },
+  {
+   "id": "git-branch",
+   "name": "Git 브랜치 배우기 (한국어 실습)",
+   "url": "https://learngitbranching.js.org/?locale=ko",
+   "topics": "Git 브랜치, merge, rebase"
+  },
+  {
+   "id": "gha-start",
+   "name": "GitHub Actions 빠른 시작 (한국어)",
+   "url": "https://docs.github.com/ko/actions/get-started/quickstart",
+   "topics": "첫 CI 워크플로 만들기"
+  },
+  {
+   "id": "http-overview",
+   "name": "HTTP 개요 (한국어)",
+   "url": "https://developer.mozilla.org/ko/docs/Web/HTTP/Guides/Overview",
+   "topics": "HTTP 요청, 응답, 프록시"
+  },
+  {
+   "id": "http-cors",
+   "name": "CORS 이해하기 (한국어)",
+   "url": "https://developer.mozilla.org/ko/docs/Web/HTTP/Guides/CORS",
+   "topics": "CORS, 웹 보안"
+  },
+  {
+   "id": "js-async",
+   "name": "프라미스와 async, await (한국어)",
+   "url": "https://ko.javascript.info/async",
+   "topics": "JavaScript 비동기"
+  },
+  {
+   "id": "react-state",
+   "name": "React State 관리하기 (한국어)",
+   "url": "https://ko.react.dev/learn/managing-state",
+   "topics": "React 상태 관리, Context, reducer"
+  },
+  {
+   "id": "react-effect",
+   "name": "React Effect로 동기화하기 (한국어)",
+   "url": "https://ko.react.dev/learn/synchronizing-with-effects",
+   "topics": "React useEffect, 데이터 불러오기"
+  },
+  {
+   "id": "next-start",
+   "name": "Next.js 앱 라우터 시작하기",
+   "url": "https://nextjs.org/docs/app/getting-started",
+   "topics": "Next.js App Router, 서버 컴포넌트"
+  },
+  {
+   "id": "ts-types",
+   "name": "TypeScript 기본 타입 (한국어)",
+   "url": "https://www.typescriptlang.org/ko/docs/handbook/2/everyday-types.html",
+   "topics": "TypeScript 타입, 인터페이스, 유니언"
+  },
+  {
+   "id": "aws-ec2",
+   "name": "Amazon EC2 시작하기 (한국어)",
+   "url": "https://docs.aws.amazon.com/ko_kr/AWSEC2/latest/UserGuide/EC2_GetStarted.html",
+   "topics": "AWS EC2, 서버 배포"
+  },
+  {
+   "id": "aws-s3",
+   "name": "Amazon S3 시작하기 (한국어)",
+   "url": "https://docs.aws.amazon.com/ko_kr/AmazonS3/latest/userguide/GetStartedWithS3.html",
+   "topics": "AWS S3, 파일 저장"
+  },
+  {
+   "id": "nginx",
+   "name": "nginx 입문 안내서",
+   "url": "https://nginx.org/en/docs/beginners_guide.html",
+   "topics": "nginx, 웹 서버, 리버스 프록시"
+  },
+  {
+   "id": "pandas",
+   "name": "pandas 10분 입문",
+   "url": "https://pandas.pydata.org/docs/user_guide/10min.html",
+   "topics": "pandas, 데이터 분석"
+  },
+  {
+   "id": "kaggle-pandas",
+   "name": "Kaggle pandas 실습",
+   "url": "https://www.kaggle.com/learn/pandas",
+   "topics": "pandas 실습, 데이터 전처리"
+  },
+  {
+   "id": "kaggle-ml",
+   "name": "Kaggle 머신러닝 입문",
+   "url": "https://www.kaggle.com/learn/intro-to-machine-learning",
+   "topics": "머신러닝 모델, 과적합"
+  },
+  {
+   "id": "kaggle-sql",
+   "name": "Kaggle 고급 SQL",
+   "url": "https://www.kaggle.com/learn/advanced-sql",
+   "topics": "SQL 윈도 함수, 데이터 분석"
+  },
+  {
+   "id": "pytorch-basics",
+   "name": "PyTorch 기본 익히기 (한국어)",
+   "url": "https://tutorials.pytorch.kr/beginner/basics/intro.html",
+   "topics": "PyTorch, 텐서, 딥러닝 학습"
+  },
+  {
+   "id": "system-design",
+   "name": "System Design Primer",
+   "url": "https://github.com/donnemartin/system-design-primer",
+   "topics": "시스템 설계, 대용량 트래픽, 캐시, 로드 밸런싱"
+  },
+  {
+   "id": "tech-interview",
+   "name": "신입 개발자 기술 면접 백과사전 (한국어)",
+   "url": "https://github.com/gyoogle/tech-interview-for-developer",
+   "topics": "운영체제, 네트워크, 데이터베이스, 자료구조, 기술 면접, 정보처리기사 이론"
+  },
+  {
+   "id": "cert-engineer",
+   "name": "Q-Net 정보처리기사 종목 정보",
+   "url": "https://www.q-net.or.kr/crf005.do?id=crf00503&jmCd=1320",
+   "topics": "정보처리기사 시험 과목, 응시 자격"
+  },
+  {
+   "id": "cert-sqld",
+   "name": "SQLD 시험 안내",
+   "url": "https://www.dataq.or.kr/www/sub/a_04.do",
+   "topics": "SQLD 시험 과목, 합격 기준"
+  },
+  {
+   "id": "cert-adsp",
+   "name": "ADsP 시험 안내",
+   "url": "https://www.dataq.or.kr/www/sub/a_06.do",
+   "topics": "ADsP 시험 과목, 합격 기준"
+  },
+  {
+   "id": "toeic-prep",
+   "name": "ETS 토익 준비 자료",
+   "url": "https://www.ets.org/toeic/test-takers/prepare.html",
+   "topics": "토익 예시 문제, 시험 준비"
   }
  ]
 }

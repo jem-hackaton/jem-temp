@@ -20,7 +20,7 @@ from app.jobs.analysis import UNTRUSTED
 from app.jobs.sources import today
 from app.llm.client import generate_structured
 from app.schemas import (Card, CardKind, CardSource, CardView, ExamId, ExamInfo, Focus, Plan, PlanView,
-                         SavedPosting)
+                         SavedPosting, Study, StudyToday)
 
 HOURS_PER_DAY = 4
 MERGEABLE = {"study", "cert", "essay"}
@@ -154,18 +154,19 @@ def fixed_cards(s: SavedPosting) -> Iterator[Card]:
 def tidy(plan: Plan, saved: list[SavedPosting]) -> Plan:
     """빠진 공고와 사라진 요건을 카드에서 빼고, 공고마다 정해진 카드를 채운다. 진행 상태는 유지한다."""
     valid = {(i.source.posting_id, i.source.text) for i in items_of(saved)}
+    ids = {s.posting.id for s in saved}
     merged = []
     for c in plan.cards:
         if not c.sources:
             continue
-        sources = [x for x in c.sources if (x.posting_id, x.text) in valid]
+        sources = [x for x in c.sources if (x.posting_id, x.text) in valid or (c.recommended and x.posting_id in ids)]
         if sources:
             merged.append(c.model_copy(update={"sources": sources}))
     status = {c.id: c.status for c in plan.cards if not c.sources}
     fixed = [c.model_copy(update={"status": status.get(c.id, "todo")}) for s in saved for c in fixed_cards(s)]
     cards = merged + fixed
-    ids = {c.id for c in cards}
-    return Plan(cards=cards, studies={k: v for k, v in plan.studies.items() if k in ids})
+    card_ids = {c.id for c in cards}
+    return Plan(cards=cards, studies={k: v for k, v in plan.studies.items() if k in card_ids})
 
 
 # ---------- 날짜, 우선순위, 충돌 (코드) ----------
@@ -306,9 +307,25 @@ def _warnings(cards: list[CardView], saved: list[SavedPosting]) -> list[str]:
     return out
 
 
+def _today(cards: list[CardView], studies: dict[str, Study]) -> list[StudyToday]:
+    """시작한 루틴마다 아직 안 끝낸 첫 날. 오늘 분량까지 끝낸 루틴은 뺀다."""
+    out = []
+    for c in cards:
+        study = studies.get(c.id)
+        if study is None or c.status == "done":
+            continue
+        n = next((i for i, d in enumerate(study.days) if not d.done), None)
+        if n is None or (late := _days(study.started_on, today()) - n) < 0:
+            continue
+        out.append(StudyToday(card_id=c.id, card_title=c.title, number=n + 1, total=len(study.days),
+                              title=study.days[n].title, tasks=study.days[n].tasks, late=late))
+    return out
+
+
 def build_view(plan: Plan, saved: list[SavedPosting]) -> PlanView:
     by_id = {s.posting.id: s for s in saved}
     views = (_view(c, by_id) for c in tidy(plan, saved).cards)
     cards = sorted((c for c in views if c), key=lambda c: (c.due or "9999", c.title))
-    return PlanView(cards=cards, focus=_focus(cards, by_id), warnings=_warnings(cards, [s for s in saved if not s.rejected]),
+    return PlanView(cards=cards, focus=_focus(cards, by_id), today=_today(cards, plan.studies),
+                    warnings=_warnings(cards, [s for s in saved if not s.rejected]),
                     saved_hours=sum(c.saved_hours for c in cards), needs_sync=bool(new_items(plan, saved)))

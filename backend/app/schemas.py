@@ -203,6 +203,7 @@ class Card(BaseModel):
     status: CardStatus = "todo"
     sources: list[CardSource] = []
     exam_id: ExamId | None = None
+    recommended: bool = False  # 공고의 요건이 아니라 추천을 보고 직접 넣은 자격증
 
 
 class Problem(BaseModel):
@@ -232,6 +233,7 @@ class Lesson(BaseModel):
 class StudyDay(BaseModel):
     title: str
     tasks: list[str]
+    sites: list[Site] = []  # 학습지를 열기 전에도 보여 줄 곳
     lesson: Lesson | None = None  # 그날 공부를 열 때 만든다
     answers: list[int] | None = None  # 마지막으로 낸 퀴즈 답
     done: bool = False
@@ -272,9 +274,21 @@ class Focus(BaseModel):
     reason: str
 
 
+class StudyToday(BaseModel):
+    """시작한 공부 루틴에서 오늘 할 분량."""
+    card_id: str
+    card_title: str
+    number: int  # 며칠째 분량인지 (1부터)
+    total: int
+    title: str
+    tasks: list[str]
+    late: int  # 밀린 날 수
+
+
 class PlanView(BaseModel):
     cards: list[CardView]
     focus: list[Focus]  # 먼저 할 일 (최대 3개)
+    today: list[StudyToday] = []
     warnings: list[str]
     saved_hours: int
     needs_sync: bool  # 아직 카드로 만들지 않은 요건이 있음
@@ -282,6 +296,20 @@ class PlanView(BaseModel):
 
 class CardUpdate(BaseModel):
     status: CardStatus
+
+
+class CertSuggestion(BaseModel):
+    exam_id: ExamId
+    name: str
+    reason: str
+    note: str | None  # 응시 자격처럼 미리 확인할 것
+    hours: int
+    posting_ids: list[str]  # 도움이 되는 공고
+    exam: ExamInfo | None
+
+
+class CertRequest(BaseModel):
+    posting_ids: list[str]
 
 
 class StudyView(BaseModel):

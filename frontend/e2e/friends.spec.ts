@@ -33,6 +33,7 @@ const card = (id: string, title: string, over: Partial<PlanCard> = {}): PlanCard
   status: "todo",
   sources: [],
   exam_id: null,
+  recommended: false,
   posting_ids: ["p2"],
   start: null,
   due: null,
@@ -44,7 +45,7 @@ const card = (id: string, title: string, over: Partial<PlanCard> = {}): PlanCard
 /** cards가 null이면 일정 API가 실패한다 */
 async function mockApi(page: Page, postings: SavedPosting[], cards: PlanCard[] | null = []) {
   const me: Me = { spec: null, saved: postings, storage: "supabase" };
-  const plan: PlanView = { cards: cards ?? [], focus: [], warnings: [], saved_hours: 0, needs_sync: false };
+  const plan: PlanView = { cards: cards ?? [], focus: [], today: [], warnings: [], saved_hours: 0, needs_sync: false };
   await signIn(page);
   await page.route(API, (route) => {
     const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type,authorization" };
