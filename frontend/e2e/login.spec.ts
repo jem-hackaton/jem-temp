@@ -106,7 +106,7 @@ test("소개 화면에서 시작하기를 누르면 바로 로그인하고 스�
     await expect(page.getByRole("navigation", { name: "주 메뉴" })).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
-  await page.getByRole("button", { name: "시작하기" }).click();
+  await page.getByRole("button", { name: "시작하기" }).first().click();
   await expect(page).toHaveURL(/\/spec$/);
   await expect(page.getByRole("button", { name: "로그아웃" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "주 메뉴" })).toBeVisible();
@@ -116,11 +116,11 @@ test("소개 화면에서 로그인을 취소하면 소개에 남고, 다시 시
   const google = { cancel: true };
   await mock(page, google);
   await page.goto("/");
-  await page.getByRole("button", { name: "시작하기" }).click();
+  await page.getByRole("button", { name: "시작하기" }).first().click();
   await expect(page.getByRole("banner").getByRole("alert")).toContainText("Google 로그인을 끝내지 못했어요.");
 
   google.cancel = false;
-  await page.getByRole("button", { name: "시작하기" }).click();
+  await page.getByRole("button", { name: "시작하기" }).first().click();
   await expect(page).toHaveURL(/\/spec$/);
 });
 
@@ -139,7 +139,7 @@ test("이미 로그인했으면 시작하기가 지금 할 일이 있는 화면�
     await page.goto("/");
     await expect(page.getByRole("button", { name: "로그아웃" })).toBeVisible();
     await expect(page).toHaveURL(/\/$/); // 누르기 전에는 소개에 머문다
-    await page.getByRole("button", { name: "시작하기" }).click();
+    await page.getByRole("button", { name: "시작하기" }).first().click();
     await expect(page).toHaveURL(url);
   }
 });
