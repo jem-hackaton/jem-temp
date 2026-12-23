@@ -47,7 +47,7 @@ function NextItem({ next }: { next: NextPosting }) {
         </details>
       </div>
       <div className="ml-auto text-right">
-        <p className="font-display text-2xl leading-none whitespace-nowrap text-brand">+{next.extra_hours}시간</p>
+        <p className="text-2xl leading-none whitespace-nowrap text-brand">+{next.extra_hours}시간</p>
         <p className="mt-1 text-xs text-muted-foreground">{next.saved ? "내 일정 기준" : "요건을 추정한 값"}</p>
         <div className="mt-2">
           {saved ? (
@@ -99,7 +99,7 @@ export function RecyclePanel({ postingId }: { postingId: string }) {
   };
 
   return (
-    <section aria-label="남은 준비" className="mt-6 space-y-5 border-t pt-6">
+    <section aria-label="남은 준비" className="space-y-5">
       {recycle?.spent_hours === 0 && (
         <p className="text-sm break-keep text-muted-foreground">
           완료한 준비가 없어 다시 쓸 시간을 셀 수 없어요. 이미 끝낸 일이 있으면 불합격을 취소하고{" "}
@@ -114,9 +114,9 @@ export function RecyclePanel({ postingId }: { postingId: string }) {
           <div className="feature">
             <p className="feature-title">
               여기에 쓴 {recycle.spent_hours}시간 중{" "}
-              <strong className="font-normal whitespace-nowrap">{recycle.kept_hours}시간</strong>은 남아 있어요.
+              <strong className="font-extrabold whitespace-nowrap">{recycle.kept_hours}시간</strong>은 남아 있어요.
             </p>
-            <ul className="mt-8 divide-y divide-foreground/15 border-t border-foreground/15">
+            <ul className="mt-8 divide-y divide-white/25 border-t border-white/25">
               {recycle.works
                 .filter((w) => w.kept > 0)
                 .map((w, i) => (
