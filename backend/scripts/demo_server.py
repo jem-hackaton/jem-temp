@@ -92,7 +92,6 @@ async def seed() -> None:
             plan = await call("POST", "/plan/sync")
         docker = next(c for c in plan["cards"] if "Docker" in c["title"])
         await call("POST", f"/plan/cards/{docker['id']}/study")
-        await call("POST", f"/plan/cards/{docker['id']}/study/0")
         question = (await call("POST", f"/saved/{ids[0]}/questions",
                                {"text": "누리페이에 지원한 동기를 써 주세요.", "limit": 500}))["questions"][0]["text"]
         await call("POST", f"/saved/{ids[0]}/documents", {"question": question, "action": "draft", "text": "", "note": ""})
