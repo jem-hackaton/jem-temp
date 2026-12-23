@@ -12,7 +12,7 @@ async function register(page: Page, label: string, total: number) {
   await page.getByRole("button", { name: "공고 직접 등록" }).click();
   await page.getByRole("button", { name: label }).click();
   await page.getByRole("button", { name: "공고 등록", exact: true }).click();
-  await expect(page.getByRole("button", { name: "다시 분석" })).toHaveCount(total); // 새 공고까지 분석이 끝나야 한다
+  await expect(page.getByRole("main").getByText(/^\d+점$/)).toHaveCount(total); // 새 공고까지 분석이 끝나야 한다
 }
 
 test("A사 등록 → 3개 완료 → B사 등록 → 재사용 적용 → 불합격 → 환승 → 남은 카드만 일정에", async ({ page, request }) => {

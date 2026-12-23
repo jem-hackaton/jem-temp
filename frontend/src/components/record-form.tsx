@@ -35,7 +35,7 @@ export function RecordForm({ item, onDone }: { item: SavedPosting; onDone: () =>
   return (
     <form
       aria-label="지원 기록"
-      className="mt-6 space-y-4 rounded-2xl bg-tint p-5"
+      className="mt-3 space-y-4"
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
@@ -93,7 +93,7 @@ export function RecordForm({ item, onDone }: { item: SavedPosting; onDone: () =>
           {busy ? "저장하는 중" : "기록 저장"}
         </Button>
         <Button variant="ghost" onClick={onDone} disabled={busy}>
-          취소
+          닫기
         </Button>
       </div>
     </form>

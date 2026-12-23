@@ -2,11 +2,11 @@
 export function ScoreRing({ score }: { score: number }) {
   return (
     <p
-      className="grid size-20 shrink-0 place-items-center rounded-full p-1.5"
+      className="grid size-16 shrink-0 place-items-center rounded-full p-1"
       style={{ background: `conic-gradient(var(--ring) ${score}%, var(--input) 0)` }}
     >
       <span className="flex size-full items-center justify-center rounded-full bg-card text-xs">
-        <strong className="text-2xl font-semibold tracking-tight">{score}</strong>점
+        <strong className="text-xl font-semibold tracking-tight">{score}</strong>점
       </span>
     </p>
   );

@@ -586,6 +586,16 @@ async def run_interview(posting_id: str, req: InterviewRequest, user: UserId) ->
     return interview.view(now)
 
 
+@router.post("/saved/{posting_id}/interview/voice", response_class=Response)
+async def interview_voice(posting_id: str, user: UserId) -> Response:
+    """지금 답할 질문을 읽은 소리(mp3). 읽을 글은 저장된 면접에서만 가져온다."""
+    await _get_saved(user, posting_id)
+    now = (await asyncio.to_thread(get_store().get_documents, user, posting_id)).interview
+    if now is None or now.report or now.turns[-1].answer is not None:
+        raise HTTPException(409, "지금 읽을 질문이 없어요.")
+    return Response(await _ai(interview.ask_aloud(now)), media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
+
+
 # ---------- 불합격한 준비 되살리기 ----------
 
 @router.get("/saved/{posting_id}/recycle")

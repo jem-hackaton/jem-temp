@@ -65,7 +65,7 @@ test("메뉴에는 없지만 주소로 들어가면 친구 목록이 보이고, 
   await expect(posting).toBeHidden();
 });
 
-for (const width of [375, 640, 1440]) {
+for (const width of [375, 640, 768, 1024, 1440]) {
   test(`${width}px에서 메뉴와 화면이 가로로 넘치지 않는다`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     const many = Array.from({ length: 12 }, (_, i) => saved(`p${i}`, `공고 ${i}`)); // 메뉴의 개수가 두 자리일 때
@@ -76,7 +76,8 @@ for (const width of [375, 640, 1440]) {
     await expect(page.getByText("A사 서버 개발 인턴")).toBeVisible();
 
     const nav = page.getByRole("navigation", { name: "주 메뉴" });
-    await expect(nav.getByRole("link")).toHaveCount(6);
+    await expect(nav.getByRole("link")).toHaveCount(7);
+    await nav.getByRole("link", { name: "지원 현황" }).click({ trial: true }); // 밀어서 마지막 메뉴까지 누를 수 있다
     const [navBox, logoBox, barBox] = await Promise.all([
       nav.boundingBox(),
       page.getByRole("link", { name: "취뽀챌린저" }).boundingBox(),

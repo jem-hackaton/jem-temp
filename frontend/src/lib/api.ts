@@ -72,17 +72,24 @@ async function authHeader(): Promise<Record<string, string>> {
 }
 
 /** 사용자별 JSON API. 실패하면 서버가 보낸 안내 문구로 에러를 던진다 */
-export async function request<T>(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<T> {
+export async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
   const res = await send(method, path, body);
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
+
+/** 소리처럼 JSON이 아닌 응답을 받는다 */
+export async function requestBlob(method: Method, path: string): Promise<Blob> {
+  return (await send(method, path)).blob();
+}
+
+type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 /** 로그인해야 받을 수 있는 파일 */
 export async function requestFile(path: string): Promise<Blob> {
   return (await send("GET", path)).blob();
 }
 
-async function send(method: string, path: string, body?: unknown): Promise<Response> {
+async function send(method: Method, path: string, body?: unknown): Promise<Response> {
   const form = body instanceof FormData; // 파일을 보낼 때는 브라우저가 Content-Type을 정한다
   let res: Response;
   try {
