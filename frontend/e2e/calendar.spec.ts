@@ -69,7 +69,7 @@ async function mock(page: Page, { deny = false, noScript = false, failAt = Infin
   const me: Me = {
     spec: null,
     storage: "supabase",
-    saved: POSTINGS.map((p) => ({ posting: p, saved_at: "2026-12-23", source_text: null, analysis: null, stages: [], rejected: false, passed: false, record: null })),
+    saved: POSTINGS.map((p) => ({ posting: p, saved_at: "2026-12-23", source_text: null, analysis: null, stages: [{ name: "서류", result: null }, { name: "면접", result: null }], rejected: false, passed: false, record: null })),
   };
   const plan: PlanView = { cards: CARDS, focus: [], today: [], warnings: [], saved_hours: 0, needs_sync: false, lines: [], prices: [], budget: { daily_hours: 4, until: null, available: null, needed: 0, balance: null } };
   await signIn(page);
