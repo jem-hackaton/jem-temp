@@ -3,21 +3,15 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { InterviewRoom } from "@/components/interview";
 import { Page } from "@/components/page";
 import { QuestionForm } from "@/components/question-form";
 import { Button } from "@/components/ui/button";
 import { WritingEditor } from "@/components/writing-editor";
 import { useApp } from "@/hooks/use-app";
 import { request } from "@/lib/api";
-import { daysLeft, deadlineLabel, prepareHref, type PrepareTab } from "@/lib/postings";
+import { daysLeft, deadlineLabel, prepareHref } from "@/lib/postings";
 import type { DocumentsView, EssayQuestionInput } from "@/lib/types";
 import { cn } from "@/lib/utils";
-
-const TABS: { id: PrepareTab; label: string }[] = [
-  { id: "essay", label: "자기소개서" },
-  { id: "interview", label: "AI 면접" },
-];
 
 export function Prepare() {
   const params = useSearchParams();
@@ -27,7 +21,6 @@ export function Prepare() {
     <PreparePosting
       key={id}
       id={id}
-      tab={params.get("tab")}
       question={params.get("q")}
       questionId={params.get("n")}
     />
@@ -37,12 +30,10 @@ export function Prepare() {
 /** question은 준비 일정에서 고른 문항 글, questionId는 이 화면에서 고른 문항 */
 function PreparePosting({
   id,
-  tab,
   question,
   questionId,
 }: {
   id: string;
-  tab: string | null;
   question: string | null;
   questionId: string | null;
 }) {
@@ -75,7 +66,6 @@ function PreparePosting({
       </Page>
     );
 
-  const active = TABS.find((t) => t.id === tab)?.id ?? "essay";
   const current =
     docs?.questions.find((q) => q.id === questionId) ??
     (question ? docs?.questions.find((q) => q.text === question) : docs?.questions[0]);
@@ -109,7 +99,7 @@ function PreparePosting({
 
   return (
     <Page
-      art={active === "interview" ? "mic" : "papers"}
+      art="papers"
       title={posting.title}
       above={
         <p className="flex flex-wrap items-center gap-3 text-lg">
@@ -125,28 +115,12 @@ function PreparePosting({
         </p>
       }
     >
-      <nav aria-label="준비 도우미" className="glass inline-flex rounded-full p-1">
-        {TABS.map((t) => (
-          <Link
-            key={t.id}
-            href={prepareHref(id, t.id)}
-            replace
-            aria-current={active === t.id ? "page" : undefined}
-            className={cn(
-              "rounded-full px-4 py-2.5 font-semibold hover:bg-foreground/10 sm:px-7",
-              active === t.id && "bg-paper text-ink hover:bg-paper not-dark:bg-primary not-dark:text-white not-dark:hover:bg-primary not-dark:hover:text-white",
-            )}
-          >
-            {t.label}
-          </Link>
-        ))}
-      </nav>
       {!me.spec && (
-        <p className="mt-4">
+        <p>
           <Link href="/spec" className="font-medium text-brand underline underline-offset-4">
             내 스펙을 등록
           </Link>
-          해야 초안을 쓰고 면접을 볼 수 있어요.
+          해야 초안을 쓸 수 있어요.
         </p>
       )}
       {error && (
@@ -155,16 +129,7 @@ function PreparePosting({
         </p>
       )}
       {!docs && !error && <p className="py-12 text-center text-muted-foreground">불러오는 중이에요.</p>}
-      {docs && active === "interview" && (
-        <div className="mt-4">
-          <InterviewRoom
-            postingId={id}
-            interview={docs.interview}
-            onChange={(interview) => setDocs((d) => d && { ...d, interview })}
-          />
-        </div>
-      )}
-      {docs && active === "essay" && (
+      {docs && (
         <div className="mt-4">
           {docs.questions.length === 0 && (
             <p className="mb-3 break-keep text-muted-foreground">이 공고의 자기소개서 문항을 추가해 주세요.</p>

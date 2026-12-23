@@ -1,6 +1,8 @@
 // 면접 태도 측정: 웹캠 영상을 MediaPipe로 브라우저 안에서 분석해 답변마다 숫자로 요약한다.
-// 영상은 어디에도 저장하거나 보내지 않는다. 기준값(정면, 바른 자세)은 웹캠을 켠 직후 몇 초로 잡는다.
+// 영상은 서버로 보내지 않는다. 답변은 흐트러진 순간을 보여 주려고 화면을 떠날 때까지만 녹화해 둔다(clips.ts). 기준값(정면, 바른 자세)은 웹캠을 켠 직후 몇 초로 잡는다.
 import type { FaceLandmarker, FaceLandmarkerResult, PoseLandmarker } from "@mediapipe/tasks-vision";
+import { AnswerRecorder, MomentFinder, pickClips } from "@/lib/clips";
+import type { AnswerRecording } from "@/lib/clips";
 import type { AnswerSignals } from "@/lib/types";
 
 export type CameraSignals = Omit<AnswerSignals, "seconds" | "chars_per_min" | "fillers">;
@@ -15,6 +17,9 @@ const EYE_DOWN = 0.65;
 const SMILE = 0.4;
 const STIFF = 0.35;
 const SLOUCH = 0.85; // 목 길이가 기준의 85% 아래로 줄면 구부정하다
+const SHOULDER_DEG = 12; // 어깨가 이만큼 넘게 기울면 자세가 무너졌다고 본다
+const HAND_WINDOW = 1; // 최근 1초 동안
+const HAND_RANGE = 0.5; // 손목이 어깨너비의 절반 넘게 움직이면 큰 손동작이다. 떨림은 이보다 훨씬 작다
 
 const deg = (r: number) => (r * 180) / Math.PI;
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
@@ -61,6 +66,9 @@ export class MannerTracker {
   private last = 0;
   private tick = 0;
   private lastVideoTime = -1;
+  private recorder: AnswerRecorder | null = null; // 답하는 동안에만 있다
+  private moments = new MomentFinder();
+  private wrists: { t: number; x: number; y: number }[][] = [[], []];
 
   private constructor(
     private video: HTMLVideoElement,
@@ -109,11 +117,11 @@ export class MannerTracker {
     this.last = now;
     this.lastVideoTime = this.video.currentTime;
     this.acc.frames++;
-    this.readFace(this.face.detectForVideo(this.video, now));
+    this.readFace(this.face.detectForVideo(this.video, now), now);
     if (this.tick++ % 2 === 0) this.readPose(now);
   };
 
-  private readFace(result: FaceLandmarkerResult) {
+  private readFace(result: FaceLandmarkerResult, now: number) {
     const matrix = result.facialTransformationMatrixes?.[0];
     if (!result.faceLandmarks.length || !matrix) return;
     const a = this.acc;
@@ -132,7 +140,9 @@ export class MannerTracker {
     const b = Object.fromEntries((result.faceBlendshapes[0]?.categories ?? []).map((c) => [c.categoryName, c.score]));
     const pair = (name: string) => ((b[`${name}Left`] ?? 0) + (b[`${name}Right`] ?? 0)) / 2;
     const eyesAway = Math.max(b.eyeLookOutLeft ?? 0, b.eyeLookOutRight ?? 0, b.eyeLookInLeft ?? 0, b.eyeLookInRight ?? 0, pair("eyeLookUp"));
-    if (Math.abs(dy) < FRONT_DEG && Math.abs(dp) < FRONT_DEG && eyesAway < EYE_AWAY && pair("eyeLookDown") < EYE_DOWN) a.gaze++;
+    const front = Math.abs(dy) < FRONT_DEG && Math.abs(dp) < FRONT_DEG && eyesAway < EYE_AWAY && pair("eyeLookDown") < EYE_DOWN;
+    if (front) a.gaze++;
+    if (this.recorder) this.moments.feed("gaze", !front, this.recorder.time(now));
     if (pair("mouthSmile") > SMILE) a.smile++;
     if (pair("browDown") > STIFF || pair("mouthPress") > STIFF) a.stiff++;
   }
@@ -150,15 +160,46 @@ export class MannerTracker {
     if (width < 1) return;
     const a = this.acc;
     a.pose++;
-    a.shoulder.push(deg(Math.atan2(Math.abs(dy), Math.abs(dx))));
+    const tilt = deg(Math.atan2(Math.abs(dy), Math.abs(dx)));
+    a.shoulder.push(tilt);
     const neck = (((left.y + right.y) / 2 - nose.y) * h) / width;
+    let slouching = false;
     if (this.neckBase.length < BASELINE_FRAMES) this.neckBase.push(neck);
-    else if (neck < median(this.neckBase) * SLOUCH) a.slouch++;
+    else slouching = neck < median(this.neckBase) * SLOUCH;
+    if (slouching) a.slouch++;
+    if (!this.recorder) return;
+    const t = this.recorder.time(now);
+    this.moments.feed("posture", slouching || tilt > SHOULDER_DEG, t);
+    // 몸이 함께 움직인 것은 빼려고 어깨 가운데를 기준으로 잰다
+    const moving = [lm[15], lm[16]].map((wrist, i) => {
+      const seen = this.wrists[i].filter((p) => t - p.t <= HAND_WINDOW);
+      if ((wrist.visibility ?? 0) >= 0.6 && wrist.x >= 0 && wrist.x <= 1 && wrist.y >= 0 && wrist.y <= 1)
+        seen.push({ t, x: ((wrist.x - (left.x + right.x) / 2) * w) / width, y: ((wrist.y - (left.y + right.y) / 2) * h) / width });
+      this.wrists[i] = seen;
+      if (seen.length < 3) return false;
+      const range = (vs: number[]) => Math.max(...vs) - Math.min(...vs);
+      return Math.hypot(range(seen.map((p) => p.x)), range(seen.map((p) => p.y))) > HAND_RANGE;
+    });
+    this.moments.feed("hands", moving.some(Boolean), t);
   }
 
-  /** 새 질문을 시작할 때 부른다. 기준값은 유지한다. */
+  /** 답변을 시작할 때 부른다. 기준값은 유지하고 녹화를 새로 시작한다. */
   reset() {
     this.acc = emptyAcc();
+    this.moments = new MomentFinder();
+    this.wrists = [[], []];
+    void this.recorder?.stop();
+    this.recorder = new AnswerRecorder(this.stream);
+  }
+
+  /** 녹화를 끝내고 흐트러진 순간을 고른다. 녹화하지 못했으면 null. */
+  async endRecording(): Promise<AnswerRecording | null> {
+    const recorder = this.recorder;
+    this.recorder = null;
+    if (!recorder) return null;
+    const ranges = pickClips(this.moments.end(), recorder.time());
+    const blob = await recorder.stop();
+    return blob && { blob, ranges };
   }
 
   /** 지난 reset 이후의 요약. 분석한 장면이 없으면 null. */
