@@ -1,7 +1,8 @@
 """모집 중인 공고를 외부 출처에서 불러온다.
 
 출처별로 10분 동안 메모리에 캐시한다. 불러오지 못하면 직전 결과, 그것도 없으면
-fixtures/postings.json 의 저장된 목록을 쓰고 live=False 로 알린다.
+마지막으로 수집해 둔 공고(ADR 0029)나 fixtures/postings.json 을 쓰고 live=False 로 알린다.
+수집해 둔 상세 내용과 마감 표시는 공고 번호로 합친다.
 링커리어와 자소설닷컴은 서버 요청을 거절(403)하므로 직접 수집하지 않는다.
 """
 
@@ -18,6 +19,8 @@ from datetime import date, datetime, timedelta, timezone
 import httpx
 
 from app.config import FIXTURES_DIR
+from app.jobs.collected import CollectedPosting, last_collected, merge
+from app.jobs.store import get_store
 from app.schemas import Posting, PostingList, PostingSource
 
 log = logging.getLogger(__name__)
@@ -160,32 +163,58 @@ SOURCES = [
 _lock = asyncio.Lock()
 
 
-async def _refresh(client: httpx.AsyncClient, s: Source) -> None:
+@dataclass
+class _Collected:
+    rows: dict[str, CollectedPosting]
+    expires: float = 0
+
+
+_collected = _Collected({})
+
+
+async def collected() -> dict[str, CollectedPosting]:
+    """수집해 둔 공고. 읽지 못해도(테이블이 없는 경우 포함) 공고 목록은 보여 줘야 하므로 직전 값을 쓴다."""
+    if time.monotonic() >= _collected.expires:
+        try:
+            _collected.rows = await asyncio.to_thread(get_store().list_postings)
+            _collected.expires = time.monotonic() + TTL_SECONDS
+        except Exception as e:
+            log.warning("수집한 공고를 읽지 못함: %r", e)
+            _collected.expires = time.monotonic() + 60
+    return _collected.rows
+
+
+async def fetch(client: httpx.AsyncClient, s: Source) -> list[Posting]:
+    res = await client.get(s.url)
+    res.raise_for_status()
+    return await asyncio.to_thread(s.parse, res.text)
+
+
+async def _refresh(client: httpx.AsyncClient, s: Source, rows: dict[str, CollectedPosting]) -> None:
     if time.monotonic() < s.expires:
         return
     try:
-        res = await client.get(s.url)
-        res.raise_for_status()
-        s.cached, s.live = await asyncio.to_thread(s.parse, res.text), True
+        s.cached, s.live = await fetch(client, s), True
         s.expires = time.monotonic() + TTL_SECONDS
     except Exception as e:  # 한 출처가 죽거나 형식이 바뀌어도 나머지 공고는 보여 준다
         log.warning("공고 출처 실패 %s: %r", s.name, e)
         if s.cached is None:
-            s.cached = _snapshot(*s.snapshot_types)
+            s.cached = last_collected(rows, s.snapshot_types) or _snapshot(*s.snapshot_types)
         s.live = False
         s.expires = time.monotonic() + 60
 
 
 async def load_postings() -> PostingList:
+    rows = await collected()
     async with _lock:
         async with httpx.AsyncClient(timeout=20, follow_redirects=True) as client:
-            await asyncio.gather(*(_refresh(client, s) for s in SOURCES))
+            await asyncio.gather(*(_refresh(client, s, rows) for s in SOURCES))
     groups = [(s.name, s.cached or [], s.live) for s in SOURCES]
     groups.append(("동아리", _snapshot("club"), False))  # 자동으로 불러올 수 있는 출처가 아직 없음
 
     postings, sources, now = [], [], today()
     for name, items, live in groups:
-        still_open = [p for p in items if p.deadline is None or p.deadline >= now]
+        still_open = [merge(p, rows.get(p.id)) for p in items if p.deadline is None or p.deadline >= now]
         postings += still_open
         sources.append(PostingSource(name=name, count=len(still_open), live=live))
     postings.sort(key=lambda p: (p.deadline or "9999", p.title))
