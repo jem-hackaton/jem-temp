@@ -262,12 +262,13 @@ await click(button("서류 심사 시작"));
 await caption("영상에서는 저장해 둔 실제 AI 응답을 재생해 대기 시간을 줄였습니다", 3);
 await region("무엇을 준비하면 순위가 오를까요?").waitFor();
 await caption("서류 순위를 본 뒤, 원하면 AI 면접까지 봅니다. 화상과 음성 중에 고릅니다.\n녹화용이라 답변은 미리 준비한 글을 넣었습니다");
-await click(button("AI 면접 보기"));
+await click(page.getByRole("link", { name: "면접 보러 가기" }));
 await click(button("음성 면접 시작"));
 const room = region("면접장");
+const back = page.getByRole("link", { name: "취업 시뮬레이션으로 가기" });
 for (let n = 0; n < 8; n++) {
-  await button("답변 시작하기").or(region("내 순위")).first().waitFor();
-  if (await region("내 순위").isVisible()) break;
+  await button("답변 시작하기").or(back).first().waitFor();
+  if (await back.isVisible()) break;
   const question = await room.getByRole("heading").innerText();
   if (n === 1) await caption("공고와 내 자소서를 읽고 질문하고, 답이 모호하면 꼬리 질문을 합니다", 3.5);
   await look(room);
@@ -278,8 +279,12 @@ for (let n = 0; n < 8; n++) {
   await click(button("답변 끝내기"), null);
   await page.waitForFunction((q) => document.querySelector('[aria-label="면접장"] h2')?.textContent !== q, question);
 }
+await click(back);
+await click(button("기록 가져오기"));
+await caption("돌아와서 면접 기록을 가져오면 서류와 합쳐 최종 순위를 매깁니다");
+await click(page.getByRole("list", { name: "면접 기록" }).getByRole("button").first());
 const mine = region("내 순위");
-await mine.waitFor();
+await mine.getByText(/면접 뒤/).waitFor();
 const effects = region("무엇을 준비하면 순위가 오를까요?");
 await effects.waitFor();
 const summary = await mine.innerText();
