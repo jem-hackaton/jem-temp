@@ -198,14 +198,14 @@ await page.locator(`a[href*="${EMPTY}"]`).click();
 await button("로그아웃").waitFor();
 for (const path of ["/spec", "/postings", "/saved", "/plan", "/status", "/committee", "/prepare", "/study"]) await page.goto(URL_ + path); // 첫 컴파일 시간을 영상에서 뺀다
 await page.goto(`${URL_}/`);
-await region("곧 마감되는 공고").waitFor();
+await button("시작하기").waitFor();
 await sleep(1.5);
 if (PACE >= 1) await page.screencast.start({ path: out, size: { width: 1920, height: 1080 }, quality: 95, fps: 30 });
 
 // ---------- 소개, 스펙, 공고 (짧게) ----------
 await caption("취업 준비생은 떨어져도 이유를 모르고, 무엇부터 준비할지 감으로 정합니다", 6);
 await caption("취뽀챌린저는 지원하기 전에 ‘먼저 떨어져 보고’,\n준비 순서를 일정으로 만들어 주는 서비스입니다", 6.5);
-await click(page.getByRole("link", { name: "시작하기" }));
+await click(button("시작하기"));
 await caption("스펙은 한 번만 등록합니다. 데모 사용자는 백엔드 지망생 ‘김세종’입니다", 2);
 await click(button("예시로 채우기"));
 await sleep(3);
@@ -234,7 +234,7 @@ await caption("공고를 누르면 부족한 요건과 갖춘 요건, 준비별 
 
 // ---------- 자소서: 심사받으려면 모든 문항을 써야 한다 ----------
 await caption("");
-await click(posting.getByRole("link", { name: "자소서·면접 준비" }));
+await click(posting.getByRole("link", { name: "자소서 준비" }));
 await caption("자소서는 내 스펙에 있는 사실로만 초안을 씁니다");
 for (const [i, [text, limit]] of ESSAYS.entries()) {
   if (i > 0) await click(button("문항 추가"));
@@ -430,7 +430,7 @@ await sleep(3);
 
 await menu("담은 공고");
 await caption("자소서는 초안에서 끝나지 않고, 채점하고 고쳐 줍니다");
-await click((await openPosting("다온커머스")).getByRole("link", { name: "자소서·면접 준비" }));
+await click((await openPosting("다온커머스")).getByRole("link", { name: "자소서 준비" }));
 await type(page.getByLabel("문항", { exact: true }), "다온커머스에 지원한 동기를 써 주세요.");
 await page.getByLabel("최대 글자 수", { exact: false }).fill("500");
 await click(button("문항 추가"));
@@ -454,7 +454,7 @@ console.log("   > 점수", (await region("평가").innerText()).slice(0, 40).rep
 await sleep(5);
 await caption("");
 await click(page.getByRole("link", { name: "취뽀챌린저" }), null);
-await region("곧 마감되는 공고").waitFor();
+await button("시작하기").waitFor();
 await caption("먼저 떨어져 보고, 효과가 큰 준비부터 일정으로.\n취뽀챌린저였습니다", 6);
 
 if (PACE >= 1) await page.screencast.stop();

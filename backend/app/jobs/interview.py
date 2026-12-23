@@ -3,6 +3,7 @@
 실제 면접처럼 진행 중에는 평가를 보여 주지 않는다. 질문 수와 꼬리 질문 횟수, 종합 점수는 코드가 정한다.
 """
 
+import uuid
 from typing import Literal
 
 from pydantic import BaseModel
@@ -18,7 +19,7 @@ MAX_FOLLOW_UPS = 2
 
 
 def view(interview: Interview | None) -> InterviewView | None:
-    return interview and InterviewView(turns=interview.turns, remaining=len(interview.waiting), report=interview.report)
+    return interview and InterviewView(id=interview.id, at=interview.at, turns=interview.turns, remaining=len(interview.waiting), report=interview.report)
 
 
 def _applicant(spec: Spec, docs: Documents) -> str:
@@ -197,6 +198,7 @@ async def finish(saved: SavedPosting, spec: Spec, docs: Documents, interview: In
         t.feedback = AnswerFeedback(score=min(max(f.score, 0), 100), good=f.good, improve=f.improve, example=f.example,
                                     manner=(f.manner.strip() or None) if t.signals else None)
     interview.turns, interview.waiting = answered, []
+    interview.id = uuid.uuid4().hex[:12]
     interview.report = InterviewReport(score=round(sum(t.feedback.score for t in answered) / len(answered)),
                                        summary=draft.summary, strengths=draft.strengths[:3], improvements=draft.improvements[:3],
                                        manner=(draft.manner.strip() or None) if measured else None, signals=average(measured))

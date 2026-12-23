@@ -4,10 +4,13 @@ import { Volume2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { AnswerReview } from "@/components/answer-review";
+import { MannerClips } from "@/components/manner-clips";
 import { ScoreMark } from "@/components/score-mark";
 import { Button } from "@/components/ui/button";
 import { VoiceBars, VoiceOrb } from "@/components/voice-visuals";
 import { request, requestBlob } from "@/lib/api";
+import { useClips } from "@/lib/clips";
+import type { Clip } from "@/lib/clips";
 import { MannerTracker } from "@/lib/manner";
 import { useMicLevel } from "@/lib/sound";
 import { useSpeech } from "@/lib/speech";
@@ -52,10 +55,10 @@ function MannerNumbers({ signals, className }: { signals: AnswerSignals; classNa
 const INTRO = [
   ["질문 4개에 답해요", "AI 면접관이 이 공고와 내 스펙, 여기서 쓴 자소서를 읽고 물어봐요. 답이 모호하면 꼬리 질문이 이어져요."],
   ["질문을 듣고 말로 답해요", "면접관이 질문을 읽어 줘요. '답변 시작하기'를 누른 뒤 말하고, '답변 끝내기'를 누르면 받아 적은 답변을 확인하고 제출해요."],
-  ["답변마다 평가받아요", "끝나면 점수와 모범 답안, 말 속도와 군말을 알려 드려요. 화상 면접은 시선과 자세도 봐요."],
+  ["답변마다 평가받아요", "끝나면 점수와 모범 답안, 말 속도와 군말을 알려 드려요. 화상 면접은 시선, 자세, 손동작이 흐트러진 순간을 짧은 영상으로 보여 드려요."],
 ];
 
-function Turn({ turn, number }: { turn: InterviewTurn; number: number }) {
+function Turn({ turn, number, clips = [] }: { turn: InterviewTurn; number: number; clips?: Clip[] }) {
   return (
     <li className="border-t pt-8 first:border-t-0 first:pt-0">
       <p className="flex items-center gap-3 text-sm text-muted-foreground">
@@ -74,6 +77,7 @@ function Turn({ turn, number }: { turn: InterviewTurn; number: number }) {
             </p>
           )}
           {turn.signals && <MannerNumbers signals={turn.signals} className="text-muted-foreground" />}
+          {clips.length > 0 && <MannerClips clips={clips} />}
           <details>
             <summary className="cursor-pointer font-medium">모범 답안 보기</summary>
             <p className="mt-1.5">{turn.feedback.example}</p>
@@ -120,8 +124,8 @@ function Report({ report }: { report: NonNullable<Interview["report"]> }) {
   );
 }
 
-/** 끝난 면접의 결과: 총평과 답변별 피드백 */
-export function InterviewResult({ interview, children }: { interview: Interview; children?: ReactNode }) {
+/** 끝난 면접의 결과: 총평과 답변별 피드백. 클립은 방금 본 화상 면접에만 있다 */
+export function InterviewResult({ interview, clips, children }: { interview: Interview; clips?: Record<number, Clip[]>; children?: ReactNode }) {
   if (!interview.report) return null;
   return (
     <>
@@ -129,7 +133,7 @@ export function InterviewResult({ interview, children }: { interview: Interview;
       <div className="panel space-y-8 p-5 sm:p-8">
         <ol className="space-y-8">
           {interview.turns.map((t, i) => (
-            <Turn key={i} turn={t} number={i + 1} />
+            <Turn key={i} turn={t} number={i + 1} clips={clips?.[i]} />
           ))}
         </ol>
         {children}
@@ -189,6 +193,7 @@ export function InterviewRoom({
   const videoRef = useRef<HTMLVideoElement>(null);
   const tracker = useRef<MannerTracker | null>(null);
   const answerStart = useRef(0);
+  const clips = useClips(postingId);
   const speech = useSpeech();
   const voice = useVoice();
   const mic = useMicLevel();
@@ -292,7 +297,9 @@ export function InterviewRoom({
   };
 
   const begin = async (next: Mode) => {
-    if (await prepare(next)) await run("start");
+    if (!(await prepare(next))) return;
+    clips.clear();
+    await run("start");
   };
 
   const resume = async (next: Mode) => {
@@ -316,9 +323,11 @@ export function InterviewRoom({
     setAnswering(false);
     mic.stop();
     setBusy("hearing");
+    const recording = tracker.current?.endRecording(); // 말을 받아 적는 동안은 녹화하지 않는다
     const spoken = await speech.finish();
     const seconds = Math.min(3600, Math.round((performance.now() - answerStart.current) / 100) / 10);
     const camera = tracker.current?.summary() ?? null;
+    const clip = (await recording) ?? null;
     setBusy(null);
     if (!spoken.text) {
       setError("답변을 알아듣지 못했어요. 마이크를 확인하고 다시 답변해 주세요.");
@@ -338,6 +347,7 @@ export function InterviewRoom({
       chars_per_min: spoken.chars_per_min,
       fillers: spoken.fillers,
     };
+    if (interview) clips.put(interview.turns.length - 1, clip); // 다시 답변하면 새 클립으로 바뀐다
     setDraft({ answer: spoken.text.slice(0, 3000), signals });
   };
 
@@ -483,8 +493,8 @@ export function InterviewRoom({
             ))}
           </ol>
           <p className="text-sm break-keep text-muted-foreground">
-            화상 면접은 카메라와 마이크를 써요. 영상은 이 브라우저 안에서만 분석하고 저장하지 않아요. 음성 면접은 마이크만 써서 이동
-            중에도 휴대폰으로 할 수 있어요. 화면은 켜 두고, 길을 건널 때는 잠시 멈춰 주세요. 말은 Chrome 음성 인식으로 글자로 바꿔요.
+            화상 면접은 카메라와 마이크를 써요. 답하는 모습은 흐트러진 순간을 보여 드리려고 소리 없이 이 브라우저에만 잠시 녹화해요.
+            서버로 보내지 않고, 이 화면을 떠나면 지워요. 음성 면접은 마이크만 써서 이동 중에도 휴대폰으로 할 수 있어요. 화면은 켜 두고, 길을 건널 때는 잠시 멈춰 주세요. 말은 Chrome 음성 인식으로 글자로 바꿔요.
           </p>
           <ModeButtons verb="시작" onPick={(m) => void begin(m)} disabled={!!busy} />
         </div>
@@ -496,7 +506,7 @@ export function InterviewRoom({
         </div>
       )}
       {interview?.report && (
-        <InterviewResult interview={interview}>
+        <InterviewResult interview={interview} clips={clips.clips}>
           <div className="space-y-3">
             <p className="font-medium">새 질문으로 다시 해 볼까요?</p>
             <ModeButtons verb="다시 하기" onPick={(m) => void begin(m)} disabled={!!busy} variant="outline" />
