@@ -14,6 +14,19 @@ const message = (e: unknown) => (e instanceof Error ? e.message : "알 수 없�
 /** 시작일부터 n일 뒤 날짜 (YYYY-MM-DD) */
 const addDays = (day: string, n: number) => new Date(Date.parse(day) + n * 86_400_000).toISOString().slice(0, 10);
 
+/** `명령어`처럼 백틱으로 감싼 부분을 코드로 보여 준다 */
+function Rich({ text }: { text: string }) {
+  return text.split(/`([^`]+)`/).map((part, i) =>
+    i % 2 ? (
+      <code key={i} className="rounded bg-muted px-1 py-0.5 font-mono text-[0.9em] break-all">
+        {part}
+      </code>
+    ) : (
+      part
+    ),
+  );
+}
+
 function QuizForm({ lesson, day, busy, onSubmit }: {
   lesson: Lesson;
   day: StudyDay;
@@ -35,7 +48,7 @@ function QuizForm({ lesson, day, busy, onSubmit }: {
       {lesson.quiz.map((q, i) => (
         <fieldset key={i} disabled={graded || busy}>
           <legend className="font-semibold break-keep">
-            {i + 1}. {q.question}
+            {i + 1}. <Rich text={q.question} />
           </legend>
           <div className="mt-2 space-y-1.5">
             {q.choices.map((c, n) => (
@@ -56,13 +69,13 @@ function QuizForm({ lesson, day, busy, onSubmit }: {
                   checked={picked[i] === n}
                   onChange={() => setPicked((p) => p.map((x, k) => (k === i ? n : x)))}
                 />
-                <span className="flex-1">{c}</span>
+                <span className="flex-1"><Rich text={c} /></span>
                 {graded && n === q.answer && <span className="shrink-0 text-sm text-phosphor">정답</span>}
                 {graded && picked[i] === n && n !== q.answer && <span className="shrink-0 text-sm text-urgent">내 답</span>}
               </label>
             ))}
           </div>
-          {graded && <p className="mt-2 text-sm break-keep text-muted-foreground">{q.explanation}</p>}
+          {graded && <p className="mt-2 text-sm break-keep text-muted-foreground"><Rich text={q.explanation} /></p>}
         </fieldset>
       ))}
       {graded ? (
@@ -102,7 +115,7 @@ function LessonView({ lesson, day, busy, onSubmit }: {
         <h2 className="text-xl font-bold">핵심 요약</h2>
         <ul className="mt-4 list-disc space-y-2.5 pl-5 leading-relaxed break-keep">
           {lesson.summary.map((s, i) => (
-            <li key={i}>{s}</li>
+            <li key={i}><Rich text={s} /></li>
           ))}
         </ul>
         {lesson.sites.length > 0 && (
@@ -127,11 +140,11 @@ function LessonView({ lesson, day, busy, onSubmit }: {
             {lesson.problems.map((p, i) => (
               <li key={i} className="break-keep">
                 <p className="font-medium">
-                  {i + 1}. {p.question}
+                  {i + 1}. <Rich text={p.question} />
                 </p>
                 <details className="mt-1.5 text-sm">
                   <summary className="cursor-pointer text-muted-foreground">답 보기</summary>
-                  <p className="mt-1.5 whitespace-pre-line">{p.answer}</p>
+                  <p className="mt-1.5 whitespace-pre-line"><Rich text={p.answer} /></p>
                 </details>
               </li>
             ))}
@@ -280,7 +293,7 @@ function CardStudy({ id }: { id: string }) {
               <h2 className="mt-1 text-2xl font-bold break-keep">{day.title}</h2>
               <ul className="mt-4 list-disc space-y-1.5 pl-5 break-keep">
                 {day.tasks.map((t, i) => (
-                  <li key={i}>{t}</li>
+                  <li key={i}><Rich text={t} /></li>
                 ))}
               </ul>
               {!day.lesson && (
