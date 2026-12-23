@@ -70,7 +70,7 @@ async function mock(page: Page, { deny = false, noScript = false, failAt = Infin
     storage: "supabase",
     saved: POSTINGS.map((p) => ({ posting: p, saved_at: "2026-12-23", source_text: null, analysis: null, stages: [], rejected: false, passed: false })),
   };
-  const plan: PlanView = { cards: CARDS, focus: [], warnings: [], saved_hours: 0, needs_sync: false, lines: [] };
+  const plan: PlanView = { cards: CARDS, focus: [], warnings: [], saved_hours: 0, needs_sync: false, lines: [], prices: [], budget: { daily_hours: 4, until: null, available: null, needed: 0, balance: null } };
   await signIn(page);
   await page.route(API, (route) => {
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });

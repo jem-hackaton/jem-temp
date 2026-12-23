@@ -62,7 +62,7 @@ const planCard = (id: string, title: string, over: Partial<PlanCard>): PlanCard 
 
 async function mockApi(page: Page) {
   const me: Me = { spec: null, saved: [], storage: "supabase" };
-  const plan: PlanView = { cards: [], focus: [], warnings: [], saved_hours: 0, needs_sync: true, lines: [] };
+  const plan: PlanView = { cards: [], focus: [], warnings: [], saved_hours: 0, needs_sync: true, lines: [], prices: [], budget: { daily_hours: 4, until: null, available: null, needed: 0, balance: null } };
   const study: StudyView = { card: planCard("c1", "Docker 익히기", {}), study: null };
   const docs: DocumentsView = {
     resume: null,
