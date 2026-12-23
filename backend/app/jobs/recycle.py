@@ -12,7 +12,7 @@ from pydantic import BaseModel
 
 from app.jobs.analysis import UNTRUSTED, spec_items
 from app.jobs.plan import build_view, common_cards, fixed_cards, postings_of, tidy
-from app.jobs.sources import today
+from app.jobs.sources import today, valid_day
 from app.llm.client import generate_structured
 from app.schemas import (Card, CardKind, KeptWork, NextPosting, NextTask, Plan, Posting, Recycle, SavedPosting, Spec)
 
@@ -37,7 +37,7 @@ def recycle(plan: Plan, saved: list[SavedPosting], posting_id: str) -> Recycle:
 
 def _fits(p: Posting, hours: int, daily: int) -> bool:
     """오늘부터 마감일까지 하루 daily시간씩 준비해서 끝낼 수 있는지."""
-    if p.deadline is None:
+    if valid_day(p.deadline) is None:
         return True
     days = (date.fromisoformat(p.deadline) - date.fromisoformat(today())).days + 1
     return hours <= days * daily

@@ -13,7 +13,7 @@ import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import httpx
 
@@ -30,6 +30,14 @@ IT_INDUSTRIES = {"001", "002"}  # 부트텐트 분류: 소프트웨어·AI개발
 
 def today() -> str:
     return datetime.now(KST).date().isoformat()
+
+
+def valid_day(day: str | None) -> str | None:
+    """달력에 있는 YYYY-MM-DD만 돌려준다. 출처가 2026-12-98 같은 마감일을 주기도 해서, 날짜를 계산하기 전에 거른다."""
+    try:
+        return day if day and date.fromisoformat(day).isoformat() == day else None
+    except ValueError:
+        return None
 
 
 def _id(prefix: str, url: str) -> str:

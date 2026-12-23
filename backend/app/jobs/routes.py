@@ -5,7 +5,6 @@
 
 import asyncio
 import logging
-import re
 import uuid
 from collections import defaultdict
 from collections.abc import Awaitable
@@ -16,7 +15,7 @@ from fastapi import APIRouter, HTTPException
 
 from app.auth import UserId
 from app.jobs import analysis, certs, insights, interview, plan, recycle, reuse, study, writing
-from app.jobs.sources import KST, load_postings
+from app.jobs.sources import KST, load_postings, valid_day
 from app.jobs.store import get_store
 from app.schemas import (AnalyzeRequest, ApplyRecord, Card, CardUpdate, CertRequest, CertSuggestion, Documents, DocumentsView,
                          EssayQuestion, EssayQuestionInput, ExamId, ImportRequest, Insights, InterviewRequest,
@@ -96,9 +95,8 @@ async def save(req: SaveRequest, user: UserId) -> SavedPosting:
 async def import_posting(req: ImportRequest, user: UserId) -> SavedPosting:
     """붙여 넣은 공고문을 내 공고로 등록한다."""
     found = await _ai(analysis.extract_posting(req.text))
-    deadline = found.deadline if re.fullmatch(r"\d{4}-\d{2}-\d{2}", found.deadline or "") else None
     posting = Posting(id=f"custom-{uuid.uuid4().hex[:12]}", type=found.type, org=found.org, title=found.title,
-                      deadline=deadline, tags=found.tags[:8], url=req.url, apply_url=req.url,
+                      deadline=valid_day(found.deadline), tags=found.tags[:8], url=req.url, apply_url=req.url,
                       source="직접 등록", details={}, custom=True)
     saved = SavedPosting(posting=posting, saved_at=_now(), source_text=req.text)
     await asyncio.to_thread(get_store().put_saved, user, saved)
