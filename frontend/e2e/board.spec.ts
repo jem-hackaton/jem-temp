@@ -418,6 +418,7 @@ test.describe("AI 면접", () => {
   test.use({ permissions: ["camera", "microphone"] });
 
   test("웹캠을 보며 말로 답하고, 끝나면 답변별 피드백과 태도를 본다", async ({ page }) => {
+    test.setTimeout(90_000); // CI는 MediaPipe 모델을 CPU로 불러와 느리다
     await page.addInitScript(fakeSpeech);
     await openInterview(page);
     await page.getByRole("button", { name: "면접 시작" }).click();
