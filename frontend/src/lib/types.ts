@@ -171,13 +171,13 @@ export type Writing = Version & {
   adapted_from: string | null; // 비슷한 문항의 답을 바꿔 썼으면 그 공고 이름
   previous: Version | null; // 개선을 반영하기 전 글
 };
-export type EssayQuestion = { text: string; limit: number | null };
+export type EssayQuestionInput = { text: string; limit: number | null }; // limit: 최대 글자 수 (공백 포함)
+export type EssayQuestion = EssayQuestionInput & { id: string };
 export type DocumentsView = {
   resume: Writing | null;
   essays: Record<string, Writing>;
   interview: Interview | null;
   questions: EssayQuestion[];
-  questions_basis: "original" | "common"; // common: 공고에 문항이 없어 흔한 문항을 씀
 };
 export type WritingRequest = {
   question: string | null; // null이면 이력서

@@ -2,7 +2,7 @@
 
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 
 class AgentRunRequest(BaseModel):
@@ -384,9 +384,13 @@ class Writing(Version):
     previous: Version | None = None  # 개선을 반영하기 전 글
 
 
-class EssayQuestion(BaseModel):
-    text: str
-    limit: int | None  # 글자 수 제한
+class EssayQuestionInput(BaseModel):
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+    limit: int | None = Field(default=None, ge=1, le=10000)  # 최대 글자 수 (공백 포함)
+
+
+class EssayQuestion(EssayQuestionInput):
+    id: str
 
 
 class AnswerFeedback(BaseModel):
@@ -453,6 +457,7 @@ class InterviewRequest(BaseModel):
 class Documents(BaseModel):
     """공고 하나에 저장하는 글."""
     resume: Writing | None = None
+    questions: list[EssayQuestion] = []  # 사용자가 직접 추가한 문항
     essays: dict[str, Writing] = {}  # 문항 -> 답
     interview: Interview | None = None
 
@@ -462,7 +467,6 @@ class DocumentsView(BaseModel):
     essays: dict[str, Writing]
     interview: InterviewView | None
     questions: list[EssayQuestion]
-    questions_basis: Literal["original", "common"]  # common: 공고에 문항이 없어 흔한 문항을 씀
 
 
 class WritingRequest(BaseModel):

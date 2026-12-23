@@ -18,7 +18,8 @@ from app.auth import UserId
 from app.jobs import analysis, certs, interview, plan, recycle, study, writing
 from app.jobs.sources import KST, load_postings
 from app.jobs.store import get_store
-from app.schemas import (AnalyzeRequest, Card, CardUpdate, CertRequest, CertSuggestion, DocumentsView, ExamId, ImportRequest, InterviewRequest,
+from app.schemas import (AnalyzeRequest, Card, CardUpdate, CertRequest, CertSuggestion, Documents, DocumentsView,
+                         EssayQuestion, EssayQuestionInput, ExamId, ImportRequest, InterviewRequest,
                          InterviewView, Me, NextPosting, Plan, PlanView, Posting, PostingList, QuizRequest,
                          Recycle, SavedPosting, SavedUpdate, SaveRequest, Spec, SpecParseRequest, StudyView,
                          Version, Writing, WritingRequest)
@@ -296,12 +297,58 @@ async def _require_spec(user: str) -> Spec:
     return spec
 
 
+def _documents_view(docs: Documents) -> DocumentsView:
+    return DocumentsView(resume=docs.resume, essays=docs.essays, interview=interview.view(docs.interview),
+                         questions=writing.questions_of(docs))
+
+
 @router.get("/saved/{posting_id}/documents")
 async def get_documents(posting_id: str, user: UserId) -> DocumentsView:
-    saved = await _get_saved(user, posting_id)
-    docs = await asyncio.to_thread(get_store().get_documents, user, posting_id)
-    questions, basis = writing.questions_of(saved)
-    return DocumentsView(resume=docs.resume, essays=docs.essays, interview=interview.view(docs.interview), questions=questions, questions_basis=basis)
+    await _get_saved(user, posting_id)
+    return _documents_view(await asyncio.to_thread(get_store().get_documents, user, posting_id))
+
+
+async def _change_question(user: str, posting_id: str, question_id: str | None,
+                           new: EssayQuestionInput | None) -> DocumentsView:
+    """question_id가 없으면 추가, new가 없으면 삭제, 둘 다 있으면 수정. 답은 고친 문항으로 옮긴다."""
+    store = get_store()
+    async with _write_locks[user]:
+        await _get_saved(user, posting_id)
+        docs = await asyncio.to_thread(store.get_documents, user, posting_id)
+        docs.questions = writing.questions_of(docs)
+        old = next((q for q in docs.questions if q.id == question_id), None)
+        if question_id and old is None:
+            raise HTTPException(404, "이 공고에 없는 문항이에요.")
+        if new and any(q.text == new.text for q in docs.questions if q is not old):
+            raise HTTPException(409, "이미 있는 문항이에요.")
+        answer = docs.essays.pop(old.text, None) if old else None
+        if new is None:
+            docs.questions.remove(old)
+        else:
+            question = EssayQuestion(id=question_id or uuid.uuid4().hex[:12], **new.model_dump())
+            if old:
+                docs.questions[docs.questions.index(old)] = question
+            else:
+                docs.questions.append(question)
+            if answer:
+                docs.essays[question.text] = answer
+        await asyncio.to_thread(store.put_documents, user, posting_id, docs)
+    return _documents_view(docs)
+
+
+@router.post("/saved/{posting_id}/questions")
+async def add_question(posting_id: str, req: EssayQuestionInput, user: UserId) -> DocumentsView:
+    return await _change_question(user, posting_id, None, req)
+
+
+@router.put("/saved/{posting_id}/questions/{question_id}")
+async def edit_question(posting_id: str, question_id: str, req: EssayQuestionInput, user: UserId) -> DocumentsView:
+    return await _change_question(user, posting_id, question_id, req)
+
+
+@router.delete("/saved/{posting_id}/questions/{question_id}")
+async def delete_question(posting_id: str, question_id: str, user: UserId) -> DocumentsView:
+    return await _change_question(user, posting_id, question_id, None)
 
 
 async def _reusable(user: str, posting_id: str, question: str) -> tuple[Writing, str] | None:
@@ -319,9 +366,11 @@ async def _reusable(user: str, posting_id: str, question: str) -> tuple[Writing,
 async def write_document(posting_id: str, req: WritingRequest, user: UserId) -> Writing:
     store = get_store()
     saved = await _get_saved(user, posting_id)
-    if req.question is not None and req.question not in {q.text for q in writing.questions_of(saved)[0]}:
-        raise HTTPException(404, "이 공고에 없는 문항이에요.")
     docs = await asyncio.to_thread(store.get_documents, user, posting_id)
+    limits = {q.text: q.limit for q in writing.questions_of(docs)}
+    if req.question is not None and req.question not in limits:
+        raise HTTPException(404, "이 공고에 없는 문항이에요.")
+    limit = limits.get(req.question)
     old = docs.resume if req.question is None else docs.essays.get(req.question)
 
     if req.action == "draft":
@@ -329,7 +378,7 @@ async def write_document(posting_id: str, req: WritingRequest, user: UserId) -> 
         reuse = await _reusable(user, posting_id, req.question) if req.question else None
         # 이미 쓴 답의 메모도 넘겨야 그 답에 나온 경험을 사실로 쓸 수 있다
         note = "\n".join(dict.fromkeys(filter(None, [reuse[0].note, req.note]))) if reuse else req.note
-        new = await _ai(writing.write(saved, spec, req.question, note, reuse=reuse[0].text if reuse else None))
+        new = await _ai(writing.write(saved, spec, req.question, note, limit, reuse=reuse[0].text if reuse else None))
         result = Writing(**new.model_dump(), note=note, adapted_from=reuse[1] if reuse else None)
     elif req.action == "restore":
         if old is None or old.previous is None:
@@ -347,7 +396,7 @@ async def write_document(posting_id: str, req: WritingRequest, user: UserId) -> 
             spec = await _require_spec(user)
             if base.evaluation is None:
                 base.evaluation = await _ai(writing.evaluate(saved, req.question, req.text))
-            new = await _ai(writing.write(saved, spec, req.question, req.note, current=base))
+            new = await _ai(writing.write(saved, spec, req.question, req.note, limit, current=base))
             new.evaluation = await _ai(writing.evaluate(saved, req.question, new.text))
             result = Writing(**new.model_dump(), note=req.note, adapted_from=base.adapted_from,
                              previous=Version(text=base.text, evidence=base.evidence, evaluation=base.evaluation))
@@ -357,6 +406,8 @@ async def write_document(posting_id: str, req: WritingRequest, user: UserId) -> 
         docs = await asyncio.to_thread(store.get_documents, user, posting_id)  # 그사이 쓴 다른 문항을 지킨다
         if req.question is None:
             docs.resume = result
+        elif req.question not in {q.text for q in writing.questions_of(docs)}:
+            raise HTTPException(409, "쓰는 동안 문항이 바뀌었어요. 다시 시도해 주세요.")
         else:
             docs.essays[req.question] = result
         await asyncio.to_thread(store.put_documents, user, posting_id, docs)
