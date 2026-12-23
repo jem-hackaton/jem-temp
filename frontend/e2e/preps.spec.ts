@@ -13,12 +13,12 @@ const POSTINGS = [
   posting("4", "디자인 채용", ["Figma"]),
 ];
 const card = (id: string, title: string, over: Partial<PlanCard>): PlanCard => ({
-  id, title, kind: "study", hours: 8, steps: [], status: "done", sources: [], exam_id: null, posting_ids: ["1"], start: null, due: null,
+  id, title, kind: "study", hours: 8, steps: [], status: "done", sources: [], exam_id: null, recommended: false, posting_ids: ["1"], start: null, due: null,
   saved_hours: 0, exam: null, reuse: null, common_for: [], transferred: false, ...over,
 });
 
 async function mock(page: Page, calls: string[]) {
-  const saved: SavedPosting = { posting: POSTINGS[0], saved_at: "2026-12-23", source_text: null, analysis: null, stages: [], rejected: false, passed: false };
+  const saved: SavedPosting = { posting: POSTINGS[0], saved_at: "2026-12-23", source_text: null, analysis: null, stages: [], rejected: false, passed: false, record: null };
   const me: Me = { spec: null, saved: [saved], storage: "supabase" };
   const cards = [card("c1", "Docker 익히기", {}), card("common:essay", "자소서 공통 문항 쓰기", { kind: "essay", common_for: ["1"] })];
   await signIn(page);
@@ -28,7 +28,7 @@ async function mock(page: Page, calls: string[]) {
     const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type,authorization" };
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
     calls.push(`${req.method()} ${path}`);
-    const body = path === "/api/me" ? me : path === "/api/plan" ? { cards, focus: [], warnings: [], saved_hours: 0, needs_sync: true, lines: [] } : { postings: POSTINGS, sources: [] };
+    const body = path === "/api/me" ? me : path === "/api/plan" ? { cards, focus: [], today: [], warnings: [], saved_hours: 0, needs_sync: true, lines: [] } : { postings: POSTINGS, sources: [] };
     return route.fulfill({ status: 200, headers, contentType: "application/json", body: JSON.stringify(body) });
   });
 }

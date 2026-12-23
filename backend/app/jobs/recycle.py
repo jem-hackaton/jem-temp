@@ -17,11 +17,10 @@ from app.llm.client import generate_structured
 from app.schemas import (Card, CardKind, KeptWork, NextPosting, NextTask, Plan, Posting, Recycle, SavedPosting, Spec)
 
 # 다음 지원에 다시 쓸 수 있는 비율 (가정). 공통 준비는 그대로 쓰고, 회사에 맞춘 글과 면접은 절반만 센다
-REUSE: dict[CardKind, float] = {"study": 1, "cert": 1, "test": 1, "essay": 0.5, "resume": 0.5, "interview": 0.5,
-                                "work": 0, "submit": 0}
+REUSE: dict[CardKind, float] = {"study": 1, "cert": 1, "test": 1, "essay": 0.5, "interview": 0.5, "work": 0, "submit": 0}
 CANDIDATES = 12
 RESULTS = 3
-MIN_HOURS = 9  # 글과 면접 준비만 해도 드는 시간. 이만큼도 안 남은 공고는 보지 않는다
+MIN_HOURS = 7  # 글과 면접 준비만 해도 드는 시간. 이만큼도 안 남은 공고는 보지 않는다
 EMPLOYMENT = {"job", "intern", "intern_conversion", "intern_experience"}
 
 

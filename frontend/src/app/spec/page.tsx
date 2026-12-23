@@ -2,91 +2,50 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import papers from "@/art/papers.webp";
 import { Page } from "@/components/page";
 import { SpecForm } from "@/components/spec-form";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { useApp } from "@/hooks/use-app";
-import { request } from "@/lib/api";
 import demo from "@/lib/demo.json";
-import type { Spec } from "@/lib/types";
 
 export default function SpecPage() {
   const { me, loadError, saveSpec } = useApp();
-  const [text, setText] = useState("");
-  const [parsed, setParsed] = useState<{ spec: Spec; version: number } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  const spec = parsed?.spec ?? me?.spec ?? null;
-
-  async function parse(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
-    setSaved(false);
-    try {
-      const next = await request<Spec>("POST", "/api/spec/parse", { text });
-      setParsed((p) => ({ spec: next, version: (p?.version ?? 0) + 1 }));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "정리하지 못했어요.");
-    } finally {
-      setBusy(false);
-    }
-  }
+  const [example, setExample] = useState(false);
 
   return (
-    <Page title="내 스펙" lead="한 번만 등록해 두면 모든 공고와 비교할 때 써요.">
-      <form onSubmit={parse} className="space-y-4 rounded-[1.75rem] bg-tint p-5 sm:p-10">
-        <label className="flex flex-col gap-2 text-sm font-medium">
-          <span>이력서나 메모 붙여 넣기</span>
-          <Textarea
-            required
-            minLength={10}
-            maxLength={20000}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            className="max-h-80 min-h-36"
-            placeholder="학력, 기술, 프로젝트, 활동, 자격증을 형식 없이 적어도 AI가 항목별로 정리해요."
-          />
-        </label>
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit" disabled={busy}>
-            {busy ? "정리하는 중" : "항목별로 정리"}
-          </Button>
-          <Button variant="ghost" onClick={() => setText(demo.spec)} disabled={busy}>
+    <Page art={papers} title="내 스펙" lead="한 번만 등록해 두면 모든 공고와 비교할 때 써요.">
+      {me && (
+        <div className="panel p-5 sm:p-8">
+          <Button
+            variant="outline"
+            size="sm"
+            className="mb-6"
+            onClick={() => {
+              setExample(true);
+              setSaved(false);
+            }}
+          >
             예시로 채우기
           </Button>
-        </div>
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        )}
-      </form>
-
-      {spec && (
-        <section className="mt-14">
-          <h2 className="section-title">
-            {parsed && !saved ? "정리한 내용을 확인하고 저장하세요" : "저장된 스펙"}
-          </h2>
           <SpecForm
-            key={parsed ? `parsed-${parsed.version}` : "saved"}
-            initial={spec}
+            key={example ? "example" : "saved"}
+            saved={example ? demo.spec : me.spec}
             onSave={async (next) => {
               setSaved(false);
               if (await saveSpec(next)) setSaved(true);
             }}
           />
-          {saved && (
-            <p role="status" className="mt-4 text-sm">
-              저장했어요.{" "}
-              <Link href="/postings" className="font-medium text-brand underline underline-offset-4">
-                나와 겹치는 공고 보기
-              </Link>
-            </p>
-          )}
-        </section>
+        </div>
+      )}
+      {saved && (
+        <p role="status" className="mt-4 text-sm">
+          저장했어요.{" "}
+          <Link href="/postings" className="font-medium text-brand underline underline-offset-4">
+            나와 겹치는 공고 보기
+          </Link>
+        </p>
       )}
       {!me && !loadError && <p className="py-8 text-center text-muted-foreground">불러오는 중이에요.</p>}
     </Page>

@@ -16,7 +16,7 @@ const POSTING: Posting = {
 async function mock(page: Page, google = { cancel: false }) {
   const tokens: (string | undefined)[] = []; // 사용자별 API에 보낸 Authorization
   const me: Me = { spec: null, saved: [], storage: "supabase" };
-  const plan: PlanView = { cards: [], focus: [], warnings: [], saved_hours: 0, needs_sync: false, lines: [] };
+  const plan: PlanView = { cards: [], focus: [], today: [], warnings: [], saved_hours: 0, needs_sync: false, lines: [] };
   await page.route(API, (route) => {
     const req = route.request();
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
@@ -24,7 +24,7 @@ async function mock(page: Page, google = { cancel: false }) {
     if (path === "/api/postings")
       return route.fulfill({ headers: cors, json: { postings: [POSTING], sources: [] } });
     tokens.push(req.headers().authorization);
-    return route.fulfill({ headers: cors, json: path === "/api/plan" ? plan : me });
+    return route.fulfill({ headers: cors, json: path === "/api/plan" ? plan : path === "/api/insights" ? { levers: [], experiences: [], failures: [], patterns: [] } : me });
   });
   await page.route("https://e2e.supabase.co/auth/v1/**", (route) => {
     const req = route.request();

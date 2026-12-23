@@ -19,7 +19,7 @@ export function ReusePanel({
   const names = (card: PlanCard) =>
     card.posting_ids.map((id) => postings.get(id)?.org ?? postings.get(id)?.title).filter(Boolean).join(", ");
   return (
-    <section aria-label="재사용 제안" className="rounded-[1.75rem] bg-tint p-5 sm:p-10">
+    <section aria-label="재사용 제안" className="panel p-5 sm:p-8">
       <h2 className="section-title">이미 끝낸 준비를 다시 쓸 수 있어요</h2>
       <p className="mt-2 text-sm break-keep text-muted-foreground">적용을 눌러야 일정이 바뀌어요.</p>
       <ul className="mt-5 space-y-3">

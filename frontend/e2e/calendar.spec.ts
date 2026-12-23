@@ -32,6 +32,7 @@ const card = (id: string, title: string, over: Partial<PlanCard>): PlanCard => (
   status: "todo",
   sources: [],
   exam_id: null,
+  recommended: false,
   posting_ids: ["p1"],
   start: day(1),
   due: day(3),
@@ -68,14 +69,14 @@ async function mock(page: Page, { deny = false, noScript = false, failAt = Infin
   const me: Me = {
     spec: null,
     storage: "supabase",
-    saved: POSTINGS.map((p) => ({ posting: p, saved_at: "2026-12-23", source_text: null, analysis: null, stages: [], rejected: false, passed: false })),
+    saved: POSTINGS.map((p) => ({ posting: p, saved_at: "2026-12-23", source_text: null, analysis: null, stages: [], rejected: false, passed: false, record: null })),
   };
-  const plan: PlanView = { cards: CARDS, focus: [], warnings: [], saved_hours: 0, needs_sync: false, lines: [] };
+  const plan: PlanView = { cards: CARDS, focus: [], today: [], warnings: [], saved_hours: 0, needs_sync: false, lines: [] };
   await signIn(page);
   await page.route(API, (route) => {
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     const path = new URL(route.request().url()).pathname;
-    const body = path === "/api/me" ? me : path === "/api/plan" ? plan : { postings: POSTINGS, sources: [] };
+    const body = path === "/api/me" ? me : path === "/api/plan" ? plan : path === "/api/insights" ? { levers: [], experiences: [], failures: [], patterns: [] } : { postings: POSTINGS, sources: [] };
     return route.fulfill({ headers: cors, json: body });
   });
   await page.route("https://accounts.google.com/gsi/client", (route) =>

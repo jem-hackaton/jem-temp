@@ -1,8 +1,9 @@
 """프론트와 공유하는 API 계약. 바꾸면 frontend/src/lib/types.ts도 같이 바꿀 것."""
 
+import re
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
 
 
 class AgentRunRequest(BaseModel):
@@ -153,6 +154,25 @@ class Stage(BaseModel):
     result: Literal["passed", "rejected"] | None = None
 
 
+ApplyStage = Literal["document", "test", "interview", "final"]
+
+
+class ApplyRecord(BaseModel):
+    """실제 지원 기록. 다음 준비를 추천하고 AI 면접 질문을 만들 때 쓴다."""
+    result: Literal["passed", "failed"] | None = None
+    stage: ApplyStage | None = None  # 결과가 나온 전형
+    interview_questions: list[Annotated[str, Field(max_length=500)]] = Field(default=[], max_length=30)  # 실제로 받은 질문
+    essay: str = Field(default="", max_length=20000)  # 다른 곳에서 써서 제출한 자기소개서
+
+
+STAGE_WORDS: dict[ApplyStage, str] = {"document": "서류", "test": r"코딩|코테|필기|과제|테스트|인적성", "interview": "면접", "final": "최종"}
+
+
+def _apply_stage(name: str) -> ApplyStage | None:
+    """사용자가 적은 단계 이름이 지원 기록의 어느 전형인지."""
+    return next((k for k, words in STAGE_WORDS.items() if re.search(words, name)), None)
+
+
 class SavedPosting(BaseModel):
     posting: Posting
     saved_at: str
@@ -161,6 +181,7 @@ class SavedPosting(BaseModel):
     stages: list[Stage] = []  # 1차, 2차, n차 전형. 비어 있으면 유형에 맞는 기본 단계로 채운다
     rejected: bool = False  # 한 단계라도 불합격. 일정에서는 빠지고 끝낸 준비만 남는다
     passed: bool = False  # 모든 단계 합격. 표시만 하고 일정은 그대로 둔다
+    record: ApplyRecord | None = None
 
     @model_validator(mode="after")
     def _fill_stages(self) -> "SavedPosting":
@@ -182,6 +203,37 @@ class SavedPosting(BaseModel):
             open_ = open_ and s.result == "passed"
         self.rejected = any(s.result == "rejected" for s in self.stages)
         self.passed = open_
+
+    def set_rejected(self, rejected: bool) -> None:
+        """단계를 고르지 않고 불합격을 표시하거나 취소한다."""
+        if rejected and not self.rejected:
+            now = next((s for s in self.stages if s.result is None), self.stages[-1])
+            self.set_stages([s.model_copy(update={"result": "rejected"}) if s is now else s for s in self.stages])
+        elif not rejected:
+            self.set_stages([s.model_copy(update={"result": None}) if s.result == "rejected" else s for s in self.stages])
+
+    def sync_record(self) -> None:
+        """단계에서 바꾼 결과를 지원 기록에도 맞춘다."""
+        if self.record and (self.record.result == "failed") != self.rejected:
+            self.record.result = "failed" if self.rejected else None
+            lost = next((s for s in self.stages if s.result == "rejected"), None)
+            if lost:
+                self.record.stage = _apply_stage(lost.name)
+
+    def set_record(self, record: ApplyRecord) -> None:
+        """지원 기록에서 고른 결과와 전형을 단계에도 맞춘다."""
+        self.record = record
+        self.set_rejected(record.result == "failed")
+        if record.result is None or record.stage is None:
+            return
+        want = "rejected" if record.result == "failed" else "passed"
+        same = [n for n, s in enumerate(self.stages) if _apply_stage(s.name) == record.stage]
+        if record.stage == "final":
+            same = same or [len(self.stages) - 1]
+        if not same or any(self.stages[n].result == want for n in same):
+            return
+        self.set_stages([s.model_copy(update={"result": "passed" if n < same[0] else want if n == same[0] else None})
+                         for n, s in enumerate(self.stages)])
 
 
 class Me(BaseModel):
@@ -212,7 +264,7 @@ class AnalyzeRequest(BaseModel):
 
 # ---- 개취뽀: 준비 일정 (칸반) ----
 
-CardKind = Literal["study", "cert", "essay", "resume", "work", "test", "interview", "submit"]
+CardKind = Literal["study", "cert", "essay", "work", "test", "interview", "submit"]
 CardStatus = Literal["todo", "doing", "done"]
 ExamId = Literal["ntq-engineer", "sqld", "adsp", "toeic"]  # fixtures/exam_schedules.json 의 id
 
@@ -221,6 +273,7 @@ class CardSource(BaseModel):
     """이 카드가 해결하는 공고의 요건 또는 자소서 문항."""
     posting_id: str
     text: str
+    linked: bool = False  # 불합격한 뒤에 이은 요건. 비교에만 쓰고 준비 시간으로 세지 않는다
 
 
 class Reuse(BaseModel):
@@ -245,6 +298,7 @@ class Card(BaseModel):
     exam_id: ExamId | None = None
     reuse: Reuse | None = None
     common_for: list[str] = []  # 회사와 상관없이 한 번만 하는 준비면, 이 준비를 쓰는 공고 id 전부
+    recommended: bool = False  # 공고의 요건이 아니라 추천을 보고 직접 넣은 자격증
 
 
 class Problem(BaseModel):
@@ -274,6 +328,7 @@ class Lesson(BaseModel):
 class StudyDay(BaseModel):
     title: str
     tasks: list[str]
+    sites: list[Site] = []  # 학습지를 열기 전에도 보여 줄 곳
     lesson: Lesson | None = None  # 그날 공부를 열 때 만든다
     answers: list[int] | None = None  # 마지막으로 낸 퀴즈 답
     done: bool = False
@@ -289,6 +344,12 @@ class Plan(BaseModel):
     cards: list[Card] = []
     studies: dict[str, Study] = {}  # 카드 id -> 공부 루틴
     transfers: dict[str, str] = {}  # 불합격한 공고 id -> 환승한 공고 id
+
+    @field_validator("cards", mode="before")
+    @classmethod
+    def _drop_resume_cards(cls, cards):
+        """이력서 카드를 없애기 전에 저장한 일정도 읽는다 (ADR 0016)."""
+        return [c for c in cards if not (isinstance(c, dict) and c.get("kind") == "resume")]
 
 
 class ExamInfo(BaseModel):
@@ -338,9 +399,21 @@ class Line(BaseModel):
     transferred_to: str | None
 
 
+class StudyToday(BaseModel):
+    """시작한 공부 루틴에서 오늘 할 분량."""
+    card_id: str
+    card_title: str
+    number: int  # 며칠째 분량인지 (1부터)
+    total: int
+    title: str
+    tasks: list[str]
+    late: int  # 밀린 날 수
+
+
 class PlanView(BaseModel):
     cards: list[CardView]
     focus: list[Focus]  # 먼저 할 일 (최대 3개)
+    today: list[StudyToday] = []
     warnings: list[str]
     saved_hours: int
     needs_sync: bool  # 아직 카드로 만들지 않은 요건이 있음
@@ -358,6 +431,67 @@ class ReuseDecision(BaseModel):
 class TransferRequest(BaseModel):
     from_id: str
     to_id: str
+
+
+# ---- 개취뽀: 기록을 이어서 찾은 것 ----
+
+class Gain(BaseModel):
+    posting: str
+    before: int | None  # 적합도 점수. 판정한 요건이 적으면 null
+    after: int | None
+
+
+class Lever(BaseModel):
+    """하나만 준비해도 여러 공고의 부족한 요건을 채우는 카드."""
+    card_id: str
+    title: str
+    hours: int
+    gains: list[Gain]
+
+
+class ExperienceFit(BaseModel):
+    posting_id: str
+    posting: str
+    requirement: str
+
+
+class ExperienceUse(BaseModel):
+    name: str
+    used_in: list[str]  # 이 경험을 자소서에 쓴 공고
+    fits: list[ExperienceFit]  # 이 경험이 요건의 근거인데 아직 자소서에 쓰지 않은 공고
+
+
+class FailurePattern(BaseModel):
+    title: str
+    done: bool  # 그 뒤에 이미 준비를 끝냈는지
+    failed: list[str]  # 이 준비가 부족했던 불합격 공고
+    active: list[str]  # 이 준비가 필요한 지금 담은 공고
+
+
+class StageCount(BaseModel):
+    stage: ApplyStage | None
+    count: int
+
+
+class Insights(BaseModel):
+    levers: list[Lever]
+    experiences: list[ExperienceUse]
+    failures: list[StageCount]
+    patterns: list[FailurePattern]
+
+
+class CertSuggestion(BaseModel):
+    exam_id: ExamId
+    name: str
+    reason: str
+    note: str | None  # 응시 자격처럼 미리 확인할 것
+    hours: int
+    posting_ids: list[str]  # 도움이 되는 공고
+    exam: ExamInfo | None
+
+
+class CertRequest(BaseModel):
+    posting_ids: list[str]
 
 
 class StudyView(BaseModel):
@@ -402,7 +536,7 @@ class Recycle(BaseModel):
     works: list[KeptWork]
 
 
-# ---- 개취뽀: 이력서·자소서 도우미 ----
+# ---- 개취뽀: 자소서 도우미 ----
 
 class Criterion(BaseModel):
     name: str
@@ -434,9 +568,13 @@ class Writing(Version):
     previous: Version | None = None  # 개선을 반영하기 전 글
 
 
-class EssayQuestion(BaseModel):
-    text: str
-    limit: int | None  # 글자 수 제한
+class EssayQuestionInput(BaseModel):
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+    limit: int | None = Field(default=None, ge=1, le=10000)  # 최대 글자 수 (공백 포함)
+
+
+class EssayQuestion(EssayQuestionInput):
+    id: str
 
 
 class AnswerFeedback(BaseModel):
@@ -444,6 +582,25 @@ class AnswerFeedback(BaseModel):
     good: str
     improve: str
     example: str  # 내 사실로 쓴 모범 답안
+    manner: str | None = None  # 태도 조언. 답할 때 잰 수치가 없으면 None
+
+
+class AnswerSignals(BaseModel):
+    """답하는 동안 브라우저가 웹캠과 음성 인식으로 잰 수치. 영상과 소리는 서버로 오지 않는다.
+
+    웹캠을 끄면 얼굴·자세 값이, 글로 답하면 말 값이 None이다.
+    """
+    seconds: float = Field(ge=0, le=3600)  # 답한 시간
+    face: float | None = Field(default=None, ge=0, le=1)  # 얼굴이 화면에 보인 비율
+    gaze: float | None = Field(default=None, ge=0, le=1)  # 얼굴이 보일 때 정면(카메라·화면)을 본 비율
+    head_tilt: float | None = Field(default=None, ge=0, le=90)  # 고개 좌우 기울기 평균(도)
+    head_motion: float | None = Field(default=None, ge=0, le=90)  # 고개 방향이 흔들린 정도(도, 표준편차)
+    smile: float | None = Field(default=None, ge=0, le=1)  # 미소 비율
+    stiff: float | None = Field(default=None, ge=0, le=1)  # 굳은 표정(미간 찌푸림, 입술 누름) 비율
+    shoulder_tilt: float | None = Field(default=None, ge=0, le=90)  # 어깨 기울기 평균(도)
+    slouch: float | None = Field(default=None, ge=0, le=1)  # 처음 자세보다 구부정한 비율
+    chars_per_min: int | None = Field(default=None, ge=0, le=2000)  # 말한 글자 수(공백 제외) / 분
+    fillers: int | None = Field(default=None, ge=0, le=1000)  # '음', '어' 같은 군말 횟수
 
 
 class InterviewTurn(BaseModel):
@@ -451,13 +608,16 @@ class InterviewTurn(BaseModel):
     question: str
     answer: str | None = None
     feedback: AnswerFeedback | None = None
+    signals: AnswerSignals | None = None
 
 
 class InterviewReport(BaseModel):
-    score: int  # 답변 점수의 평균
+    score: int  # 답변 점수의 평균. 태도는 점수에 넣지 않는다
     summary: str
     strengths: list[str]
     improvements: list[str]
+    manner: str | None = None  # 태도 총평. 잰 수치가 없으면 None
+    signals: AnswerSignals | None = None  # 답한 시간으로 가중 평균한 수치 (군말은 합계)
 
 
 class Interview(BaseModel):
@@ -475,25 +635,24 @@ class InterviewView(BaseModel):
 class InterviewRequest(BaseModel):
     action: Literal["start", "answer", "finish"]
     answer: str = Field(default="", max_length=3000)
+    signals: AnswerSignals | None = None  # answer일 때만
 
 
 class Documents(BaseModel):
     """공고 하나에 저장하는 글."""
-    resume: Writing | None = None
+    questions: list[EssayQuestion] = []  # 사용자가 직접 추가한 문항
     essays: dict[str, Writing] = {}  # 문항 -> 답
     interview: Interview | None = None
 
 
 class DocumentsView(BaseModel):
-    resume: Writing | None
     essays: dict[str, Writing]
     interview: InterviewView | None
     questions: list[EssayQuestion]
-    questions_basis: Literal["original", "common"]  # common: 공고에 문항이 없어 흔한 문항을 씀
 
 
 class WritingRequest(BaseModel):
-    question: str | None = None  # None이면 이력서
+    question: str
     action: Literal["draft", "evaluate", "improve", "restore"]
     text: str = Field(default="", max_length=10000)
     note: str = Field(default="", max_length=3000)

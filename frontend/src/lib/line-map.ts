@@ -1,8 +1,8 @@
 import type { Line } from "./types";
 
-export const TRUNK = "#0868b0";
-export const CLOSED = "#9aabb8"; // 불합격한 노선
-const COLORS = ["#d2691e", "#0a8f7a", "#7a55c7", "#c23b78", "#5b7f13", "#b8860b", "#2f4b9c", "#a33a2c"];
+export const TRUNK = "#3d74ff";
+export const CLOSED = "#6b7690"; // 불합격한 노선
+const COLORS = ["#ff9f5a", "#2fd0b0", "#b394ff", "#ff7db5", "#a3d14f", "#f2c94c", "#6cc7ff", "#ff8a7a"];
 
 export type Stop = { id: string; title: string; done: boolean; at: number; lane: number; color: string; lines: string[] };
 export type Branch = {

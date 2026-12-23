@@ -1,5 +1,61 @@
 {
-  "spec": "김세종, 세종대 컴퓨터공학과 3학년 재학, 학점 3.62/4.5. 백엔드 개발자 희망\n기술: Java, Spring Boot, MySQL, Git\n프로젝트 1) 학식 알리미 (백엔드 담당, 4인 팀): Spring Boot, MySQL, Redis. 메뉴 조회 API 응답시간을 800ms에서 120ms로 개선, 사용자 300명\n프로젝트 2) 강의평 분석기: Python, FastAPI. 리뷰 5천 건 감성 분류\n교내 알고리즘 동아리 1년, 백준 골드3\n토익 815, 교내 해커톤 장려상(2025)",
+  "spec": {
+    "name": "김세종",
+    "school": "세종대",
+    "major": "컴퓨터공학과",
+    "grade": "3학년 재학",
+    "gpa": "3.62/4.5",
+    "desired_roles": [
+      "백엔드 개발자"
+    ],
+    "skills": [
+      "Java",
+      "Spring Boot",
+      "MySQL",
+      "Git",
+      "Redis",
+      "Python",
+      "FastAPI"
+    ],
+    "projects": [
+      {
+        "name": "학식 알리미",
+        "role": "백엔드 담당, 4인 팀",
+        "stack": [
+          "Spring Boot",
+          "MySQL",
+          "Redis"
+        ],
+        "outcomes": [
+          "메뉴 조회 API 응답시간을 800ms에서 120ms로 개선",
+          "사용자 300명"
+        ]
+      },
+      {
+        "name": "강의평 분석기",
+        "role": null,
+        "stack": [
+          "Python",
+          "FastAPI"
+        ],
+        "outcomes": [
+          "리뷰 5천 건 감성 분류"
+        ]
+      }
+    ],
+    "experiences": [
+      "교내 알고리즘 동아리 1년",
+      "백준 골드3"
+    ],
+    "certificates": [],
+    "awards": [
+      "교내 해커톤 장려상(2025)"
+    ],
+    "languages": [
+      "토익 815"
+    ],
+    "links": []
+  },
   "postings": [
     {
       "label": "예시 A사",

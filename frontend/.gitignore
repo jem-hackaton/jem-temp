@@ -46,3 +46,6 @@ next-env.d.ts
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# MediaPipe wasm (npm install 때 node_modules에서 복사)
+/public/mediapipe/wasm/

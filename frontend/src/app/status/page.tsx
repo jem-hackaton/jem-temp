@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import cubes from "@/art/cubes.webp";
 import { LineMap } from "@/components/line-map";
 import { Page } from "@/components/page";
 import { ReusePanel } from "@/components/reuse-panel";
@@ -92,6 +93,7 @@ export default function StatusPage() {
   const lines = plan?.lines.filter((l) => postings.has(l.posting_id)) ?? [];
   return (
     <Page
+      art={cubes}
       title="지원 현황"
       lead={
         <p role="status" className="min-h-7">
@@ -103,7 +105,7 @@ export default function StatusPage() {
         </p>
       }
       action={
-        <Link href="/saved" className={buttonVariants({ variant: "outline", size: "lg", className: "border-transparent" })}>
+        <Link href="/saved" className={buttonVariants({ variant: "light", size: "lg" })}>
           공고 등록
         </Link>
       }
@@ -126,7 +128,7 @@ export default function StatusPage() {
       )}
       {!!me?.saved.length && !plan && !error && <p className="py-12 text-center text-muted-foreground">불러오는 중이에요.</p>}
       {!!me?.saved.length && plan && cards && (
-        <div className="space-y-12">
+        <div className="space-y-4">
           {!me?.spec && (
             <p className="break-keep">
               <Link href="/spec" className="font-medium text-brand underline underline-offset-4">
@@ -136,14 +138,14 @@ export default function StatusPage() {
             </p>
           )}
           <ReusePanel cards={cards} postings={postings} onDecide={decideReuse} />
-          <section aria-label="지원 결과">
-            <ul className="divide-y border-y">
+          <section aria-label="지원 결과" className="panel px-5 sm:px-8">
+            <ul className="divide-y">
               {lines.map((l) => (
                 <StatusRow key={l.posting_id} line={l} saved={items.get(l.posting_id)!} names={names} busy={busy} onTransfer={(to) => transfer(l.posting_id, to)} />
               ))}
             </ul>
           </section>
-          <section aria-labelledby="map">
+          <section aria-labelledby="map" className="panel p-5 sm:p-8">
             <h2 id="map" className="section-title">
               노선도로 한눈에 보기
             </h2>
