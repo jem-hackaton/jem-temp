@@ -2,16 +2,18 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import papers from "@/art/papers.webp";
 import { Dday } from "@/components/dday";
 import { Page } from "@/components/page";
 import { RecyclePanel } from "@/components/recycle-panel";
-import { ScoreMark } from "@/components/score-mark";
-import { Button } from "@/components/ui/button";
+import { ScoreRing } from "@/components/score-mark";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useApp } from "@/hooks/use-app";
 import { prepareHref, safeUrl, TYPE_LABELS } from "@/lib/postings";
 import type { Analysis, Requirement, SavedPosting } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 const KIND_LABELS: Record<Requirement["kind"], string> = {
   required: "필수",
@@ -22,20 +24,20 @@ const KIND_LABELS: Record<Requirement["kind"], string> = {
 function RequirementList({ title, items, empty }: { title: string; items: Requirement[]; empty?: string }) {
   if (!items.length && !empty) return null;
   return (
-    <section>
-      <h3 className="section-title flex items-baseline justify-between border-b pb-3">
-        {title} <span className="text-brand">{items.length}</span>
+    <section className="rounded-2xl bg-tint p-5">
+      <h3 className="flex items-baseline justify-between font-bold">
+        {title} <span className="text-brand tabular-nums">{items.length}</span>
       </h3>
       {items.length === 0 && <p className="mt-2 text-sm text-muted-foreground">{empty}</p>}
-      <ul className="mt-4 space-y-3">
+      <ul className="mt-3 space-y-2">
         {items.map((r, i) => (
           <li key={i}>
-            <p>
-              {r.text} <span className="text-muted-foreground">{KIND_LABELS[r.kind]}</span>
+            <p className="break-keep">
+              {r.text} <span className="text-sm text-muted-foreground">{KIND_LABELS[r.kind]}</span>
             </p>
             {r.evidence.length > 0 && (
-              <details className="text-muted-foreground">
-                <summary className="cursor-pointer">근거 보기</summary>
+              <details className="text-sm text-muted-foreground">
+                <summary className="w-fit cursor-pointer">근거 보기</summary>
                 {r.evidence.map((e) => (
                   <p key={e} className="mt-1 border-l-2 border-brand pl-2">
                     {e}
@@ -52,20 +54,13 @@ function RequirementList({ title, items, empty }: { title: string; items: Requir
 
 function AnalysisView({ analysis }: { analysis: Analysis }) {
   const by = (status: Requirement["status"]) => analysis.requirements.filter((r) => r.status === status);
+  const check = by("check");
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
-        {analysis.score === null ? (
-          <p className="text-sm text-muted-foreground">비교할 요건이 적어 점수는 내지 않았어요.</p>
-        ) : (
-          <ScoreMark score={analysis.score} />
-        )}
-        <p className="min-w-0 flex-1 basis-72 text-xl leading-relaxed break-keep">{analysis.summary}</p>
-      </div>
-      <div className="grid gap-8 md:grid-cols-3">
+    <div className="space-y-5">
+      <div className={cn("grid gap-3 md:grid-cols-2", check.length > 0 && "lg:grid-cols-3")}>
         <RequirementList title="준비할 것" items={by("gap")} empty="부족한 요건이 없어요." />
         <RequirementList title="갖춘 것" items={by("met")} empty="아직 확인된 요건이 없어요." />
-        <RequirementList title="직접 확인할 것" items={by("check")} />
+        <RequirementList title="직접 확인할 것" items={check} />
       </div>
       {(analysis.essay_questions.length > 0 || analysis.schedule.length > 0) && (
         <div className="grid gap-6 text-sm md:grid-cols-2">
@@ -102,50 +97,40 @@ function SavedItem({ item }: { item: SavedPosting }) {
   const [pasting, setPasting] = useState(false);
   const [text, setText] = useState("");
   const busy = analyzing.has(posting.id);
+  const needsAnalysis = !!me?.spec && (!analysis || analysis.stale);
   const link = safeUrl(posting.apply_url) ?? safeUrl(posting.url);
 
   return (
-    <li className="panel p-5 sm:p-10">
-      <div className="flex gap-3 sm:gap-6">
-        <Dday deadline={posting.deadline} />
-        <div className="min-w-0 flex-1">
-          <p className="text-sm text-muted-foreground">
-            {TYPE_LABELS[posting.type]} <span className="text-foreground">{posting.org}</span>
-            {rejected && <strong className="ml-2 rounded-full bg-secondary px-2.5 py-1 text-xs text-foreground">불합격</strong>}
+    <li className="panel grid overflow-hidden lg:grid-cols-[22rem_minmax(0,1fr)]">
+      <div className="flex flex-col justify-between gap-10 bg-[linear-gradient(150deg,rgb(31_91_255/0.5),rgb(31_91_255/0.08)_60%,transparent)] p-6 sm:p-8">
+        <div className="flex items-start justify-between gap-4">
+          <Dday deadline={posting.deadline} />
+          {analysis && analysis.score !== null && <ScoreRing score={analysis.score} />}
+        </div>
+        <div>
+          <p className="text-sm text-white/75">
+            {TYPE_LABELS[posting.type]} <span className="font-medium text-white">{posting.org}</span>
+            {rejected && <strong className="ml-2 rounded-full bg-paper px-2.5 py-1 text-xs text-ink">불합격</strong>}
           </p>
-          <h2 className="mt-1.5 text-2xl leading-snug font-bold tracking-tight break-keep sm:text-3xl">{posting.title}</h2>
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            {me?.spec && !rejected && (
-              <Button
-                size="sm"
-                variant={analysis && !analysis.stale ? "outline" : "default"}
-                disabled={busy}
-                onClick={() => analyze(posting.id)}
-              >
-                {busy ? "분석하는 중" : analysis ? "다시 분석" : "내 스펙과 비교"}
-              </Button>
-            )}
-            <Link className="px-1 text-sm underline underline-offset-4" href={prepareHref(posting.id, "resume")}>
-              이력서·자소서·면접 준비
-            </Link>
-            {link && (
-              <a className="px-1 text-sm underline underline-offset-4" href={link} target="_blank" rel="noreferrer">
-                공고 열기
-              </a>
-            )}
-            <Button size="sm" variant="ghost" onClick={() => setRejected(posting.id, !rejected)} disabled={busy}>
-              {rejected ? "불합격 취소" : "불합격"}
-            </Button>
-            <Button size="sm" variant="ghost" onClick={() => unsave(posting.id)} disabled={busy}>
-              빼기
-            </Button>
-          </div>
+          <h2 className="mt-2 text-2xl leading-snug font-semibold tracking-[-0.03em] break-keep wrap-anywhere">{posting.title}</h2>
         </div>
       </div>
 
+      <div className="flex min-w-0 flex-col p-6 sm:p-8">
+      {analysis && (
+        <p className="mb-6 text-xl leading-snug font-medium tracking-[-0.02em] break-keep sm:text-2xl sm:leading-snug">
+          {analysis.summary}
+          {analysis.score === null && " 비교할 요건이 적어 점수는 내지 않았어요."}
+        </p>
+      )}
+      {!analysis && !rejected && (
+        <p className="mb-6 text-lg break-keep text-white/75">
+          {me?.spec ? "내 스펙과 비교하면 무엇을 준비할지 알려 드려요." : "이력서와 자소서, 면접을 이 공고에 맞춰 준비할 수 있어요."}
+        </p>
+      )}
       {rejected && <RecyclePanel postingId={posting.id} />}
       {analysis && (
-        <div className="mt-8 border-t pt-8">
+        <div>
           {analysis.stale && (
             <p className="mb-4 text-sm text-urgent">분석한 뒤에 스펙이 바뀌었어요. 다시 분석해 주세요.</p>
           )}
@@ -153,8 +138,8 @@ function SavedItem({ item }: { item: SavedPosting }) {
         </div>
       )}
       {analysis?.basis === "estimated" && (
-        <div className="mt-6 text-sm">
-          <p className="break-keep text-muted-foreground">
+        <div className="mt-4 text-sm">
+          <p className="inline break-keep text-muted-foreground">
             불러온 공고에 지원 요건이 없어서, 이 직무의 일반적인 요건으로 <strong className="text-foreground">추정</strong>한
             결과예요.
           </p>
@@ -182,12 +167,39 @@ function SavedItem({ item }: { item: SavedPosting }) {
               </Button>
             </form>
           ) : (
-            <Button className="mt-2" size="sm" variant="outline" onClick={() => setPasting(true)}>
+            <Button className="ml-1 align-baseline text-brand" size="sm" variant="ghost" onClick={() => setPasting(true)}>
               공고 원문 붙여 넣기
             </Button>
           )}
         </div>
       )}
+
+      <div className="mt-auto pt-6">
+      <div className="flex flex-wrap items-center gap-2 border-t pt-6">
+        <Link className={cn(buttonVariants({ variant: needsAnalysis || rejected ? "outline" : "default" }))} href={prepareHref(posting.id, "resume")}>
+          이력서·자소서·면접 준비
+        </Link>
+        {me?.spec && !rejected && (
+          <Button variant={needsAnalysis ? "default" : "outline"} disabled={busy} onClick={() => analyze(posting.id)}>
+            {busy ? "분석하는 중" : analysis ? "다시 분석" : "내 스펙과 비교"}
+          </Button>
+        )}
+        {link && (
+          <a className={buttonVariants({ variant: "ghost" })} href={link} target="_blank" rel="noreferrer">
+            공고 열기
+          </a>
+        )}
+        <div className="flex gap-1 text-muted-foreground sm:ml-auto">
+          <Button variant="ghost" onClick={() => setRejected(posting.id, !rejected)} disabled={busy}>
+            {rejected ? "불합격 취소" : "불합격"}
+          </Button>
+          <Button variant="ghost" onClick={() => unsave(posting.id)} disabled={busy}>
+            빼기
+          </Button>
+        </div>
+      </div>
+      </div>
+      </div>
     </li>
   );
 }
@@ -199,7 +211,7 @@ function ImportForm({ onDone }: { onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   return (
     <form
-      className="panel mb-8 space-y-4 p-5 sm:p-10"
+      className="panel mb-4 space-y-4 p-5 sm:p-8"
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
@@ -247,10 +259,12 @@ export default function SavedPage() {
   const [importing, setImporting] = useState(false);
   return (
     <Page
+      art={papers}
       title="담은 공고"
+      lead="내 스펙과 견줘 무엇을 준비할지 보고, 서류와 면접으로 이어 가세요."
       action={
         !importing && (
-          <Button size="lg" variant="outline" className="border-transparent" onClick={() => setImporting(true)} disabled={!me}>
+          <Button size="lg" variant="light" onClick={() => setImporting(true)} disabled={!me}>
             공고 직접 등록
           </Button>
         )
@@ -279,7 +293,7 @@ export default function SavedPage() {
           </Link>
         </div>
       )}
-      <ul className="space-y-6">
+      <ul className="space-y-4">
         {me?.saved.map((s) => (
           <SavedItem key={s.posting.id} item={s} />
         ))}

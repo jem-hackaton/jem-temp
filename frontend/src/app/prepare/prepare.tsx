@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import mic from "@/art/mic.webp";
+import papers from "@/art/papers.webp";
 import { InterviewRoom } from "@/components/interview";
 import { Page } from "@/components/page";
 import { WritingEditor } from "@/components/writing-editor";
 import { useApp } from "@/hooks/use-app";
 import { request } from "@/lib/api";
-import { daysLeft, ddayLabel, prepareHref, type PrepareTab } from "@/lib/postings";
+import { daysLeft, deadlineLabel, prepareHref, type PrepareTab } from "@/lib/postings";
 import type { DocumentsView } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -43,10 +45,10 @@ function PreparePosting({ id, tab, question }: { id: string; tab: string | null;
     );
   }, [id, found]);
 
-  if (!me) return <Page title="지원 준비" lead="불러오는 중이에요." />;
+  if (!me) return <Page art={papers} title="지원 준비" lead="불러오는 중이에요." />;
   if (!posting)
     return (
-      <Page title="지원 준비" lead="담은 공고에서 준비할 공고를 골라 주세요.">
+      <Page art={papers} title="지원 준비" lead="담은 공고에서 준비할 공고를 골라 주세요.">
         <Link href="/saved" className="font-medium text-brand underline underline-offset-4">
           담은 공고 보기
         </Link>
@@ -59,22 +61,23 @@ function PreparePosting({ id, tab, question }: { id: string; tab: string | null;
 
   return (
     <Page
+      art={active === "interview" ? mic : papers}
       title={posting.title}
       above={
         <p className="flex flex-wrap items-center gap-3 text-lg">
           {posting.org}{" "}
           <span
             className={cn(
-              "rounded-full bg-white px-3 py-0.5 text-base font-semibold text-brand tabular-nums",
-              days !== null && days <= 3 && "text-urgent",
+              "rounded-full bg-paper px-3 py-0.5 text-base font-semibold text-ink tabular-nums",
+              days !== null && days <= 3 && "bg-urgent",
             )}
           >
-            {ddayLabel(days)}
+            {deadlineLabel(posting.deadline)}
           </span>
         </p>
       }
     >
-      <nav aria-label="준비 도우미" className="inline-flex rounded-full bg-tint p-1.5">
+      <nav aria-label="준비 도우미" className="glass inline-flex rounded-full p-1">
         {TABS.map((t) => (
           <Link
             key={t.id}
@@ -82,8 +85,8 @@ function PreparePosting({ id, tab, question }: { id: string; tab: string | null;
             replace
             aria-current={active === t.id ? "page" : undefined}
             className={cn(
-              "rounded-full px-4 py-2.5 font-semibold hover:bg-secondary sm:px-7",
-              active === t.id && "bg-primary text-primary-foreground hover:bg-primary",
+              "rounded-full px-4 py-2.5 font-semibold hover:bg-white/10 sm:px-7",
+              active === t.id && "bg-paper text-ink hover:bg-paper",
             )}
           >
             {t.label}
@@ -105,7 +108,7 @@ function PreparePosting({ id, tab, question }: { id: string; tab: string | null;
       )}
       {!docs && !error && <p className="py-12 text-center text-muted-foreground">불러오는 중이에요.</p>}
       {docs && active === "resume" && (
-        <div className="mt-8">
+        <div className="mt-4">
           <WritingEditor
             postingId={id}
             question={null}
@@ -116,7 +119,7 @@ function PreparePosting({ id, tab, question }: { id: string; tab: string | null;
         </div>
       )}
       {docs && active === "interview" && (
-        <div className="mt-8">
+        <div className="mt-4">
           <InterviewRoom
             postingId={id}
             interview={docs.interview}
@@ -125,13 +128,13 @@ function PreparePosting({ id, tab, question }: { id: string; tab: string | null;
         </div>
       )}
       {docs && active === "essay" && current && (
-        <div className="mt-8">
+        <div className="mt-4">
           {docs.questions_basis === "common" && (
             <p className="mb-3 text-sm break-keep text-muted-foreground">
               공고에 문항이 없어 자주 나오는 문항을 넣었어요. 담은 공고에서 원문을 붙여 넣으면 실제 문항으로 바뀌어요.
             </p>
           )}
-          <ol className="mb-8 divide-y border-y">
+          <ol className="mb-4 grid gap-2 md:grid-cols-2">
             {docs.questions.map((q, i) => (
               <li key={q.text}>
                 <Link
@@ -139,8 +142,8 @@ function PreparePosting({ id, tab, question }: { id: string; tab: string | null;
                   replace
                   aria-current={q === current ? "true" : undefined}
                   className={cn(
-                    "flex gap-4 px-3 py-4 break-keep hover:bg-muted",
-                    q === current && "bg-tint font-semibold text-brand",
+                    "flex h-full gap-3 rounded-2xl border border-white/8 bg-white/5 px-5 py-4 break-keep hover:bg-white/10",
+                    q === current && "border-ring bg-primary/25 font-semibold hover:bg-primary/25",
                   )}
                 >
                   <span className="tabular-nums">{i + 1}.</span>
