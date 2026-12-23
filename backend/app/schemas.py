@@ -289,6 +289,7 @@ class Plan(BaseModel):
     cards: list[Card] = []
     studies: dict[str, Study] = {}  # 카드 id -> 공부 루틴
     transfers: dict[str, str] = {}  # 불합격한 공고 id -> 환승한 공고 id
+    daily_hours: int = 4  # 하루에 준비할 수 있는 시간
 
 
 class ExamInfo(BaseModel):
@@ -338,6 +339,34 @@ class Line(BaseModel):
     transferred_to: str | None
 
 
+class PriceItem(BaseModel):
+    card_id: str
+    title: str
+    hours: int
+    done: bool
+    reduced: bool  # 이미 한 준비 덕분에 시간이 줄어든 보완 카드
+
+
+class Price(BaseModel):
+    """공고 하나에 지원하는 데 드는 예상 시간. 면접은 합격한 뒤의 일이라 따로 적는다."""
+    posting_id: str
+    full: int  # 정가: 끝낸 준비까지 더한 시간
+    discount: int  # 끝낸 준비의 시간
+    current: int  # 앞으로 드는 시간
+    discounted: list[str]  # 할인된 준비 이름
+    items: list[PriceItem]
+    interview_hours: int  # 합격하면 더 드는 면접 준비 시간
+
+
+class Budget(BaseModel):
+    """내 시간 잔액. 마감일이 있는 공고가 없으면 until, available, balance가 null이다."""
+    daily_hours: int
+    until: str | None  # 가장 늦은 마감
+    available: int | None  # 그날까지 쓸 수 있는 시간
+    needed: int  # 공고마다 남은 준비. 함께 쓰는 준비는 한 번만 센다
+    balance: int | None  # 음수면 부족한 시간
+
+
 class PlanView(BaseModel):
     cards: list[CardView]
     focus: list[Focus]  # 먼저 할 일 (최대 3개)
@@ -345,6 +374,12 @@ class PlanView(BaseModel):
     saved_hours: int
     needs_sync: bool  # 아직 카드로 만들지 않은 요건이 있음
     lines: list[Line]
+    prices: list[Price]  # 불합격했거나 마감이 지난 공고는 빠진다
+    budget: Budget
+
+
+class PlanUpdate(BaseModel):
+    daily_hours: int = Field(ge=1, le=8)
 
 
 class CardUpdate(BaseModel):

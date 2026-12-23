@@ -155,6 +155,26 @@ export type Line = {
   transferred_to: string | null;
 };
 
+/** 공고 하나에 지원하는 데 드는 예상 시간. 면접은 합격한 뒤의 일이라 따로 적는다 */
+export type Price = {
+  posting_id: string;
+  full: number; // 정가: 끝낸 준비까지 더한 시간
+  discount: number; // 끝낸 준비의 시간
+  current: number; // 앞으로 드는 시간
+  discounted: string[]; // 할인된 준비 이름
+  items: { card_id: string; title: string; hours: number; done: boolean; reduced: boolean }[]; // reduced: 시간이 줄어든 보완 카드
+  interview_hours: number; // 합격하면 더 드는 면접 준비 시간
+};
+
+/** 내 시간 잔액. 마감일이 있는 공고가 없으면 until, available, balance가 null이다 */
+export type Budget = {
+  daily_hours: number;
+  until: string | null; // 가장 늦은 마감
+  available: number | null;
+  needed: number; // 함께 쓰는 준비는 한 번만 센다
+  balance: number | null; // 음수면 부족한 시간
+};
+
 export type PlanView = {
   cards: PlanCard[];
   focus: { card_id: string; reason: string }[];
@@ -162,6 +182,8 @@ export type PlanView = {
   saved_hours: number;
   needs_sync: boolean; // 아직 카드로 만들지 않은 요건이 있음
   lines: Line[];
+  prices: Price[]; // 불합격했거나 마감이 지난 공고는 빠진다
+  budget: Budget;
 };
 
 // ---- 개취뽀: 이력서·자소서 도우미 ----

@@ -19,7 +19,7 @@ from app.jobs import analysis, interview, plan, recycle, reuse, study, writing
 from app.jobs.sources import KST, load_postings
 from app.jobs.store import get_store
 from app.schemas import (AnalyzeRequest, Card, CardUpdate, DocumentsView, ImportRequest, InterviewRequest,
-                         InterviewView, Me, NextPosting, Plan, PlanView, Posting, PostingList, QuizRequest,
+                         InterviewView, Me, NextPosting, Plan, PlanUpdate, PlanView, Posting, PostingList, QuizRequest,
                          Recycle, ReuseDecision, SavedPosting, SavedUpdate, SaveRequest, Spec, SpecParseRequest, StudyView,
                          TransferRequest, Version, Writing, WritingRequest)
 
@@ -154,6 +154,16 @@ async def _load_plan(user: str):
 @router.get("/plan")
 async def get_plan(user: UserId) -> PlanView:
     return plan.build_view(*await _load_plan(user))
+
+
+@router.patch("/plan")
+async def update_plan(req: PlanUpdate, user: UserId) -> PlanView:
+    """하루에 준비할 수 있는 시간을 바꾸고 잔액, 시작일, 주의를 다시 계산한다."""
+    async with _write_locks[user]:
+        current, saved = await _load_plan(user)
+        current.daily_hours = req.daily_hours
+        await asyncio.to_thread(get_store().put_plan, user, current)
+    return plan.build_view(current, saved)
 
 
 @router.post("/plan/sync")

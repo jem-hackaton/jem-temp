@@ -217,3 +217,68 @@ def test_missing_table_is_explained(client, monkeypatch):
     monkeypatch.setattr(get_store(), "get_plan", boom)
     r = client.get("/api/plan", headers=A)
     assert r.status_code == 503 and "schema.sql" in r.json()["detail"]
+
+
+# ---------- 시간 가격표 ----------
+
+def prices(v):
+    return {p.posting_id: p for p in v.prices}
+
+
+def test_shared_work_counts_once_and_finishing_it_discounts_every_posting():
+    two = [saved("a", gaps=["Docker"]), saved("b", gaps=["Docker"])]
+    before, _ = view([card(ids=("a", "b"))], two)
+    company = 1 + 2 + 1  # 이력서 맞추기, 지원 동기, 제출. 회사별 면접은 합격한 뒤의 일이다
+    full = 8 + 4 + 6 + company  # Docker, 공통 이력서, 자소서
+    assert [(p.full, p.discount, p.current, p.interview_hours) for p in before.prices] == [(full, 0, full, 4 + 2)] * 2
+    assert before.budget.needed == 8 + 4 + 6 + company * 2  # 함께 쓰는 카드는 한 번만
+
+    after, _ = view([card(ids=("a", "b"), status="done")], two)
+    assert [(p.discount, p.current, p.discounted) for p in after.prices] == [(8, full - 8, ["c1"])] * 2
+    assert after.budget.needed == before.budget.needed - 8
+
+
+def test_rejected_and_closed_postings_leave_prices_and_budget():
+    gone = [saved("b", gaps=["AWS"]), saved("c", "2026-12-01", gaps=["SQL"])]
+    gone[0].rejected = True
+    v, _ = view([card(ids=("b", "c"), text="AWS")], [saved("a"), *gone])
+    assert [p.posting_id for p in v.prices] == ["a"]
+    assert v.budget.needed == prices(v)["a"].current
+    assert (v.budget.until, v.budget.available) == ("2027-01-20", 20 * 4)  # 오늘 포함
+    assert v.budget.balance == 80 - v.budget.needed
+
+
+def test_reduced_card_is_discounted_only_once():
+    from app.schemas import Reuse
+    reuse = Reuse(card_id="base", match="partial", reason="", title="보완", hours=3, steps=[], applied=True)
+    base = card("base", ids=("a",), status="done", text="Docker")
+    v, _ = view([base, card("more", ids=("b",), hours=3, text="Compose", reuse=reuse)],
+                [saved("a", gaps=["Docker"]), saved("b", gaps=["Compose"])])
+    b = prices(v)["b"]
+    assert [i.hours for i in b.items if i.card_id == "more"] == [3] and b.discount == 0
+
+
+def test_no_deadline_means_no_balance():
+    v, _ = view([], [saved("a", deadline=None)])
+    assert (v.budget.until, v.budget.available, v.budget.balance) == (None, None, None) and v.budget.needed > 0
+
+
+def test_daily_hours_recalculates_balance_and_warnings(client):
+    put(saved("a", deadline="2027-01-04"))
+    get = lambda h: client.patch("/api/plan", json={"daily_hours": h}, headers=A).json()  # noqa: E731
+    low, high = get(1), get(8)
+    assert (low["budget"]["available"], high["budget"]["available"]) == (4, 32)
+    assert low["budget"]["balance"] < 0 < high["budget"]["balance"]
+    assert any("하루 1시간" in w for w in low["warnings"]) and not high["warnings"]
+    assert client.get("/api/plan", headers=A).json()["budget"]["daily_hours"] == 8
+    assert client.patch("/api/plan", json={"daily_hours": 9}, headers=A).status_code == 422
+
+
+def test_cards_without_dates_follow_preparation_order_and_show_the_company():
+    a = saved("a", deadline=None, gaps=["Docker"])
+    a.posting.org = "아이펠"
+    v, c = view([card()], [a])
+    order = [x.kind for x in v.cards]
+    assert order == ["study", "resume", "resume", "essay", "essay", "submit", "interview", "interview"]
+    assert c["submit:a"].title == "아이펠 지원서 제출하기"
+    assert c["common:resume"].title == "기본 이력서 만들기" and c["c1"].title == "c1"

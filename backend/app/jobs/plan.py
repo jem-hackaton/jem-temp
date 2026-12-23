@@ -19,13 +19,14 @@ from app.config import FIXTURES_DIR
 from app.jobs.analysis import UNTRUSTED
 from app.jobs.sources import today
 from app.llm.client import generate_structured
-from app.schemas import (Card, CardKind, CardSource, CardView, ExamId, ExamInfo, Focus, Line, Plan, PlanView,
-                         SavedPosting, Station, TransferOption)
+from app.schemas import (Budget, Card, CardKind, CardSource, CardView, ExamId, ExamInfo, Focus, Line, Plan, PlanView,
+                         Price, PriceItem, SavedPosting, Station, TransferOption)
 
-HOURS_PER_DAY = 4
 MERGEABLE = {"study", "cert", "essay"}
 # 서류 마감일에서 며칠 전까지 끝낼지
 DAYS_BEFORE_DEADLINE = {"study": 3, "cert": 3, "work": 1, "resume": 2, "essay": 1, "submit": 0}
+# 날짜가 같거나 없을 때 준비하는 순서
+STEP: dict[CardKind, int] = {"study": 0, "cert": 0, "resume": 1, "essay": 2, "work": 2, "submit": 3, "test": 4, "interview": 5}
 # 회사와 상관없이 한 번만 준비하면 모든 지원에 다시 쓰는 카드. 노선도의 공통 노선이 된다
 COMMON_CARDS: list[tuple[CardKind, str, int, list[str]]] = [
     ("resume", "기본 이력서 만들기", 4, ["학력, 기술, 프로젝트 정리하기", "성과를 숫자로 고치기", "맞춤법 확인하기"]),
@@ -189,7 +190,8 @@ def tidy(plan: Plan, saved: list[SavedPosting]) -> Plan:
     fixed = [*common_cards(saved), *(c for s in saved for c in fixed_cards(s))]
     cards = merged + [c.model_copy(update={"status": status.get(c.id, "todo"), "sources": sources.get(c.id, [])}) for c in fixed]
     ids = {c.id for c in cards}
-    return Plan(cards=cards, studies={k: v for k, v in plan.studies.items() if k in ids}, transfers=plan.transfers)
+    return Plan(cards=cards, studies={k: v for k, v in plan.studies.items() if k in ids}, transfers=plan.transfers,
+                daily_hours=plan.daily_hours)
 
 
 # ---------- 날짜, 우선순위, 충돌 (코드) ----------
@@ -229,10 +231,10 @@ def _exams() -> dict[str, dict]:
     return {e["id"]: e for e in data["exams"]}
 
 
-def next_exam(exam_id: str, deadline: str | None, hours: int) -> ExamInfo | None:
+def next_exam(exam_id: str, deadline: str | None, days: int) -> ExamInfo | None:
     """아직 접수할 수 있는 회차 중, 지원 마감 전에 결과가 나오고 준비할 시간이 있는 가장 빠른 회차."""
     exam = _exams()[exam_id]
-    ready = _shift(today(), math.ceil(hours / HOURS_PER_DAY))
+    ready = _shift(today(), days)
     rounds = []
     for r in exam["rounds"]:
         apply = r.get("written_apply") or r.get("apply")
@@ -252,7 +254,17 @@ def postings_of(card: Card) -> list[str]:
     return card.common_for or list(dict.fromkeys(x.posting_id for x in card.sources)) or [card.id.split(":", 1)[1]]
 
 
-def _view(card: Card, saved: dict[str, SavedPosting]) -> CardView | None:
+def _titled(card: Card, saved: dict[str, SavedPosting]) -> str:
+    """회사마다 새로 하는 카드는 제목에 회사 이름을 붙인다. 저장하는 제목은 그대로 둔다."""
+    ids = postings_of(card)
+    own = not card.sources or (card.kind == "essay" and any(COMPANY_ONLY.search(x.text) for x in card.sources))
+    if card.common_for or len(ids) > 1 or not own or not saved[ids[0]].posting.org:
+        return card.title
+    name = saved[ids[0]].posting.org
+    return card.title if name in card.title else f"{name} {card.title}"
+
+
+def _view(card: Card, saved: dict[str, SavedPosting], daily: int) -> CardView | None:
     ids = postings_of(card)
     if card.status != "done":  # 끝낸 준비에는 불합격한 공고도 남긴다
         ids = [i for i in ids if not saved[i].rejected]
@@ -260,13 +272,14 @@ def _view(card: Card, saved: dict[str, SavedPosting]) -> CardView | None:
         return None
     dues = [d for i in ids if not saved[i].rejected and (d := _due(card, saved[i]))]
     due = min(dues) if dues else None
+    days = math.ceil(card.hours / daily)
     exam = None
     if card.exam_id:
         deadlines = [d for i in ids if (d := saved[i].posting.deadline)]
-        exam = next_exam(card.exam_id, min(deadlines) if deadlines else None, card.hours)
+        exam = next_exam(card.exam_id, min(deadlines) if deadlines else None, days)
         if exam:  # 자격증은 지원 마감이 아니라 시험 전날까지 준비한다
             due = _shift(exam.exam_date, -1)
-    start = max(_shift(due, 1 - math.ceil(card.hours / HOURS_PER_DAY)), min(today(), due)) if due else None
+    start = max(_shift(due, 1 - days), min(today(), due)) if due else None
     # 자소서는 합쳐도 회사에 맞게 고쳐야 하므로 절반만, 자격증은 원래 한 번만 따므로 아낀 시간으로 세지 않는다
     saved_hours = 0 if card.kind == "cert" else card.hours * (len(ids) - 1) // (2 if card.kind == "essay" else 1)
     return CardView(**card.model_dump(), posting_ids=ids, start=start, due=due, saved_hours=saved_hours, exam=exam)
@@ -276,10 +289,10 @@ def _fit(ids: list[str], saved: dict[str, SavedPosting]) -> int:
     return max(((s.score or 0) if (s := saved[i].analysis) else 0) for i in ids)
 
 
-def _focus(cards: list[CardView], saved: dict[str, SavedPosting]) -> list[Focus]:
+def _focus(cards: list[CardView], saved: dict[str, SavedPosting], daily: int) -> list[Focus]:
     def slack(c: CardView) -> int:
         """지금 시작했을 때 남는 여유 일수."""
-        return _days(today(), c.due) + 1 - math.ceil(c.hours / HOURS_PER_DAY)
+        return _days(today(), c.due) + 1 - math.ceil(c.hours / daily)
 
     def rank(c: CardView):
         s = slack(c)
@@ -304,7 +317,7 @@ def _name(s: SavedPosting) -> str:
     return f"{s.posting.org} {s.posting.title}" if s.posting.org and s.posting.org not in s.posting.title else s.posting.title
 
 
-def _warnings(cards: list[CardView], saved: list[SavedPosting]) -> list[str]:
+def _warnings(cards: list[CardView], saved: list[SavedPosting], daily: int) -> list[str]:
     out = []
     by_id = {s.posting.id: s for s in saved}
     submitted = {c.posting_ids[0] for c in cards if c.kind == "submit" and c.status == "done"}
@@ -322,12 +335,43 @@ def _warnings(cards: list[CardView], saved: list[SavedPosting]) -> list[str]:
     total = 0
     for c in sorted((c for c in cards if c.status != "done" and c.due and c.due >= today()), key=lambda c: c.due):
         total += c.hours
-        available = (_days(today(), c.due) + 1) * HOURS_PER_DAY
+        available = (_days(today(), c.due) + 1) * daily
         if total > available:
-            out.append(f"{_md(c.due)}까지 할 일이 {total}시간인데, 하루 {HOURS_PER_DAY}시간씩이면 {available}시간만 쓸 수 있어요. "
+            out.append(f"{_md(c.due)}까지 할 일이 {total}시간인데, 하루 {daily}시간씩이면 {available}시간만 쓸 수 있어요. "
                        "공고를 줄이거나 하루 준비 시간을 늘려야 해요.")
             break
     return out
+
+
+# ---------- 시간 가격표 (코드) ----------
+
+def _active(saved: list[SavedPosting]) -> list[SavedPosting]:
+    """아직 지원할 수 있는 공고."""
+    return [s for s in saved if not s.rejected and not (s.posting.deadline and s.posting.deadline < today())]
+
+
+def _prices(plan: Plan, active: list[SavedPosting]) -> list[Price]:
+    """공고에 직접 연결된 카드만 센다. 보완 카드의 바탕이 된 완료 카드까지 더하면 이미 줄인 시간을 또 할인하게 된다."""
+    out = []
+    ordered = sorted(plan.cards, key=lambda c: (STEP[c.kind], c.title))
+    for s in active:
+        cards = [c for c in ordered if s.posting.id in postings_of(c)]
+        items = [PriceItem(card_id=c.id, title=c.title, hours=c.hours, done=c.status == "done",
+                           reduced=bool(c.reuse and c.reuse.applied)) for c in cards if c.kind != "interview"]
+        full, discount = sum(i.hours for i in items), sum(i.hours for i in items if i.done)
+        out.append(Price(posting_id=s.posting.id, full=full, discount=discount, current=full - discount, items=items,
+                         discounted=[i.title for i in items if i.done],
+                         interview_hours=sum(c.hours for c in cards if c.kind == "interview" and c.status != "done")))
+    return out
+
+
+def _budget(prices: list[Price], active: list[SavedPosting], daily: int) -> Budget:
+    left = {i.card_id: i.hours for p in prices for i in p.items if not i.done}  # 함께 쓰는 카드는 한 번만
+    needed = sum(left.values())
+    until = max((s.posting.deadline for s in active if s.posting.deadline), default=None)
+    available = (_days(today(), until) + 1) * daily if until else None
+    return Budget(daily_hours=daily, until=until, available=available, needed=needed,
+                  balance=available - needed if available is not None else None)
 
 
 def _lines(plan: Plan, cards: list[CardView], saved: list[SavedPosting]) -> list[Line]:
@@ -337,10 +381,10 @@ def _lines(plan: Plan, cards: list[CardView], saved: list[SavedPosting]) -> list
     for c in plan.cards:  # 보완 카드의 공고는 바탕이 된 완료 카드도 지나간다
         if c.reuse and c.reuse.applied and c.reuse.card_id in riders:
             riders[c.reuse.card_id] |= riders[c.id]
-    ordered = sorted(plan.cards, key=lambda c: (c.status != "done", due.get(c.id, "9999"), c.title))
+    ordered = sorted(plan.cards, key=lambda c: (c.status != "done", due.get(c.id, "9999"), STEP[c.kind], c.title))
     on = {s.posting.id: [c for c in ordered if s.posting.id in riders[c.id]] for s in saved}
     left = {i: sum(c.status != "done" for c in on[i]) for i in on}
-    active = [s.posting.id for s in saved if not s.rejected and not (s.posting.deadline and s.posting.deadline < today())]
+    active = [s.posting.id for s in _active(saved)]
 
     def options(posting_id: str) -> list[TransferOption]:
         out = []
@@ -367,11 +411,17 @@ def build_view(plan: Plan, saved: list[SavedPosting]) -> PlanView:
     for c in tidied.cards:  # 완료를 취소했거나 새 카드도 끝냈으면 더는 제안하지 않는다
         if c.reuse and not c.reuse.applied and (c.reuse.card_id not in done or c.id in done):
             c.reuse = None
-    views = (_view(c, by_id) for c in tidied.cards)
-    cards = sorted((c for c in views if c), key=lambda c: (c.due or "9999", c.title))
+        c.title = _titled(c, by_id)
+    daily = plan.daily_hours
+    views = (_view(c, by_id, daily) for c in tidied.cards)
+    cards = sorted((c for c in views if c), key=lambda c: (c.due or "9999", STEP[c.kind], c.title))
     lines = _lines(tidied, cards, saved)
     arrived = {line.transferred_to for line in lines}
     for c in cards:
         c.transferred = c.status != "done" and bool(arrived & set(c.posting_ids))
-    return PlanView(cards=cards, focus=_focus(cards, by_id), warnings=_warnings(cards, [s for s in saved if not s.rejected]),
-                    saved_hours=sum(c.saved_hours for c in cards), needs_sync=bool(new_items(plan, saved)), lines=lines)
+    active = _active(saved)
+    prices = _prices(tidied, active)
+    return PlanView(cards=cards, focus=_focus(cards, by_id, daily),
+                    warnings=_warnings(cards, [s for s in saved if not s.rejected], daily),
+                    saved_hours=sum(c.saved_hours for c in cards), needs_sync=bool(new_items(plan, saved)), lines=lines,
+                    prices=prices, budget=_budget(prices, active, daily))

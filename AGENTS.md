@@ -107,7 +107,7 @@
   - `GET /api/postings`: 모집 중인 공고와 출처별 실시간 여부. `GET /api/me`: 내 스펙, 담은 공고
   - `POST /api/spec/parse` `{text}` → 스펙 초안(저장 안 함). `PUT /api/spec`: 저장
   - `POST /api/saved` `{posting_id}`, `POST /api/saved/import` `{text, url?}`, `POST /api/saved/{id}/analyze` `{text?}`, `DELETE /api/saved/{id}`
-  - `GET /api/plan`: 준비 일정(카드, 먼저 할 일, 주의). `POST /api/plan/sync`: 새 요건을 기존 카드와 합침(LLM). `PATCH /api/plan/cards/{id}` `{status}`: 카드 옮기기
+  - `GET /api/plan`: 준비 일정(카드, 먼저 할 일, 주의). `POST /api/plan/sync`: 새 요건을 기존 카드와 합침(LLM). `PATCH /api/plan/cards/{id}` `{status}`: 카드 옮기기. `PATCH /api/plan` `{daily_hours}`: 하루 준비 시간(1~8). 공고별 예상 시간(`prices`)과 시간 잔액(`budget`)은 코드가 계산해 일정 응답에 담는다 (ADR 0014)
   - `GET /api/saved/{id}/documents`: 이력서, 문항별 자소서. `POST` 같은 주소 `{question, action, text, note}` → 글 하나(`question`이 null이면 이력서, `action`은 `draft`/`evaluate`/`improve`/`restore`)
   - `POST /api/saved/{id}/interview` `{action, answer}` (`start`/`answer`/`finish`) → 면접 진행 상태. 평가는 끝난 뒤에만 나온다
   - `PATCH /api/saved/{id}` `{rejected}` 또는 `{stages}`: 전형 단계(1차, 2차, n차)별 결과. 한 단계라도 불합격이면 `rejected`, 모두 합격이면 `passed`로 서버가 정한다. `GET /api/saved/{id}/recycle`: 남은 준비 시간. `POST` 같은 주소 → 그 준비로 갈 수 있는 공고와 추가 시간
