@@ -179,10 +179,10 @@ async function type(target, text) {
   await target.fill("");
   await target.pressSequentially(text, { delay: 55 * PACE });
 }
-const row = (company) => page.getByRole("list", { name: "진행 중인 공고" }).getByRole("listitem").filter({ hasText: company });
+const row = (company) => page.getByRole("list", { name: "담은 공고" }).getByRole("listitem").filter({ hasText: company });
 /** 담은 공고에서 공고를 눌러 모달을 연다 */
 async function openPosting(company) {
-  await click(row(company).getByRole("button"));
+  await click(row(company).getByRole("heading").getByRole("button"));
   const dialog = page.getByRole("dialog");
   await dialog.waitFor();
   await caption(""); // 자막이 모달 아래의 버튼을 가리지 않게 내린다
@@ -196,7 +196,7 @@ await page.goto(`${URL_}/`);
 await button("로그인").click();
 await page.locator(`a[href*="${EMPTY}"]`).click();
 await button("로그아웃").waitFor();
-for (const path of ["/spec", "/postings", "/saved", "/plan", "/status", "/committee", "/prepare", "/study"]) await page.goto(URL_ + path); // 첫 컴파일 시간을 영상에서 뺀다
+for (const path of ["/spec", "/postings", "/saved", "/plan", "/committee", "/prepare", "/study"]) await page.goto(URL_ + path); // 첫 컴파일 시간을 영상에서 뺀다
 await page.goto(`${URL_}/`);
 await button("시작하기").waitFor();
 await sleep(1.5);
@@ -416,10 +416,11 @@ await look(region("캘린더 등록"));
 await sleep(5.5);
 
 // ---------- 나머지 기능 (짧게) ----------
-await caption("떨어져도 끝낸 준비는 남습니다. 지원 현황에서 불합격을 누르면");
-await menu("지원 현황");
+await caption("떨어져도 끝낸 준비는 남습니다. 담은 공고에서 불합격을 누르면");
+await menu("담은 공고");
 await button("누리페이 1차 서류 불합격").waitFor();
 await click(button("누리페이 1차 서류 불합격"));
+await openPosting("누리페이");
 await button("다온커머스로 환승하기").waitFor();
 await caption("이미 한 준비로 갈 수 있는 다른 공고를 알려 주고, 바로 갈아탈 수 있습니다", 6);
 await click(button("다온커머스로 환승하기"));

@@ -87,8 +87,6 @@
   /* 카드와 그림 머리를 바탕에서 띄우는 파란 그림자. 다크에는 없다 */
   --lift: inset 0 1px 0 rgb(255 255 255 / 0.95), 0 2px 5px rgb(37 81 160 / 0.04), 0 18px 44px -22px rgb(43 91 188 / 0.25);
   --control: #fff;
-  --trunk: #1f5bff;
-  --closed: #7a859c;
   --line-1: #d9660f;
   --line-2: #0b8f77;
   --line-3: #7d55e0;
@@ -133,8 +131,6 @@
   --glow: rgb(20 72 255 / 0.2);
   --lift: none;
   --control: rgb(255 255 255 / 0.05);
-  --trunk: #3d74ff; /* 노선도 */
-  --closed: #6b7690;
   --line-1: #ff9f5a;
   --line-2: #2fd0b0;
   --line-3: #b394ff;

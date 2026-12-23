@@ -76,7 +76,7 @@ test("자소서 확인 → 서류 순위와 준비 효과 → 선택한 면접 �
   await page.getByRole("button", { name: "공고 직접 등록" }).click();
   await page.getByRole("button", { name: demo.postings[0].label }).click();
   await page.getByRole("button", { name: "공고 등록", exact: true }).click();
-  await page.getByRole("list", { name: "진행 중인 공고" }).getByRole("button").click();
+  await page.getByRole("list", { name: "담은 공고" }).getByRole("heading").getByRole("button").click();
   await page.getByRole("dialog").getByRole("link", { name: "모의 심사" }).click();
 
   // 쓰지 않은 문항이 있으면 시작할 수 없다
