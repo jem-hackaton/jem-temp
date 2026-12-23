@@ -77,7 +77,7 @@ function Editor({ name, stages, busy, onSave, onClose }: Omit<Props, "onChange">
 }
 
 /** 한 단계의 합격과 불합격 버튼. 다시 누르면 취소한다 */
-export function ResultButtons({ name, stages, index, busy, onChange }: Props & { index: number }) {
+function ResultButtons({ name, stages, index, busy, onChange }: Props & { index: number }) {
   const { name: stage, result } = stages[index];
   return (
     <span className="flex shrink-0 gap-1.5">
