@@ -53,36 +53,45 @@ export function StepGuide() {
   const current = steps.indexOf(false);
   if (current < 0 || onPlan) return null;
   const next = STEPS[current];
+  const compact = pathname === "/saved"; // 공고 목록이 아래로 밀리지 않게 한 줄로 줄인다
 
   return (
-    <section aria-label="시작 안내" className="panel mb-4 p-5 sm:p-6">
+    <section aria-label="시작 안내" className={cn("panel mb-4", compact ? "px-5 py-3" : "p-5 sm:p-6")}>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="section-title">3단계만 하면 마감일에 맞춘 취업 준비 일정이 나와요</p>
+        {compact ? (
+          <p className="min-w-0 flex-1 text-sm font-medium break-keep">
+            3단계 중 {steps.filter(Boolean).length}단계를 마쳤어요
+          </p>
+        ) : (
+          <p className="section-title">3단계만 하면 마감일에 맞춘 취업 준비 일정이 나와요</p>
+        )}
         {pathname === next.href ? (
           <p className="text-sm font-semibold text-brand">지금 이 화면에서 {next.title}을 해 주세요</p>
         ) : (
-          <Link href={next.href} className={buttonVariants()}>
+          <Link href={next.href} className={buttonVariants({ size: compact ? "sm" : "default" })}>
             {next.cta}
           </Link>
         )}
       </div>
-      <ol className="mt-4 grid gap-3 sm:grid-cols-3">
-        {STEPS.map((s, i) => (
-          <li
-            key={s.href}
-            aria-current={i === current ? "step" : undefined}
-            className={cn("flex gap-3 rounded-2xl bg-tint p-4 break-keep", i === current && "ring-2 ring-primary")}
-          >
-            <span className={cn("grid size-7 shrink-0 place-items-center rounded-full text-sm font-bold", steps[i] || i === current ? "bg-primary text-white" : "bg-muted")}>
-              {steps[i] ? <Check aria-label="완료" className="size-4" /> : i + 1}
-            </span>
-            <span>
-              <span className="block font-semibold">{s.title}</span>
-              <span className="text-sm text-muted-foreground">{s.body}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
+      {!compact && (
+        <ol className="mt-4 grid gap-3 sm:grid-cols-3">
+          {STEPS.map((s, i) => (
+            <li
+              key={s.href}
+              aria-current={i === current ? "step" : undefined}
+              className={cn("flex gap-3 rounded-2xl bg-tint p-4 break-keep", i === current && "ring-2 ring-primary")}
+            >
+              <span className={cn("grid size-7 shrink-0 place-items-center rounded-full text-sm font-bold", steps[i] || i === current ? "bg-primary text-white" : "bg-muted")}>
+                {steps[i] ? <Check aria-label="완료" className="size-4" /> : i + 1}
+              </span>
+              <span>
+                <span className="block font-semibold">{s.title}</span>
+                <span className="text-sm text-muted-foreground">{s.body}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
     </section>
   );
 }
