@@ -417,31 +417,14 @@ class Problem(BaseModel):
     answer: str
 
 
-class Quiz(BaseModel):
-    question: str
-    choices: list[str]
-    answer: int  # 정답 번호 (0부터)
-    explanation: str
-
-
-class Site(BaseModel):
-    name: str
-    url: str
-
-
-class Lesson(BaseModel):
-    summary: list[str]
-    problems: list[Problem]
-    quiz: list[Quiz]
-    sites: list[Site]  # fixtures/study_sites.json 에서만 고른다
-
-
 class StudyTask(BaseModel):
     text: str
     kind: str = ""  # 읽기, 따라 하기, 직접 만들기, 문제 풀기
     method: list[str] = []  # 어떻게 하는지 2~3단계
     minutes: int
     done_when: str = ""  # 끝났다고 볼 수 있는 기준
+    amount: str = ""  # 분량 (예: 3문제)
+    site: Site | None = None  # 이 할 일을 하는 곳. fixtures/study_sites.json 에서만 고른다
     done: bool = False
 
 
@@ -450,13 +433,28 @@ class StudyDay(BaseModel):
     tasks: list[str]
     plan: list[StudyTask] = []  # 할 일별 방법과 시간. 예전에 만든 루틴에는 없다
     sites: list[Site] = []  # 학습지를 열기 전에도 보여 줄 곳
-    lesson: Lesson | None = None  # 그날 공부를 열 때 만든다
-    answers: list[int] | None = None  # 마지막으로 낸 퀴즈 답
+    lesson: dict | None = None  # 예전 학습지와 퀴즈 답. 새로 만들지 않고, 저장돼 있던 것은 지우지 않는다
+    answers: list[int] | None = None
     done: bool = False
+
+
+class StudyStep(BaseModel):
+    title: str
+    goal: str
+
+
+class StudyGuide(BaseModel):
+    """처음부터 끝까지의 공부법 (ADR 0029)."""
+    steps: list[StudyStep]
+    approach: str  # 추천 공부 방식
+    reason: str
+    mistakes: list[str]  # 흔히 하는 실수
+    stuck: str  # 막혔을 때 할 일
 
 
 class Study(BaseModel):
     started_on: str  # 1일차 날짜
+    guide: StudyGuide | None = None  # 예전에 만든 루틴에는 없다
     days: list[StudyDay]
 
 
@@ -707,10 +705,6 @@ class CertRequest(BaseModel):
 class StudyView(BaseModel):
     card: CardView
     study: Study | None
-
-
-class QuizRequest(BaseModel):
-    answers: list[int]
 
 
 class TaskCheck(BaseModel):
