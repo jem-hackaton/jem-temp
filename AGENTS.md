@@ -183,6 +183,7 @@
 - **링커리어를 서버에서 불러오면 403** → curl로는 열려도 httpx 요청은 거절함 → 우회하지 않는다. 허용된 출처만 쓴다 (ADR 0009).
 - **로그인해도 `서버에 로그인 설정이 없어요`(503)** → 백엔드에 `SUPABASE_URL`/`SUPABASE_SECRET_KEY`가 없음 → 로컬과 Render에 넣는다. 프론트의 `NEXT_PUBLIC_SUPABASE_URL`과 같은 프로젝트여야 한다.
 - **백엔드 테스트의 `X-User-Id` 헤더** → 실제 서버는 받지 않고 `conftest.py`의 `login` 픽스처가 로그인한 사용자로 바꿔 줌 → 실제 토큰 확인은 `tests/test_auth.py`에서 한다.
+- **서버는 살아 있는데 화면에 `서버에 연결하지 못했어요`** → 처리하지 못한 500 응답에는 CORS 헤더가 없어 브라우저가 막음 (예: 부트텐트가 준 마감일 `2026-12-98`을 계산하다 `ValueError`) → Render 로그에서 실제 오류를 본다. 공고 마감일로 날짜를 계산할 때는 `sources.py`의 `valid_day`로 먼저 거른다.
 - **담은 공고와 스펙이 서버 재시작 후 사라짐** → `SUPABASE_URL`/`SUPABASE_SECRET_KEY`가 없으면 메모리에 저장함 → Supabase SQL Editor에서 `backend/sql/schema.sql`을 실행하고 환경 변수를 넣는다.
 
 - **포트폴리오를 올리면 503** → Supabase에 `portfolios` 버킷이 없음 → SQL Editor에서 `backend/sql/schema.sql`을 다시 실행한다 (여러 번 실행해도 안전하다).

@@ -7,6 +7,7 @@ import httpx
 import pytest
 
 import app.jobs.analysis as analysis
+import app.jobs.recycle as recycle
 import app.jobs.routes as routes
 import app.jobs.sources as sources
 from app.jobs.store import get_store
@@ -76,6 +77,11 @@ def test_parse_bootcamps_filters_it_and_dedupes():
     assert (p.title, p.deadline, p.details["비용"]) == ("Spring 과정 3기", "2027-01-02", "무료")
 
 
+def test_valid_day_accepts_only_calendar_dates():
+    assert sources.valid_day("2026-12-30") == "2026-12-30"
+    assert [sources.valid_day(d) for d in ("2026-12-98", "20261230", "1월 중", "", None)] == [None] * 5
+
+
 def test_parse_bootcamps_fails_loudly_when_page_changes():
     with pytest.raises(ValueError):
         sources.parse_bootcamps("<html></html>")
@@ -116,6 +122,17 @@ def test_saved_postings_are_separate_per_user(client):
     assert client.get("/api/me", headers=A).json()["saved"] == []
 
 
+def test_invalid_deadline_does_not_break_plan(client, monkeypatch):
+    monkeypatch.setattr(POSTING, "deadline", "2026-12-98")
+    client.post("/api/saved", json={"posting_id": "job-1"}, headers=A)
+    view = client.get("/api/plan", headers=A)
+    assert view.status_code == 200 and view.json()["budget"]["until"] is None
+    assert client.get("/api/insights", headers=A).status_code == 200
+    assert recycle._fits(POSTING, 7, 4)
+    # 화면에서 "확인 필요"로 알리도록 원래 값은 그대로 보낸다
+    assert client.get("/api/me", headers=A).json()["saved"][0]["posting"]["deadline"] == "2026-12-98"
+
+
 def test_saving_unknown_posting_is_404(client):
     assert client.post("/api/saved", json={"posting_id": "nope"}, headers=A).status_code == 404
 
@@ -126,6 +143,8 @@ def test_import_registers_my_own_posting(client, monkeypatch):
     s = client.post("/api/saved/import", json={"text": text}, headers=A).json()
     assert s["posting"]["custom"] and s["source_text"] == text
     assert s["posting"]["deadline"] is None  # 날짜 형식이 아니면 버린다
+    fake_llm(monkeypatch, {"type": "contest", "org": None, "title": "해커톤", "deadline": "2026-12-98", "tags": []})
+    assert client.post("/api/saved/import", json={"text": text}, headers=A).json()["posting"]["deadline"] is None
     assert client.post("/api/saved/import", json={"text": text, "url": "javascript:alert(1)"}, headers=A).status_code == 422
 
 

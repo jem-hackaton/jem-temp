@@ -11,7 +11,7 @@ from pydantic import BaseModel
 
 from app.jobs.analysis import UNTRUSTED, spec_items
 from app.jobs.plan import next_exam
-from app.jobs.sources import today
+from app.jobs.sources import today, valid_day
 from app.llm.client import generate_structured
 from app.schemas import Card, CardSource, CertSuggestion, ExamId, Plan, SavedPosting, Spec
 
@@ -84,7 +84,7 @@ async def suggest(plan: Plan, saved: list[SavedPosting], spec: Spec | None) -> l
         if d.exam_id not in options or d.exam_id in out or not ids:
             continue
         cert = CERTS[d.exam_id]
-        deadlines = [s.posting.deadline for s in targets.values() if s.posting.id in ids and s.posting.deadline]
+        deadlines = [s.posting.deadline for s in targets.values() if s.posting.id in ids and valid_day(s.posting.deadline)]
         out[d.exam_id] = CertSuggestion(
             exam_id=d.exam_id, name=cert.name, reason=d.reason, note=cert.note, hours=cert.hours, posting_ids=ids,
             exam=next_exam(d.exam_id, min(deadlines, default=None), cert.hours))
