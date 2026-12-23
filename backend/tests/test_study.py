@@ -127,3 +127,33 @@ def test_old_study_without_task_plan_still_opens(client, llm):
     old["studies"] = {"docker": {"started_on": "2027-01-01", "days": [{"title": "옛날", "tasks": ["하기"]}]}}
     get_store().put_plan(USER, Plan.model_validate(old))
     assert client.get(URL, headers=A).json()["study"]["days"][0]["plan"] == []
+
+
+def test_checking_tasks_updates_today_and_finishes_the_day(client, llm, monkeypatch):
+    monkeypatch.setattr(study, "today", lambda: "2027-01-01")
+    monkeypatch.setattr(plan, "today", lambda: "2027-01-01")
+    days = client.post(URL, headers=A).json()["study"]["days"]
+    today = lambda: client.get("/api/plan", headers=A).json()["today"]  # noqa: E731
+    total = sum(t["minutes"] for t in days[0]["plan"])
+    assert (today()[0]["left"], today()[0]["minutes"]) == (total, days[0]["plan"][0]["minutes"])
+    check = lambda d, i, done=True: client.patch(f"{URL}/{d}/tasks/{i}", json={"done": done}, headers=A)  # noqa: E731
+    check(0, 0)
+    assert today()[0]["left"] == total - days[0]["plan"][0]["minutes"]
+    for i in range(1, len(days[0]["plan"])):
+        v = check(0, i).json()
+    assert v["study"]["days"][0]["done"] and today() == []
+    for i in range(len(days[1]["plan"])):
+        v = check(1, i).json()
+    assert v["card"]["status"] == "done"
+    v = check(1, 0, False).json()
+    assert v["card"]["status"] == "doing" and not v["study"]["days"][1]["done"]
+    assert check(0, 99).status_code == 404 and check(9, 0).status_code == 404
+
+
+def test_unchecking_keeps_a_day_passed_by_quiz(client, llm):
+    client.post(URL, headers=A)
+    client.post(f"{URL}/0", headers=A)
+    client.post(f"{URL}/0/quiz", json={"answers": [1, 1, 1]}, headers=A)
+    client.patch(f"{URL}/0/tasks/0", json={"done": True}, headers=A)
+    v = client.patch(f"{URL}/0/tasks/0", json={"done": False}, headers=A).json()
+    assert v["study"]["days"][0]["done"]

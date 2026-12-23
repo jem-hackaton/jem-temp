@@ -147,15 +147,18 @@ function LessonView({ lesson, day, busy, onSubmit }: {
 }
 
 /** 할 일과 시간만 보이고, 방법과 완료 기준은 펼쳐서 본다 */
-function TaskList({ tasks }: { tasks: StudyTask[] }) {
+function TaskList({ tasks, busy, onCheck }: { tasks: StudyTask[]; busy: boolean; onCheck: (index: number, done: boolean) => void }) {
   return (
     <ol className="mt-4 space-y-2">
       {tasks.map((t, i) => (
         <li key={i} className="rounded-2xl bg-tint px-4 py-3 break-keep">
           <div className="flex items-start justify-between gap-3">
-            <p className="min-w-0 flex-1 font-semibold">
-              {i + 1}. <Rich text={t.text} />
-            </p>
+            <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3">
+              <input type="checkbox" className="mt-1 size-4 shrink-0 accent-primary" checked={t.done} disabled={busy} onChange={(e) => onCheck(i, e.target.checked)} />
+              <span className={cn("font-semibold", t.done && "text-muted-foreground line-through")}>
+                <Rich text={t.text} />
+              </span>
+            </label>
             <span className="shrink-0 text-sm font-medium tabular-nums text-brand">{t.minutes}분</span>
           </div>
           <details className="mt-1 text-sm">
@@ -191,11 +194,11 @@ function CardStudy({ id }: { id: string }) {
     if (id) request<StudyView>("GET", path).then(setView, (e) => setError(message(e)));
   }, [id, path]);
 
-  const run = async (label: string, url: string, body?: unknown) => {
+  const run = async (label: string, url: string, body?: unknown, method: "POST" | "PATCH" = "POST") => {
     setBusy(label);
     setError(null);
     try {
-      setView(await request<StudyView>("POST", url, body));
+      setView(await request<StudyView>(method, url, body));
       return true;
     } catch (e) {
       setError(message(e));
@@ -239,6 +242,9 @@ function CardStudy({ id }: { id: string }) {
   // 루틴을 나눌 때 고른 곳과 학습지를 만들 때 고른 곳을 합친다
   const sites = [...new Map([...(day?.sites ?? []), ...(day?.lesson?.sites ?? [])].map((s) => [s.url, s])).values()];
   const lastDate = study && addDays(study.started_on, study.days.length - 1);
+  // 오늘 분량은 아직 안 끝낸 첫 날이다. 일정 페이지의 "오늘 할 공부"와 같은 계산이다
+  const late = study && firstOpen >= 0 ? -(daysLeft(study.started_on) ?? 0) - firstOpen : -1;
+  const left = (study?.days[firstOpen]?.plan ?? []).reduce((sum, t) => sum + (t.done ? 0 : t.minutes), 0);
 
   return (
     <Page
@@ -277,6 +283,12 @@ function CardStudy({ id }: { id: string }) {
             <div className="mx-3 mt-3 mb-4 h-1.5 rounded-full bg-input">
               <div className="h-full rounded-full bg-ring" style={{ width: `${(finished / study.days.length) * 100}%` }} />
             </div>
+            {firstOpen >= 0 && (
+              <p role="status" aria-label="오늘 공부 현황" className="mx-3 mb-3 text-sm font-medium">
+                {late < 0 ? "오늘 분량을 끝냈어요" : left > 0 ? `오늘 남은 시간 ${left}분` : "오늘 분량이 있어요"}
+                {late > 0 && <span className="text-urgent"> · {late}일 밀렸어요</span>}
+              </p>
+            )}
             {card.due && lastDate && lastDate > card.due && finished < study.days.length && (
               <p className="px-3 pb-2 text-sm break-keep text-urgent">
                 하루에 하나씩 하면 기한을 넘겨요. 하루에 두 개씩 해 보세요.
@@ -310,7 +322,11 @@ function CardStudy({ id }: { id: string }) {
               <p className="text-sm text-muted-foreground">{current + 1}일차</p>
               <h2 className="mt-1 text-3xl font-semibold tracking-[-0.022em] sm:text-4xl break-keep">{day.title}</h2>
               {day.plan?.length ? (
-                <TaskList tasks={day.plan} />
+                <TaskList
+                  tasks={day.plan}
+                  busy={!!busy}
+                  onCheck={(i, done) => run("저장하고 있어요.", `${path}/${current}/tasks/${i}`, { done }, "PATCH")}
+                />
               ) : (
                 <ul className="mt-4 list-disc space-y-1.5 pl-5 break-keep">
                   {day.tasks.map((t, i) => (

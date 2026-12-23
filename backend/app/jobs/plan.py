@@ -434,8 +434,11 @@ def _today(cards: list[CardView], studies: dict[str, Study]) -> list[StudyToday]
         n = next((i for i, d in enumerate(study.days) if not d.done), None)
         if n is None or (late := _days(study.started_on, today()) - n) < 0:
             continue
+        todo = [t for t in study.days[n].plan if not t.done]
         out.append(StudyToday(card_id=c.id, card_title=c.title, number=n + 1, total=len(study.days),
-                              title=study.days[n].title, tasks=study.days[n].tasks, late=late))
+                              title=study.days[n].title, tasks=study.days[n].tasks, late=late,
+                              task=todo[0].text if todo else "", minutes=todo[0].minutes if todo else 0,
+                              left=sum(t.minutes for t in todo)))
     return out
 
 

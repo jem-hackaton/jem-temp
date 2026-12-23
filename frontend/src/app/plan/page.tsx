@@ -435,6 +435,12 @@ function TodayStudy({ items }: { items: StudyToday[] }) {
                 {t.card_title} {t.number}/{t.total}일
                 {t.late > 0 && <span className="font-medium text-urgent"> {t.late}일 밀렸어요</span>}
               </span>
+              {t.task && (
+                <span className="mt-0.5 block text-sm">
+                  {t.task} <span className="font-medium text-brand tabular-nums">{t.minutes}분</span>
+                  {!!t.left && <span className="text-muted-foreground"> · 오늘 {t.left}분 남음</span>}
+                </span>
+              )}
             </p>
             <Link href={studyHref(t.card_id)} aria-label={`${t.card_title} 이어서 공부하기`} className={linkClass}>
               이어서

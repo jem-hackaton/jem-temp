@@ -128,6 +128,26 @@ async def write_lesson(card: Card, study: Study, number: int) -> Lesson:
                   sites=_pick(draft.site_ids))
 
 
+def _passed(day: StudyDay) -> bool:
+    if day.lesson is None or day.answers is None:
+        return False
+    return sum(a == q.answer for a, q in zip(day.answers, day.lesson.quiz)) / len(day.lesson.quiz) >= PASS_RATE
+
+
+def check(plan: Plan, card: Card, number: int, index: int, done: bool) -> None:
+    """할 일 하나를 체크한다. 그날 할 일을 모두 체크해도 그날을 끝낸 것으로 본다."""
+    days = plan.studies[card.id].days
+    day = days[number]
+    was_checked = all(t.done for t in day.plan)
+    day.plan[index].done = done
+    day.done = all(t.done for t in day.plan) or (day.done and not was_checked) or _passed(day)
+    if all(d.done for d in days):
+        card.status = "done"
+    elif card.status == "done":
+        card.status = "doing"
+        plan.records.pop(card.id, None)
+
+
 def grade(plan: Plan, card: Card, number: int, answers: list[int]) -> None:
     """퀴즈를 채점한다. 3분의 2 이상 맞히면 그날을, 모든 날을 끝내면 카드를 완료로 바꾼다."""
     study = plan.studies[card.id]

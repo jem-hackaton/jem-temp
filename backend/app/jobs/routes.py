@@ -20,7 +20,7 @@ from app.jobs.store import get_store
 from app.schemas import (AnalyzeRequest, ApplyRecord, Card, CardUpdate, CertRequest, CertSuggestion, Documents, DocumentsView,
                          EssayQuestion, EssayQuestionInput, ExamId, ImportRequest, Insights, InterviewRequest,
                          InterviewView, Me, NextPosting, OptimizationExample, Plan, PlanUpdate, PlanView, Portfolio, Posting, PostingList, QuizRequest,
-                         Recycle, ReuseDecision, TimeRecord, SavedPosting, SavedUpdate, SaveRequest, Spec, SpecParseRequest, StudyView,
+                         Recycle, ReuseDecision, TaskCheck, TimeRecord, SavedPosting, SavedUpdate, SaveRequest, Spec, SpecParseRequest, StudyView,
                          TransferRequest, Version, Writing, WritingRequest)
 
 log = logging.getLogger(__name__)
@@ -416,6 +416,18 @@ async def open_lesson(card_id: str, number: int, user: UserId) -> StudyView:
             day = _study_day(current, card_id, number)
             day.lesson = day.lesson or lesson
             await asyncio.to_thread(get_store().put_plan, user, current)
+    return _study_view(current, saved, card_id)
+
+
+@router.patch("/plan/cards/{card_id}/study/{number}/tasks/{index}")
+async def check_task(card_id: str, number: int, index: int, req: TaskCheck, user: UserId) -> StudyView:
+    async with _write_locks[user]:
+        current, saved = await _load_plan(user)
+        card = _study_card(current, saved, card_id)
+        if not 0 <= index < len(_study_day(current, card_id, number).plan):
+            raise HTTPException(404, "할 일을 찾을 수 없어요. 새로 고쳐 주세요.")
+        study.check(current, card, number, index, req.done)
+        await asyncio.to_thread(get_store().put_plan, user, current)
     return _study_view(current, saved, card_id)
 
 
