@@ -18,7 +18,6 @@ const KIND_LABELS: Record<CardKind, string> = {
   study: "공부",
   cert: "자격증·어학",
   essay: "자기소개서",
-  resume: "이력서",
   work: "작품",
   test: "시험",
   interview: "면접",
@@ -27,7 +26,6 @@ const KIND_LABELS: Record<CardKind, string> = {
 
 // AI 도우미가 있는 카드
 const HELPERS: Partial<Record<CardKind, { tab: PrepareTab; label: string }>> = {
-  resume: { tab: "resume", label: "AI와 함께 쓰기" },
   essay: { tab: "essay", label: "AI와 함께 쓰기" },
   interview: { tab: "interview", label: "AI 면접 보기" },
 };

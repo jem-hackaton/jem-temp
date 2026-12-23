@@ -25,9 +25,8 @@ from app.schemas import (Card, CardKind, CardSource, CardView, ExamId, ExamInfo,
 HOURS_PER_DAY = 4
 MERGEABLE = {"study", "cert", "essay"}
 # 서류 마감일에서 며칠 전까지 끝낼지
-DAYS_BEFORE_DEADLINE = {"study": 3, "cert": 3, "work": 1, "resume": 2, "essay": 1, "submit": 0}
+DAYS_BEFORE_DEADLINE = {"study": 3, "cert": 3, "work": 1, "essay": 1, "submit": 0}
 JOB_CARDS: list[tuple[CardKind, str, int, list[str]]] = [
-    ("resume", "이력서 맞추기", 3, ["공고 키워드와 겹치는 프로젝트를 위로 올리기", "성과를 숫자로 고치기", "맞춤법과 파일 형식 확인하기"]),
     ("essay", "자기소개서 쓰기", 5, ["문항 확인하기", "문항마다 쓸 경험 고르기", "초안 쓰고 고치기"]),
     ("interview", "면접 준비하기", 6, ["예상 질문 10개 뽑기", "프로젝트별 답변 정리하기", "소리 내어 두 번 연습하기"]),
     ("submit", "지원서 제출하기", 1, ["제출 서류 목록 확인하기", "마감 시각 전에 제출하기"]),

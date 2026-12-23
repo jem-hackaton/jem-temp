@@ -44,7 +44,7 @@ function MannerNumbers({ signals, className }: { signals: AnswerSignals; classNa
 }
 
 const INTRO = [
-  ["질문 4개에 답해요", "AI 면접관이 이 공고와 내 스펙, 여기서 쓴 이력서와 자소서를 읽고 물어봐요."],
+  ["질문 4개에 답해요", "AI 면접관이 이 공고와 내 스펙, 여기서 쓴 자소서를 읽고 물어봐요."],
   ["꼬리 질문이 이어져요", "답이 모호하면 한 번 더 물어봐요."],
   ["답변마다 평가받아요", "끝나면 점수와 모범 답안을 보여 드려요. 웹캠을 켜면 시선과 자세, 말로 답하면 말 속도와 군말도 알려 드려요."],
 ];
@@ -260,7 +260,7 @@ export function InterviewRoom({
   const status = (
     <>
       <p role="status" className="text-sm text-muted-foreground empty:sr-only">
-        {busy === "start" && "공고와 내 이력서, 자소서를 읽고 질문을 준비하고 있어요."}
+        {busy === "start" && "공고와 내 스펙, 자소서를 읽고 질문을 준비하고 있어요."}
         {busy === "answer" && (interview?.remaining ? "답변을 듣고 있어요." : "답변을 듣고 있어요. 마지막 답변이면 평가까지 10초쯤 걸려요.")}
         {busy === "finish" && "면접을 평가하고 있어요. 10초쯤 걸려요."}
       </p>

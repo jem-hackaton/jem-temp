@@ -288,7 +288,7 @@ async def submit_quiz(card_id: str, number: int, req: QuizRequest, user: UserId)
     return _study_view(current, saved, card_id)
 
 
-# ---------- 이력서·자소서 ----------
+# ---------- 자소서 ----------
 
 async def _require_spec(user: str) -> Spec:
     spec = await asyncio.to_thread(get_store().get_spec, user)
@@ -298,7 +298,7 @@ async def _require_spec(user: str) -> Spec:
 
 
 def _documents_view(docs: Documents) -> DocumentsView:
-    return DocumentsView(resume=docs.resume, essays=docs.essays, interview=interview.view(docs.interview),
+    return DocumentsView(essays=docs.essays, interview=interview.view(docs.interview),
                          questions=writing.questions_of(docs))
 
 
@@ -368,14 +368,14 @@ async def write_document(posting_id: str, req: WritingRequest, user: UserId) -> 
     saved = await _get_saved(user, posting_id)
     docs = await asyncio.to_thread(store.get_documents, user, posting_id)
     limits = {q.text: q.limit for q in writing.questions_of(docs)}
-    if req.question is not None and req.question not in limits:
+    if req.question not in limits:
         raise HTTPException(404, "이 공고에 없는 문항이에요.")
-    limit = limits.get(req.question)
-    old = docs.resume if req.question is None else docs.essays.get(req.question)
+    limit = limits[req.question]
+    old = docs.essays.get(req.question)
 
     if req.action == "draft":
         spec = await _require_spec(user)
-        reuse = await _reusable(user, posting_id, req.question) if req.question else None
+        reuse = await _reusable(user, posting_id, req.question)
         # 이미 쓴 답의 메모도 넘겨야 그 답에 나온 경험을 사실로 쓸 수 있다
         note = "\n".join(dict.fromkeys(filter(None, [reuse[0].note, req.note]))) if reuse else req.note
         new = await _ai(writing.write(saved, spec, req.question, note, limit, reuse=reuse[0].text if reuse else None))
@@ -404,12 +404,9 @@ async def write_document(posting_id: str, req: WritingRequest, user: UserId) -> 
     async with _write_locks[user]:
         await _get_saved(user, posting_id)  # 쓰는 동안 공고를 뺐으면 되살리지 않는다
         docs = await asyncio.to_thread(store.get_documents, user, posting_id)  # 그사이 쓴 다른 문항을 지킨다
-        if req.question is None:
-            docs.resume = result
-        elif req.question not in {q.text for q in writing.questions_of(docs)}:
+        if req.question not in {q.text for q in writing.questions_of(docs)}:
             raise HTTPException(409, "쓰는 동안 문항이 바뀌었어요. 다시 시도해 주세요.")
-        else:
-            docs.essays[req.question] = result
+        docs.essays[req.question] = result
         await asyncio.to_thread(store.put_documents, user, posting_id, docs)
     return result
 

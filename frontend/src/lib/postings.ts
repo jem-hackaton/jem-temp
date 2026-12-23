@@ -34,9 +34,9 @@ export function deadlineLabel(deadline: string | null): string {
   return deadline && !isDate(deadline) ? "확인 필요" : ddayLabel(daysLeft(deadline));
 }
 
-export type PrepareTab = "resume" | "essay" | "interview";
+export type PrepareTab = "essay" | "interview";
 
-/** 공고별 이력서·자소서·면접 도우미 주소 */
+/** 공고별 자소서·면접 도우미 주소 */
 export function prepareHref(postingId: string, tab: PrepareTab, question?: string): string {
   const params = new URLSearchParams({ posting: postingId, tab });
   if (question) params.set("q", question);
