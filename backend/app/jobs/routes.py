@@ -5,7 +5,6 @@
 
 import asyncio
 import logging
-import re
 import uuid
 from collections import defaultdict
 from collections.abc import Awaitable, Callable
@@ -16,12 +15,12 @@ from fastapi import APIRouter, HTTPException, Query, Response, UploadFile
 
 from app.auth import UserId
 from app.jobs import analysis, certs, insights, interview, optimize, plan, portfolio, recycle, reuse, study, writing
-from app.jobs.sources import KST, load_postings
+from app.jobs.sources import KST, load_postings, valid_day
 from app.jobs.store import get_store
 from app.schemas import (AnalyzeRequest, ApplyRecord, Card, CardUpdate, CertRequest, CertSuggestion, Documents, DocumentsView,
                          EssayQuestion, EssayQuestionInput, ExamId, ImportRequest, Insights, InterviewRequest,
                          InterviewView, Me, NextPosting, OptimizationExample, Plan, PlanUpdate, PlanView, Portfolio, Posting, PostingList, QuizRequest,
-                         Recycle, ReuseDecision, TimeRecord, SavedPosting, SavedUpdate, SaveRequest, Spec, SpecParseRequest, StudyView,
+                         Recycle, ReuseDecision, TaskCheck, TimeRecord, SavedPosting, SavedUpdate, SaveRequest, Spec, SpecParseRequest, StudyView,
                          TransferRequest, Version, Writing, WritingRequest)
 
 log = logging.getLogger(__name__)
@@ -146,9 +145,8 @@ async def save(req: SaveRequest, user: UserId) -> SavedPosting:
 async def import_posting(req: ImportRequest, user: UserId) -> SavedPosting:
     """붙여 넣은 공고문을 내 공고로 등록한다."""
     found = await _ai(analysis.extract_posting(req.text))
-    deadline = found.deadline if re.fullmatch(r"\d{4}-\d{2}-\d{2}", found.deadline or "") else None
     posting = Posting(id=f"custom-{uuid.uuid4().hex[:12]}", type=found.type, org=found.org, title=found.title,
-                      deadline=deadline, tags=found.tags[:8], url=req.url, apply_url=req.url,
+                      deadline=valid_day(found.deadline), tags=found.tags[:8], url=req.url, apply_url=req.url,
                       source="직접 등록", details={}, custom=True)
     saved = SavedPosting(posting=posting, saved_at=_now(), source_text=req.text)
     await asyncio.to_thread(get_store().put_saved, user, saved)
@@ -386,7 +384,8 @@ async def start_study(card_id: str, user: UserId) -> StudyView:
     card = _study_card(current, saved, card_id)
     if card_id not in current.studies:
         spec = await asyncio.to_thread(get_store().get_spec, user)
-        created = await _ai(study.create(card.model_copy(update={"hours": current.overrides.get(card_id, card.hours)}), spec))
+        hours = _study_view(current, saved, card_id).card.hours  # 직접 고치고 보정한 시간 (ADR 0027)
+        created = await _ai(study.create(card.model_copy(update={"hours": hours}), spec, current.daily_hours))
         async with _write_locks[user]:
             current, saved = await _load_plan(user)
             card = _study_card(current, saved, card_id)
@@ -417,6 +416,18 @@ async def open_lesson(card_id: str, number: int, user: UserId) -> StudyView:
             day = _study_day(current, card_id, number)
             day.lesson = day.lesson or lesson
             await asyncio.to_thread(get_store().put_plan, user, current)
+    return _study_view(current, saved, card_id)
+
+
+@router.patch("/plan/cards/{card_id}/study/{number}/tasks/{index}")
+async def check_task(card_id: str, number: int, index: int, req: TaskCheck, user: UserId) -> StudyView:
+    async with _write_locks[user]:
+        current, saved = await _load_plan(user)
+        card = _study_card(current, saved, card_id)
+        if not 0 <= index < len(_study_day(current, card_id, number).plan):
+            raise HTTPException(404, "할 일을 찾을 수 없어요. 새로 고쳐 주세요.")
+        study.check(current, card, number, index, req.done)
+        await asyncio.to_thread(get_store().put_plan, user, current)
     return _study_view(current, saved, card_id)
 
 

@@ -6,6 +6,7 @@
 import json
 import math
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -13,18 +14,25 @@ from app.config import FIXTURES_DIR
 from app.jobs.analysis import UNTRUSTED, spec_items
 from app.jobs.sources import today
 from app.llm.client import generate_structured
-from app.schemas import Card, CardKind, Lesson, Plan, Problem, Quiz, Site, Spec, Study, StudyDay
+from app.schemas import Card, CardKind, Lesson, Plan, Problem, Quiz, Site, Spec, Study, StudyDay, StudyTask
 
 STUDY_KINDS: set[CardKind] = {"study", "cert", "test"}
-HOURS_PER_DAY = 4
 MAX_DAYS = 8
 PASS_RATE = 2 / 3
 MAX_SITES = 3
 
 
+class DraftTask(BaseModel):
+    text: str
+    kind: Literal["읽기", "따라 하기", "직접 만들기", "문제 풀기"]
+    method: list[str]
+    minutes: int
+    done_when: str
+
+
 class DraftDay(BaseModel):
     title: str
-    tasks: list[str]
+    tasks: list[DraftTask]
     site_ids: list[str]
 
 
@@ -52,20 +60,47 @@ def _pick(ids: list[str]) -> list[Site]:
     return [Site(name=sites()[i]["name"], url=sites()[i]["url"]) for i in dict.fromkeys(ids) if i in sites()][:MAX_SITES]
 
 
-async def create(card: Card, spec: Spec | None) -> Study:
-    count = min(math.ceil(card.hours / HOURS_PER_DAY), MAX_DAYS)
+def split(hours: int, daily: int) -> tuple[int, int]:
+    """(날 수, 하루에 쓸 분). 하루 분량은 사용자의 하루 준비 시간을 넘지 않는다."""
+    count = max(1, min(math.ceil(hours / daily), MAX_DAYS))
+    return count, min(daily * 60, math.ceil(hours * 60 / count / 5) * 5)
+
+
+def fit(tasks: list[StudyTask], budget: int) -> list[StudyTask]:
+    """할 일 시간의 합이 budget을 넘으면 비율대로 줄인다. 5분 단위이고 하나는 최소 5분이다."""
+    for t in tasks:
+        t.minutes = max(5, t.minutes)
+    total = sum(t.minutes for t in tasks)
+    if total > budget:
+        for t in tasks:
+            t.minutes = max(5, t.minutes * budget // total // 5 * 5)
+        while sum(t.minutes for t in tasks) > budget:  # 최소 5분으로 올린 만큼은 가장 긴 것에서 뺀다
+            max(tasks, key=lambda t: t.minutes).minutes -= 5
+    return tasks
+
+
+async def create(card: Card, spec: Spec | None, daily: int) -> Study:
+    count, budget = split(card.hours, daily)
     known = "\n".join(spec_items(spec).values()) if spec else ""
     draft = await generate_structured(
         f"{_card(card)}\n\n이미 아는 것:\n{known}\n\n{_options()}", DraftStudy,
-        system=f"취업 준비생의 공부를 {count}일로 나눈다. 정확히 {count}일이고 하루는 {HOURS_PER_DAY}시간 안에 끝낼 분량이다. "
+        system=f"취업 준비생의 공부를 {count}일로 나눈다. 정확히 {count}일이고 하루 할 일의 시간 합은 {budget}분 이하다. "
                "첫날은 핵심 개념과 간단한 실습으로 시작하고, 마지막 날은 이력서나 면접에서 보여 줄 수 있는 결과물이나 총정리로 끝낸다. "
                "이미 아는 것은 건너뛰고 그것과 연결한다. 자격증과 시험은 과목이나 유형별로 나눈다. "
-               "title은 그날 배우는 것(짧은 명사구), tasks는 '~하기'로 끝나는 구체적인 할 일 3개다. 링크와 소요 시간은 쓰지 않는다. "
+               "title은 그날 배우는 것(짧은 명사구), tasks는 하는 순서대로 2~4개다. text는 '~하기'로 끝나는 짧은 할 일, "
+               "kind는 그 할 일의 공부 방법, method는 어떻게 하는지 2~3단계이고 한 단계는 한 문장이다. 무엇을, 얼마나, 어디까지 하는지 "
+               "쪽수가 아니라 개념, 명령, 문제 수처럼 확인할 수 있게 쓴다. minutes는 예상 시간(분), done_when은 끝났는지 스스로 "
+               "확인할 수 있는 기준 한 문장이다. 링크는 쓰지 않는다. "
                "site_ids는 그날 내용을 직접 다루는 사이트를 목록의 id로 최대 3개 고른다. 전체 입문보다 그 주제의 세부 페이지를 먼저 고르고, "
                "맞는 것이 없으면 비운다. " + UNTRUSTED)
     if len(draft.days) < count:
         raise ValueError("공부 날짜 수가 모자람")
-    return Study(started_on=today(), days=[StudyDay(title=d.title, tasks=d.tasks[:4], sites=_pick(d.site_ids)) for d in draft.days[:count]])
+    days = []
+    for d in draft.days[:count]:
+        tasks = fit([StudyTask(text=t.text, kind=t.kind, method=t.method[:3], minutes=t.minutes, done_when=t.done_when)
+                     for t in d.tasks[:4]], budget)
+        days.append(StudyDay(title=d.title, tasks=[t.text for t in tasks], plan=tasks, sites=_pick(d.site_ids)))
+    return Study(started_on=today(), days=days)
 
 
 class DraftLesson(BaseModel):
@@ -91,6 +126,26 @@ async def write_lesson(card: Card, study: Study, number: int) -> Lesson:
         raise ValueError("학습지가 비어 있음")
     return Lesson(summary=draft.summary, problems=draft.problems[:3], quiz=quiz,
                   sites=_pick(draft.site_ids))
+
+
+def _passed(day: StudyDay) -> bool:
+    if day.lesson is None or day.answers is None:
+        return False
+    return sum(a == q.answer for a, q in zip(day.answers, day.lesson.quiz)) / len(day.lesson.quiz) >= PASS_RATE
+
+
+def check(plan: Plan, card: Card, number: int, index: int, done: bool) -> None:
+    """할 일 하나를 체크한다. 그날 할 일을 모두 체크해도 그날을 끝낸 것으로 본다."""
+    days = plan.studies[card.id].days
+    day = days[number]
+    was_checked = all(t.done for t in day.plan)
+    day.plan[index].done = done
+    day.done = all(t.done for t in day.plan) or (day.done and not was_checked) or _passed(day)
+    if all(d.done for d in days):
+        card.status = "done"
+    elif card.status == "done":
+        card.status = "doing"
+        plan.records.pop(card.id, None)
 
 
 def grade(plan: Plan, card: Card, number: int, answers: list[int]) -> None:

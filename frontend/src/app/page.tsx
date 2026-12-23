@@ -17,7 +17,7 @@ const PAGES = ["소개", "한 번에 준비하기", "할 수 있는 일", "모�
 
 const SERVICES: { title: string; body: string; href: string; art: ArtName; objectPosition?: string }[] = [
   { title: "공고 고르기", body: "채용, 인턴, 부트캠프, 공모전을 한곳에서 봐요. 내 스펙과 겹치는 공고부터 보여요.", href: "/postings", art: "magnifier", objectPosition: "object-[75%_50%]" },
-  { title: "일정 짜기", body: "마감일부터 거꾸로 할 일을 나눠요. 먼저 할 일과 시간이 모자란 공고도 알려 줘요.", href: "/plan", art: "cubes" },
+  { title: "일정 짜기", body: "마감일부터 거꾸로 할 일을 나눠요. 먼저 할 일과 시간이 모자란 공고도 알려 줘요.", href: "/plan", art: "cubes", objectPosition: "object-[78%_50%]" },
   { title: "서류와 면접", body: "자소서를 쓰고 평가받고, AI 면접을 연습해요.", href: "/saved", art: "mic" },
   { title: "준비 다시 쓰기", body: "불합격해도 해 둔 준비로 지원할 수 있는 다른 공고를 찾아 줘요.", href: "/saved", art: "rings" },
 ];
