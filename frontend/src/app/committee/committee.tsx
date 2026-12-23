@@ -4,7 +4,6 @@ import { Check, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import rings from "@/art/rings.webp";
 import { InterviewResult, InterviewRoom } from "@/components/interview";
 import { Page } from "@/components/page";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -482,7 +481,7 @@ export function Committee() {
   const comparing = !!item && analyzing.has(item.posting.id);
   return (
     <Page
-      art={rings}
+      art="chairs"
       title="모의 심사"
       above={item && `${item.posting.org ?? ""} ${item.posting.title}`}
       lead="지원하기 전에 가상 채용위원회의 심사를 받고, 무엇부터 준비할지 정해요."

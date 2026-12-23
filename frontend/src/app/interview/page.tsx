@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import mic from "@/art/mic.webp";
 import { Page } from "@/components/page";
 import { buttonVariants } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
@@ -19,7 +18,7 @@ export default function InterviewPage() {
         ? { text: "공고를 먼저 담으면 그 공고에 맞춰 질문해요.", href: "/postings", label: "공고 보러 가기" }
         : null;
   return (
-    <Page art={mic} title="AI 면접" lead="면접관의 질문을 듣고 말로 답해요. 화상으로도, 휴대폰만 들고 음성으로도 할 수 있어요.">
+    <Page art="mic" title="AI 면접" lead="면접관의 질문을 듣고 말로 답해요. 화상으로도, 휴대폰만 들고 음성으로도 할 수 있어요.">
       {!me && !loadError && <p className="py-12 text-center text-muted-foreground">불러오는 중이에요.</p>}
       {missing && (
         <div className="py-12 text-center">
