@@ -30,13 +30,29 @@ create table if not exists public.postings (
   data jsonb not null
 );
 
+-- 크루와 크루원. user_id가 기본 키라 한 사람은 크루 하나에만 속한다 (ADR 0036)
+create table if not exists public.crews (
+  id uuid primary key,
+  code text not null unique,
+  data jsonb not null
+);
+
+create table if not exists public.crew_members (
+  user_id uuid primary key,
+  crew_id uuid not null references public.crews (id) on delete cascade,
+  data jsonb not null
+);
+create index if not exists crew_members_crew_id on public.crew_members (crew_id);
+
 -- 정책 없이 RLS만 켜서 브라우저(publishable key)의 직접 접근을 막는다. 백엔드 secret key만 읽고 쓴다.
 alter table public.specs enable row level security;
 alter table public.saved_postings enable row level security;
 alter table public.plans enable row level security;
 alter table public.documents enable row level security;
 alter table public.postings enable row level security;
-grant select, insert, update, delete on public.specs, public.saved_postings, public.plans, public.documents, public.postings to service_role;
+alter table public.crews enable row level security;
+alter table public.crew_members enable row level security;
+grant select, insert, update, delete on public.specs, public.saved_postings, public.plans, public.documents, public.postings, public.crews, public.crew_members to service_role;
 
 -- 포트폴리오 PDF. 비공개 버킷이고 정책이 없어 브라우저는 직접 열 수 없다. 백엔드 secret key만 읽고 쓴다.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

@@ -7,7 +7,7 @@ from typing import Protocol
 from app.config import get_settings
 from app.db import get_db
 from app.jobs.collected import CollectedPosting
-from app.schemas import Documents, Plan, SavedPosting, Spec
+from app.schemas import Crew, Documents, Membership, Plan, SavedPosting, Spec
 
 
 class Store(Protocol):
@@ -27,6 +27,14 @@ class Store(Protocol):
     def get_documents(self, user: str, posting_id: str) -> Documents: ...
     def list_documents(self, user: str) -> dict[str, Documents]: ...
     def put_documents(self, user: str, posting_id: str, docs: Documents) -> None: ...
+    def get_crew(self, crew_id: str) -> Crew | None: ...
+    def find_crew(self, code: str) -> Crew | None: ...
+    def put_crew(self, crew: Crew) -> None: ...
+    def delete_crew(self, crew_id: str) -> None: ...
+    def get_member(self, user: str) -> Membership | None: ...
+    def list_members(self, crew_id: str) -> list[Membership]: ...
+    def put_member(self, member: Membership) -> None: ...
+    def delete_member(self, user: str) -> None: ...
     def list_postings(self) -> dict[str, CollectedPosting]: ...
     def put_postings(self, rows: list[CollectedPosting]) -> None: ...
 
@@ -41,6 +49,8 @@ class MemoryStore:
         self.plans: dict[str, Plan] = {}
         self.documents: dict[tuple[str, str], Documents] = {}
         self.postings: dict[str, CollectedPosting] = {}
+        self.crews: dict[str, Crew] = {}
+        self.members: dict[str, Membership] = {}
 
     def get_spec(self, user):
         return self.specs.get(user)
@@ -84,6 +94,31 @@ class MemoryStore:
 
     def put_documents(self, user, posting_id, docs):
         self.documents[user, posting_id] = docs.model_copy(deep=True)
+
+    def get_crew(self, crew_id):
+        return self.crews.get(crew_id)
+
+    def find_crew(self, code):
+        return next((c for c in self.crews.values() if c.code == code), None)
+
+    def put_crew(self, crew):
+        self.crews[crew.id] = crew
+
+    def delete_crew(self, crew_id):
+        self.crews.pop(crew_id, None)
+
+    def get_member(self, user):
+        found = self.members.get(user)
+        return found and found.model_copy(deep=True)
+
+    def list_members(self, crew_id):
+        return sorted((m.model_copy(deep=True) for m in self.members.values() if m.crew_id == crew_id), key=lambda m: m.joined_at)
+
+    def put_member(self, member):
+        self.members[member.user_id] = member
+
+    def delete_member(self, user):
+        self.members.pop(user, None)
 
     def list_postings(self):
         return {k: r.model_copy(deep=True) for k, r in self.postings.items()}
@@ -155,6 +190,39 @@ class SupabaseStore:
         get_db().table("documents").upsert(
             {"user_id": user, "posting_id": posting_id, "data": docs.model_dump()},
             on_conflict="user_id,posting_id").execute()
+
+    def _crew(self, column, value):
+        rows = get_db().table("crews").select("data").eq(column, value).execute().data
+        return Crew.model_validate(rows[0]["data"]) if rows else None
+
+    def get_crew(self, crew_id):
+        return self._crew("id", crew_id)
+
+    def find_crew(self, code):
+        return self._crew("code", code)
+
+    def put_crew(self, crew):
+        get_db().table("crews").upsert({"id": crew.id, "code": crew.code, "data": crew.model_dump()}).execute()
+
+    def delete_crew(self, crew_id):
+        get_db().table("crews").delete().eq("id", crew_id).execute()
+
+    def _members(self, column, value):
+        rows = get_db().table("crew_members").select("data").eq(column, value).execute().data
+        return sorted((Membership.model_validate(r["data"]) for r in rows), key=lambda m: m.joined_at)
+
+    def get_member(self, user):
+        return next(iter(self._members("user_id", user)), None)
+
+    def list_members(self, crew_id):
+        return self._members("crew_id", crew_id)
+
+    def put_member(self, member):
+        get_db().table("crew_members").upsert(
+            {"user_id": member.user_id, "crew_id": member.crew_id, "data": member.model_dump()}).execute()
+
+    def delete_member(self, user):
+        get_db().table("crew_members").delete().eq("user_id", user).execute()
 
     def list_postings(self):
         out: dict[str, CollectedPosting] = {}
