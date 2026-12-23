@@ -386,7 +386,8 @@ async def start_study(card_id: str, user: UserId) -> StudyView:
     card = _study_card(current, saved, card_id)
     if card_id not in current.studies:
         spec = await asyncio.to_thread(get_store().get_spec, user)
-        created = await _ai(study.create(card.model_copy(update={"hours": current.overrides.get(card_id, card.hours)}), spec))
+        hours = _study_view(current, saved, card_id).card.hours  # 직접 고치고 보정한 시간 (ADR 0027)
+        created = await _ai(study.create(card.model_copy(update={"hours": hours}), spec, current.daily_hours))
         async with _write_locks[user]:
             current, saved = await _load_plan(user)
             card = _study_card(current, saved, card_id)
