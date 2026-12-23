@@ -104,6 +104,15 @@ test("자소서 확인 → 서류 순위와 준비 효과 → 선택한 면접 �
   const effects = page.getByRole("region", { name: "무엇을 준비하면 순위가 오를까요?" });
   await expect(effects.getByText("18위 → 7위")).toBeVisible();
   await expect(effects.getByText("최종", { exact: true })).toHaveCount(0);
+
+  // 준비를 하나씩 눌러 내 순위가 오르는 모습을 본다. 다시 누르면 돌아간다
+  const climb = page.getByRole("region", { name: "순위 변화" });
+  const docker = climb.getByRole("button", { name: "Docker 익히기" });
+  await docker.click();
+  await expect(climb.getByRole("status")).toHaveText("7위 · 11계단 올라요");
+  await expect(climb.getByText("면접까지 합친 최종 순위")).toHaveCount(0);
+  await docker.click();
+  await expect(docker).toHaveAttribute("aria-pressed", "false");
   await page.getByLabel("궁금한 조건").fill("Docker를 배웠다면?");
   await page.getByRole("button", { name: "다시 심사", exact: true }).click();
   await expect(effects.getByText("18위 → 9위")).toBeVisible();

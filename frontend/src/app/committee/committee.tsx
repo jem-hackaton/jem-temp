@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { InterviewResult, InterviewRoom } from "@/components/interview";
 import { Page } from "@/components/page";
+import { RankClimb } from "@/components/rank-climb";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useApp } from "@/hooks/use-app";
@@ -482,6 +483,8 @@ function Room({ item, userId, docs }: { item: SavedPosting; userId: string; docs
           남은 준비 시험하기
         </Button>
       )}
+      {/* 다시 심사했거나 최종 순위가 바뀌면 고른 준비를 비운다 */}
+      {mine && review?.effects && <RankClimb key={`${review.at} ${mine.final_rank}`} ranking={verdict!.ranking} effects={review.effects} />}
       {mine && review?.effects && <Effects effects={review.effects} busy={busy} onAdd={add} />}
       {verdict && <Debate turns={verdict.debate} ranking={verdict.ranking} />}
       {interviewed && review?.interview?.report && (
