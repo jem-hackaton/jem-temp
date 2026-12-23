@@ -359,6 +359,21 @@ test("유형과 검색어로 공고를 거른다", async ({ page }) => {
   await expect(page.getByText("조건에 맞는 공고가 없어요.", { exact: false })).toBeVisible();
 });
 
+test("마감일이 달력에 없는 날짜면 확인이 필요하다고 알린다", async ({ page }) => {
+  await mockApi(page);
+  await page.route("http://localhost:8000/api/postings", (route) =>
+    route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { postings: [posting("bad", "날짜가 잘못된 공고", { deadline: "2026-12-98" })], sources: [] },
+    }),
+  );
+  await page.goto("/postings");
+  const row = page.getByRole("listitem").filter({ hasText: "날짜가 잘못된 공고" });
+  await expect(row).toContainText("확인 필요");
+  await expect(row).not.toContainText("NaN");
+  await expect(row).not.toContainText("상시");
+});
+
 test("서버에 연결하지 못하면 안내하고 다시 불러올 수 있다", async ({ page }) => {
   await page.route(API, (route) => route.abort());
   await page.goto("/postings");

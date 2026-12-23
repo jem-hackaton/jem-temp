@@ -8,7 +8,7 @@ import { Page } from "@/components/page";
 import { WritingEditor } from "@/components/writing-editor";
 import { useApp } from "@/hooks/use-app";
 import { request } from "@/lib/api";
-import { daysLeft, ddayLabel, prepareHref, type PrepareTab } from "@/lib/postings";
+import { daysLeft, deadlineLabel, prepareHref, type PrepareTab } from "@/lib/postings";
 import type { DocumentsView } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -69,7 +69,7 @@ function PreparePosting({ id, tab, question }: { id: string; tab: string | null;
               days !== null && days <= 3 && "text-urgent",
             )}
           >
-            {ddayLabel(days)}
+            {deadlineLabel(posting.deadline)}
           </span>
         </p>
       }
