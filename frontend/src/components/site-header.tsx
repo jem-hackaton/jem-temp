@@ -42,6 +42,7 @@ export function SiteHeader() {
     { href: "/", label: "공고" },
     { href: "/saved", label: "담은 공고", count: me?.saved.length },
     { href: "/plan", label: "일정" },
+    { href: "/friends", label: "친구" },
     { href: "/spec", label: "내 스펙" },
   ];
   return (
@@ -50,7 +51,7 @@ export function SiteHeader() {
         <Notice />
       </div>
       <header className="sticky top-3 z-10 mx-3 mt-3 sm:mx-5">
-        <div className="glass flex h-16 items-center justify-between gap-2 px-3 sm:px-6">
+        <div className="glass flex h-16 items-center justify-between gap-1 px-2 sm:gap-2 sm:px-6">
           <Link href="/" className="shrink-0 font-pixel text-xl text-phosphor sm:text-[2rem]">
             개취뽀
           </Link>
@@ -61,7 +62,7 @@ export function SiteHeader() {
                 href={href}
                 aria-current={pathname === href ? "page" : undefined}
                 className={cn(
-                  "flex h-10 items-center gap-1.5 rounded-full px-2.5 text-sm font-semibold whitespace-nowrap hover:bg-secondary sm:px-5 sm:text-base",
+                  "flex h-10 items-center gap-1 rounded-full px-1.5 text-sm font-semibold whitespace-nowrap hover:bg-secondary sm:gap-1.5 sm:px-4 sm:text-base",
                   pathname === href && "bg-primary text-primary-foreground hover:bg-primary",
                 )}
               >
