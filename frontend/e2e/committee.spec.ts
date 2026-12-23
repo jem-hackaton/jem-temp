@@ -86,7 +86,7 @@ test("자소서 확인 → 면접과 서류 심사 → 최종 순위 → 남은 
   await page.getByRole("button", { name: "모의 심사 시작" }).click();
 
   await expect(page.getByText("AI 분석에 실패했어요.")).toBeVisible();
-  await page.getByRole("button", { name: "면접 시작" }).click();
+  await page.getByRole("button", { name: "화상 면접 시작" }).click();
   await expect(page.getByRole("heading", { name: "왜 Redis를 썼나요?" })).toBeVisible({ timeout: 30_000 });
   failJudge = false;
   await page.getByRole("button", { name: "서류 심사 다시 하기" }).click();
@@ -96,7 +96,7 @@ test("자소서 확인 → 면접과 서류 심사 → 최종 순위 → 남은 
 
   // 새로 고쳐도 하던 면접과 서류 심사 결과가 남는다
   await page.reload();
-  await page.getByRole("button", { name: "면접 이어하기" }).click();
+  await page.getByRole("button", { name: "화상 면접 이어하기" }).click();
   await page.getByRole("button", { name: "답변 시작하기" }).click({ timeout: 30_000 });
   await page.evaluate(() => ((window as unknown as { __say: string }).__say = "느려서요"));
   await page.getByRole("button", { name: "답변 끝내기" }).click();
@@ -136,6 +136,6 @@ test("자소서 확인 → 면접과 서류 심사 → 최종 순위 → 남은 
 
   // 다시 심사하면 면접부터 새로 본다
   await page.getByRole("button", { name: "처음부터 다시 심사" }).click();
-  await expect(page.getByRole("button", { name: "면접 시작" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "화상 면접 시작" })).toBeVisible();
   await expect(result).toBeHidden();
 });
