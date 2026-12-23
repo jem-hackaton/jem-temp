@@ -256,6 +256,25 @@ test.describe("AI 면접", () => {
     expect(await spoken(page)).toEqual([]); // 내장 음성은 쓰지 않는다
   });
 
+  test("움직임을 줄인 기기에서도 내 목소리에 막대가 크게 움직인다", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript(fakeSpeech);
+    await page.addInitScript(fakeVoice, "ko-KR");
+    await openInterview(page);
+    await page.getByRole("button", { name: "음성 면접 시작" }).click();
+    await page.getByRole("button", { name: "답변 시작하기" }).click();
+    await expect(page.getByText(/답변 중 \d:\d\d/)).toBeVisible();
+    // 가장 긴 막대가 화면 높이에서 차지하는 비율. 가짜 마이크는 1초에 한 번 삑 소리를 낸다
+    const tallest = () =>
+      page.getByRole("region", { name: "면접장" }).locator("canvas").evaluate((c: HTMLCanvasElement) => {
+        const { data } = c.getContext("2d")!.getImageData(0, 0, c.width, c.height);
+        let rows = 0;
+        for (let y = 0; y < c.height; y++) if (data.subarray(y * c.width * 4, (y + 1) * c.width * 4).some((v, i) => i % 4 === 3 && v > 0)) rows++;
+        return rows / c.height;
+      });
+    await expect.poll(tallest, { intervals: [50] }).toBeGreaterThan(0.3);
+  });
+
   test("한국어 목소리가 없으면 알려 주고 글로 된 질문에 답하게 한다", async ({ page }) => {
     await page.addInitScript(fakeSpeech);
     await page.addInitScript(fakeVoice, "en-US");
