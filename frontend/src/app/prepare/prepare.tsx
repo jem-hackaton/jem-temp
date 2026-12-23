@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { WritingEditor } from "@/components/writing-editor";
 import { useApp } from "@/hooks/use-app";
 import { request } from "@/lib/api";
+import { useClips } from "@/lib/clips";
 import { daysLeft, deadlineLabel, prepareHref, type PrepareTab } from "@/lib/postings";
 import type { DocumentsView, EssayQuestionInput } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -52,6 +53,7 @@ function PreparePosting({
   const { me } = useApp();
   const [form, setForm] = useState<"add" | "edit" | null>(null);
   const [docs, setDocs] = useState<DocumentsView | null>(null);
+  const clips = useClips(id);
   const [error, setError] = useState<string | null>(null);
   const posting = me?.saved.find((s) => s.posting.id === id)?.posting;
   const found = !!posting;
@@ -162,6 +164,7 @@ function PreparePosting({
           <InterviewRoom
             postingId={id}
             interview={docs.interview}
+            clips={clips}
             onChange={(interview) => setDocs((d) => d && { ...d, interview })}
           />
         </div>

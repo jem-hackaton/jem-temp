@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { EMPTY_SPEC } from "../src/lib/spec-fields";
 import type { DocumentsView, Insights, Interview, Me, NextPosting, PlanCard, PlanView, Posting, SavedPosting, Spec, StudyView, Writing } from "../src/lib/types";
 import { signIn } from "./login";
+import { fakeManner, setManner } from "./manner";
 import { fakeSpeech } from "./speech";
 
 // 외부 공고 출처와 LLM에 의존하지 않도록 API 응답을 흉내 낸다. 실제 API는 backend/tests/test_jobs.py 에서 확인한다
@@ -95,6 +96,7 @@ async function mockApi(page: Page) {
   const docs: DocumentsView = {
     essays: {},
     interview: null,
+    interviews: [],
     questions: [],
   };
   await signIn(page);
@@ -145,7 +147,7 @@ async function mockApi(page: Page) {
       const { action, answer, signals } = req.postDataJSON();
       if (action === "answer") sentAnswers.push({ answer, signals });
       const turn = (kind: Interview["turns"][number]["kind"], question: string) => ({ kind, question, answer: null, feedback: null, signals: null });
-      if (action === "start") docs.interview = { turns: [turn("기술", "왜 Redis를 썼나요?")], remaining: 0, report: null };
+      if (action === "start") docs.interview = { id: null, at: null, turns: [turn("기술", "왜 Redis를 썼나요?")], remaining: 0, report: null };
       const now = docs.interview!;
       if (action === "answer") {
         now.turns.at(-1)!.answer = answer;
@@ -685,6 +687,57 @@ test.describe("AI 면접", () => {
     expect(first.signals.gaze).toBeNull();
     expect(first.signals.fillers).toBe(2);
     expect(first.signals.chars_per_min).toBeGreaterThan(0);
+  });
+
+  test("답하는 동안 흐트러진 순간만 끝난 뒤 짧은 클립으로 반복해 보여 준다", async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.addInitScript(fakeSpeech);
+    await page.addInitScript(fakeManner);
+    await openInterview(page);
+    await page.getByRole("button", { name: "화상 면접 시작" }).click();
+    const room = page.getByRole("region", { name: "면접장" });
+    await expect(room.getByRole("heading", { name: "왜 Redis를 썼나요?" })).toBeVisible({ timeout: 30_000 });
+    await page.waitForTimeout(4000); // 바른 자세의 기준을 잡는 시간
+
+    await page.getByRole("button", { name: "답변 시작하기" }).click();
+    for (const [pose, ms] of [["good", 1500], ["gaze", 2000], ["tremble", 3000], ["hands", 4000], ["good", 800]] as const) {
+      await setManner(page, pose);
+      await page.waitForTimeout(ms);
+    }
+    await page.evaluate(() => ((window as unknown as { __say: string }).__say = "캐시를 넣었습니다"));
+    await page.getByRole("button", { name: "답변 끝내기" }).click();
+    await expect(room.getByRole("heading", { name: "만료 시간은 어떻게 정했나요?" })).toBeVisible();
+    await expect(page.getByRole("figure")).toHaveCount(0); // 진행 중에는 보여 주지 않는다
+    await say(page, "자정으로 정했습니다"); // 바르게 답해서 클립이 없다
+
+    const clips = page.getByRole("figure");
+    await expect(clips).toHaveCount(2);
+    await expect(clips.nth(0)).toContainText(/0:0[12] 시선이 벗어났어요$/);
+    await expect(clips.nth(1)).toContainText(/0:0[678] 손동작이 컸어요$/); // 떨림은 잡지 않는다
+    const video = clips.nth(1).locator("video");
+    const at = () => video.evaluate((v: HTMLVideoElement) => v.currentTime);
+    await expect.poll(at).toBeGreaterThan(5);
+    const times: number[] = [];
+    for (let i = 0; i < 24; i++) {
+      times.push(await at());
+      await page.waitForTimeout(250);
+    }
+    expect(Math.min(...times)).toBeGreaterThan(4.5); // 앞부분은 나오지 않는다
+    expect(Math.max(...times) - Math.min(...times)).toBeGreaterThan(2);
+    expect(Math.max(...times) - Math.min(...times)).toBeLessThan(4.6);
+    expect(times.some((t, i) => i > 0 && t < times[i - 1])).toBe(true); // 반복한다
+    await page.screenshot({ path: test.info().outputPath("clips.png"), fullPage: true });
+
+    await clips.nth(1).getByRole("button", { name: /멈추기/ }).click();
+    await expect(clips.nth(1).getByRole("button", { name: /재생하기/ })).toBeVisible();
+    expect(await video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
+
+    // 화면을 떠나면 녹화본을 지운다
+    const url = (await video.getAttribute("src"))!;
+    const alive = () => page.evaluate((u) => fetch(u).then(() => true, () => false), url);
+    expect(await alive()).toBe(true);
+    await page.getByRole("navigation", { name: "주 메뉴" }).getByRole("link", { name: /담은 공고/ }).click();
+    await expect.poll(alive).toBe(false);
   });
 
   test("음성 면접은 카메라 없이 질문을 듣고 말로 답한다", async ({ page }) => {

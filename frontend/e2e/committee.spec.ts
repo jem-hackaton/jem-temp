@@ -31,8 +31,10 @@ const effect = (title: string, hours: number, rank: number): Effect => ({
   title, hours, kind: "study", rank_before: 18, rank, best: rank, worst: rank, final_before: 3, final_rank: rank < 18 ? 2 : 3,
   score_change: 18 - rank, reason: "필수 요건을 채워요.",
 });
-const question: Interview = { turns: [{ kind: "기술", question: "왜 Redis를 썼나요?", answer: null, feedback: null, signals: null }], remaining: 0, report: null };
+const question: Interview = { id: null, at: null, turns: [{ kind: "기술", question: "왜 Redis를 썼나요?", answer: null, feedback: null, signals: null }], remaining: 0, report: null };
 const finished: Interview = {
+  id: "i1",
+  at: "2026-12-24T00:00:00Z",
   turns: [{ ...question.turns[0], answer: "느려서요", feedback: { score: 80, good: "좋아요.", improve: "수치를 더해요.", example: "모범 답안입니다.", manner: null } }],
   remaining: 0,
   report: { score: 80, summary: "근거가 분명해요.", strengths: [], improvements: [], manner: null, signals: null },
@@ -50,7 +52,7 @@ test("자소서 확인 → 면접과 서류 심사 → 최종 순위 → 남은 
   await page.addInitScript(fakeSpeech);
   page.on("dialog", (d) => d.accept());
 
-  const docs: DocumentsView = { essays: { [QUESTIONS[0]]: writing }, interview: null, questions: QUESTIONS.map((text, i) => ({ id: `${i}`, text, limit: null })) };
+  const docs: DocumentsView = { essays: { [QUESTIONS[0]]: writing }, interview: null, interviews: [], questions: QUESTIONS.map((text, i) => ({ id: `${i}`, text, limit: null })) };
   await page.route("**/documents", (r) => r.fulfill({ json: docs }));
   await page.route("**/interview", (r) => {
     docs.interview = (r.request().postDataJSON() as { action: string }).action === "start" ? question : finished;

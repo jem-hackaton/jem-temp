@@ -11,6 +11,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useApp } from "@/hooks/use-app";
 import { request } from "@/lib/api";
+import { useClips } from "@/lib/clips";
 import { byValue, JUDGE_NAMES, loadReview, storeReview } from "@/lib/committee";
 import type { Applicant, Effect, JudgeId, Ranked, Review, Turn, Verdict } from "@/lib/committee";
 import { prepareHref } from "@/lib/postings";
@@ -305,6 +306,7 @@ function Room({ item, userId, docs }: { item: SavedPosting; userId: string; docs
     // 새로 고치기 전에 하던 면접은 서버에 있는 것이 최신이다
     return stored?.interview && !stored.interview.report ? { ...stored, interview: docs.interview } : stored;
   });
+  const clips = useClips(item.posting.id);
   const latest = useRef(review); // 면접과 서류 심사가 함께 돌아서, 늦게 끝난 쪽이 앞선 결과를 덮어쓰지 않게 한다
   const [paper, setPaper] = useState<"pool" | "judge" | null>(null);
   const [step, setStep] = useState<"final" | "whatif" | null>(null);
@@ -418,7 +420,7 @@ function Room({ item, userId, docs }: { item: SavedPosting; userId: string; docs
           최종 순위 보기
         </Button>
       )}
-      {review && !interviewed && <InterviewRoom key={review.at} postingId={item.posting.id} interview={review.interview} onChange={onInterview} />}
+      {review && !interviewed && <InterviewRoom key={review.at} postingId={item.posting.id} interview={review.interview} clips={clips} onChange={onInterview} />}
       {(paper ?? step) && <Loading step={(paper ?? step)!} interviewing={!interviewed} />}
       {verdict && !interviewed && (
         <p role="status" className="panel p-5 text-lg break-keep sm:p-8">
@@ -435,7 +437,7 @@ function Room({ item, userId, docs }: { item: SavedPosting; userId: string; docs
       {done && review?.interview?.report && (
         <details className="space-y-4">
           <summary className="panel cursor-pointer p-5 font-bold sm:px-8">AI 면접 피드백 {review.interview.report.score}점</summary>
-          <InterviewResult interview={review.interview} />
+          <InterviewResult interview={review.interview} clips={clips.clips} />
         </details>
       )}
       {done && <Ranking ranking={verdict!.ranking} questions={verdict!.questions} />}
