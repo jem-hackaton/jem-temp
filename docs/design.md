@@ -25,6 +25,7 @@
 - `bg-primary`(크림슨)는 버튼과 현재 메뉴의 **면**에만 쓴다. 어두운 배경에서 글자로 쓰면 안 읽힌다.
 - 강조 글자와 링크는 `text-phosphor`, 급한 마감과 주의는 `text-urgent`, 보조 설명은 `text-muted-foreground`
 - 본문은 Pretendard. `font-pixel`(Neo둥근모)은 D-day, 숫자, CRT 안의 글자에만 쓰고 크기는 16px의 배수(`text-base`, `text-[2rem]`, `text-5xl`)로 한다. 긴 글(자소서, 분석 설명)에는 쓰지 않는다.
+- 배경의 빛 위에는 큰 제목만 바로 올린다. 작은 글자는 `glass` 안에 넣어야 읽힌다.
 - 주요 동작은 기본 `Button` 하나, 나머지는 `outline`, 되돌리기나 취소는 `ghost`
 
 ## 확인

@@ -105,6 +105,7 @@
   - `POST /api/spec/parse` `{text}` → 스펙 초안(저장 안 함). `PUT /api/spec`: 저장
   - `POST /api/saved` `{posting_id}`, `POST /api/saved/import` `{text, url?}`, `POST /api/saved/{id}/analyze` `{text?}`, `DELETE /api/saved/{id}`
   - `GET /api/plan`: 준비 일정(카드, 먼저 할 일, 주의). `POST /api/plan/sync`: 새 요건을 기존 카드와 합침(LLM). `PATCH /api/plan/cards/{id}` `{status}`: 카드 옮기기
+  - `GET /api/saved/{id}/documents`: 이력서, 문항별 자소서. `POST` 같은 주소 `{question, action, text, note}` → 글 하나(`question`이 null이면 이력서, `action`은 `draft`/`evaluate`/`improve`/`restore`)
 - SSE 이벤트 `type`: `session` | `step` | `text` | `text_reset` | `notice` | `approval_request` | `done` | `error`
   - `text_reset {chars}`: 방금 보낸 텍스트의 마지막 `chars` 글자(UTF-16 길이)를 지우라는 신호 (서버가 같은 턴을 재시도할 때)
   - 스트림은 `done` / `error` / `approval_request` 중 하나로 끝나야 한다. 없이 끊기면 프론트는 "다시 보내기"를 보여준다.
@@ -168,6 +169,7 @@
 
 ### 프론트
 
+- **다른 worktree가 3000/8000 포트를 쓰면 E2E가 `already used`로 실패** → 포트가 고정돼 있음 → 남의 서버를 끄지 말고, 설정과 `e2e/`를 임시로 복사해 포트를 바꿔 돌린다.
 - **E2E에서 `getByText`가 이전 페이지 요소까지 잡음** → Cache Components가 켜져 있어 지나온 페이지가 숨겨진 채 DOM에 남음 → `getByRole`이나 `exact: true`로 좁힌다.
 - **SSE를 `EventSource`로 받으면 POST를 못 보냄** → `EventSource`는 GET 전용 → `src/lib/api.ts`의 `streamEvents()`(fetch + 스트림 파싱)를 쓴다.
 - **shadcn 컴포넌트가 `import { cn } from "cn"`** → shadcn base-nova 스타일은 `cn` 패키지를 씀 (오타 아님) → 그대로 둔다.

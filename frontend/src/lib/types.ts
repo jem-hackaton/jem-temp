@@ -132,3 +132,32 @@ export type PlanView = {
   saved_hours: number;
   needs_sync: boolean; // 아직 카드로 만들지 않은 요건이 있음
 };
+
+// ---- 개취뽀: 이력서·자소서 도우미 ----
+
+export type Criterion = { name: string; score: number; reason: string; suggestion: string };
+export type Evaluation = {
+  score: number;
+  criteria: Criterion[];
+  questions: string[]; // 답을 메모에 적으면 글이 좋아지는 질문
+};
+export type Evidence = { sentence: string; sources: string[] }; // sources가 비면 본인이 확인할 문장
+export type Version = { text: string; evidence: Evidence[]; evaluation: Evaluation | null };
+export type Writing = Version & {
+  note: string;
+  adapted_from: string | null; // 비슷한 문항의 답을 바꿔 썼으면 그 공고 이름
+  previous: Version | null; // 개선을 반영하기 전 글
+};
+export type EssayQuestion = { text: string; limit: number | null };
+export type DocumentsView = {
+  resume: Writing | null;
+  essays: Record<string, Writing>;
+  questions: EssayQuestion[];
+  questions_basis: "original" | "common"; // common: 공고에 문항이 없어 흔한 문항을 씀
+};
+export type WritingRequest = {
+  question: string | null; // null이면 이력서
+  action: "draft" | "evaluate" | "improve" | "restore";
+  text?: string;
+  note?: string;
+};

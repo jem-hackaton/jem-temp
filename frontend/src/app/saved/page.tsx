@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useApp } from "@/hooks/use-app";
-import { safeUrl, TYPE_LABELS } from "@/lib/postings";
+import { prepareHref, safeUrl, TYPE_LABELS } from "@/lib/postings";
 import type { Analysis, Requirement, SavedPosting } from "@/lib/types";
 
 const KIND_LABELS: Record<Requirement["kind"], string> = {
@@ -131,6 +131,9 @@ function SavedItem({ item }: { item: SavedPosting }) {
                 {busy ? "분석하는 중" : analysis ? "다시 분석" : "내 스펙과 비교"}
               </Button>
             )}
+            <Link className="px-1 text-sm underline underline-offset-4" href={prepareHref(posting.id, "resume")}>
+              이력서·자소서 쓰기
+            </Link>
             {link && (
               <a className="px-1 text-sm underline underline-offset-4" href={link} target="_blank" rel="noreferrer">
                 공고 열기
