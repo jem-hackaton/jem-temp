@@ -75,11 +75,11 @@ function ClosingSoon() {
   const soon = (board?.postings ?? []).filter((p) => (daysLeft(p.deadline) ?? -1) >= 0).slice(0, 3);
   if (soon.length === 0) return null;
   return (
-    <section aria-label="곧 마감되는 공고" className="glass w-full rounded-3xl p-3 lg:w-72">
+    <section aria-label="곧 마감되는 공고" className="glass w-full shrink-0 rounded-3xl bg-black/45! p-3 lg:w-72">
       <h2 className="flex items-center gap-2 px-2 pt-1 text-sm text-white/85">
         <span aria-hidden className="size-1.5 rounded-full bg-[#6df0a8]" />곧 마감되는 공고
       </h2>
-      <ul className="mt-3 divide-y divide-white/10 rounded-2xl bg-black/45 px-4">
+      <ul className="mt-3 divide-y divide-white/10 rounded-2xl bg-black/50 px-4">
         {soon.map((p) => (
           <li key={p.id} className="flex items-baseline justify-between gap-3 py-3">
             <div className="min-w-0">
@@ -111,26 +111,25 @@ export default function LandingPage() {
       <section aria-label={PAGES[0]} className={page}>
         <Image src={hourglass} alt="" fill preload fetchPriority="high" sizes="100vw" className="-z-10 object-cover object-[55%_50%]" />
         <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(2_3_6/0.95),rgb(2_3_6/0.6)_22%,transparent_48%)] max-lg:bg-[linear-gradient(rgb(2_3_6/0.55),rgb(2_3_6/0.35)_35%,rgb(2_3_6/0.9)_80%)]" />
-        <div className="wrap flex flex-1 flex-col justify-between gap-10 lg:pt-[4svh]">
-          <div className="flex flex-col justify-between gap-10 lg:flex-row lg:items-start">
+        <div className="wrap flex flex-1 flex-col justify-center gap-10 lg:flex-row lg:items-center lg:justify-between">
+          <div>
             <h1 className="text-[3.25rem] leading-[1.04] font-semibold tracking-[-0.065em] break-keep sm:text-7xl lg:text-[clamp(4.5rem,11.5svh,7rem)]">
               공고부터 면접까지,
               <br />
               하나로 잇는 <br />
               <span className="font-extralight">취업 준비</span>
             </h1>
-            <ClosingSoon />
+            <div className="mt-8 flex flex-wrap gap-3 lg:mt-[6svh]">
+              {/* 로그인하지 않았으면 /spec에서 로그인부터 안내한다 */}
+              <PillLink href={me?.spec ? "/postings" : "/spec"} tone="light">
+                시작하기
+              </PillLink>
+              <PillLink href="/postings" tone="line">
+                공고 먼저 보기
+              </PillLink>
+            </div>
           </div>
-
-          <div className="flex flex-wrap gap-3">
-            {/* 로그인하지 않았으면 /spec에서 로그인부터 안내한다 */}
-            <PillLink href={me?.spec ? "/postings" : "/spec"} tone="light">
-              시작하기
-            </PillLink>
-            <PillLink href="/postings" tone="line">
-              공고 먼저 보기
-            </PillLink>
-          </div>
+          <ClosingSoon />
         </div>
       </section>
 
