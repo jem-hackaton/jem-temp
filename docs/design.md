@@ -22,7 +22,7 @@
 | 본문 폭과 좌우 여백 | `wrap` |
 | 화면에서 가장 중요한 수치 한 문장 (한 화면에 하나) | `feature` + `feature-title` |
 | 묶음, 폼 | `rounded-[1.75rem] bg-tint p-5 sm:p-10` |
-| 서로 독립된 항목 (담은 공고, 친구) | `panel p-5 sm:p-10` |
+| 서로 독립된 항목 (담은 공고) | `panel p-5 sm:p-10` |
 | 옅은 면 위의 카드 | `rounded-2xl bg-card p-5` |
 | 순서나 이름과 값의 목록 | 카드 대신 `divide-y border-y` |
 | 소제목 | `section-title` |

@@ -37,7 +37,7 @@ export function safeUrl(url: string | null): string | undefined {
   return url && /^https?:\/\//i.test(url) ? url : undefined;
 }
 
-export function contains(text: string, term: string): boolean {
+function contains(text: string, term: string): boolean {
   const t = term.toLowerCase().trim();
   if (!t) return false;
   // 영문 기술명은 단어 단위로 비교한다 (Java가 JavaScript에 걸리지 않게)
