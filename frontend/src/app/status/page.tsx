@@ -1,19 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { LineMap } from "@/components/line-map";
 import { Page } from "@/components/page";
 import { ReusePanel } from "@/components/reuse-panel";
+import { Stages, stageStatus } from "@/components/stages";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { useApp, type Result } from "@/hooks/use-app";
+import { useApp } from "@/hooks/use-app";
 import { usePlan } from "@/hooks/use-plan";
-import type { Line, SavedPosting } from "@/lib/types";
+import type { Line, SavedPosting, Stage } from "@/lib/types";
 import { cn } from "@/lib/utils";
-
-const RESULTS: { value: Result; label: string }[] = [
-  { value: "passed", label: "합격" },
-  { value: "rejected", label: "불합격" },
-];
 
 interface RowProps {
   line: Line;
@@ -25,34 +22,25 @@ interface RowProps {
 
 function StatusRow({ line, saved, names, onTransfer, busy }: RowProps) {
   const { setResult } = useApp();
-  const name = names.get(line.posting_id);
-  const result = saved.rejected ? "rejected" : saved.passed ? "passed" : null;
+  const [saving, setSaving] = useState(false);
+  const name = names.get(line.posting_id) ?? "";
+  // 단계를 통째로 보내므로, 저장이 끝나기 전에 또 누르면 앞의 변경을 덮어쓴다
+  async function change(stages: Stage[]) {
+    setSaving(true);
+    await setResult(line.posting_id, { stages });
+    setSaving(false);
+  }
   const target = line.transfers.find((t) => t.posting_id === line.transferred_to);
   return (
     <li className="py-5">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p className={cn("text-lg font-semibold break-keep", line.rejected && "text-muted-foreground")}>
-          {name}
-          <span className="ml-2 text-base font-normal">
-            {saved.rejected ? "불합격" : saved.passed ? "합격" : line.remaining ? `준비 ${line.remaining}개 남음` : "준비를 모두 끝냈어요"}
-          </span>
-        </p>
-        <div role="group" aria-label={`${name} 결과`} className="flex gap-2">
-          {RESULTS.map(({ value, label }) => (
-            <Button
-              key={value}
-              size="sm"
-              variant={result === value ? "default" : "outline"}
-              aria-label={`${name} ${label}`}
-              aria-pressed={result === value}
-              disabled={busy}
-              onClick={() => setResult(line.posting_id, result === value ? null : value)}
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
-      </div>
+      <p className={cn("flex flex-wrap items-baseline gap-x-3 text-lg font-semibold break-keep", saved.rejected && "text-muted-foreground")}>
+        {name}
+        <span className={cn("text-base", saved.passed && "text-brand")}>{stageStatus(saved.stages)}</span>
+        {!saved.rejected && line.remaining > 0 && (
+          <span className="text-base font-normal text-muted-foreground">준비 {line.remaining}개 남음</span>
+        )}
+      </p>
+      <Stages name={name} stages={saved.stages} busy={busy || saving} onChange={change} />
       {line.rejected && target && (
         <p role="status" className="mt-3 rounded-2xl bg-secondary p-4 break-keep">
           {names.get(target.posting_id)}로 환승했어요. 남은 {target.remaining}정거장이 마감일에 맞춰 일정에 있어요.{" "}
@@ -111,7 +99,7 @@ export default function StatusPage() {
             ? "담은 공고를 분석하고 있어요. 끝나면 준비를 나눠 드릴게요."
             : syncing
               ? "이미 끝낸 준비와 겹치는지 비교하고 있어요."
-              : "결과가 나오면 합격이나 불합격을 눌러 주세요. 떨어져도 끝낸 준비는 다른 회사에 이어 써요."}
+              : "1차, 2차 결과가 나올 때마다 합격이나 불합격을 눌러 주세요. 떨어져도 끝낸 준비는 다른 회사에 이어 써요."}
         </p>
       }
       action={

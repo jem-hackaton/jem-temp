@@ -123,8 +123,13 @@ async def analyze(posting_id: str, req: AnalyzeRequest, user: UserId) -> SavedPo
 @router.patch("/saved/{posting_id}")
 async def update_saved(posting_id: str, req: SavedUpdate, user: UserId) -> SavedPosting:
     saved = await _get_saved(user, posting_id)
-    saved.rejected = req.rejected
-    saved.passed = req.passed and not req.rejected
+    stages = req.stages or saved.stages
+    if req.rejected is False:
+        stages = [s.model_copy(update={"result": None}) if s.result == "rejected" else s for s in stages]
+    elif req.rejected and not saved.rejected:
+        now = next((s for s in stages if s.result is None), stages[-1])
+        stages = [s.model_copy(update={"result": "rejected"}) if s is now else s for s in stages]
+    saved.set_stages(stages)
     await asyncio.to_thread(get_store().put_saved, user, saved)
     return saved
 

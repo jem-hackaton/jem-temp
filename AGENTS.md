@@ -110,7 +110,7 @@
   - `GET /api/plan`: 준비 일정(카드, 먼저 할 일, 주의). `POST /api/plan/sync`: 새 요건을 기존 카드와 합침(LLM). `PATCH /api/plan/cards/{id}` `{status}`: 카드 옮기기
   - `GET /api/saved/{id}/documents`: 이력서, 문항별 자소서. `POST` 같은 주소 `{question, action, text, note}` → 글 하나(`question`이 null이면 이력서, `action`은 `draft`/`evaluate`/`improve`/`restore`)
   - `POST /api/saved/{id}/interview` `{action, answer}` (`start`/`answer`/`finish`) → 면접 진행 상태. 평가는 끝난 뒤에만 나온다
-  - `PATCH /api/saved/{id}` `{rejected, passed}`: 불합격이나 합격 표시(둘 다 켜지지 않고, 합격은 일정을 바꾸지 않는다). `GET /api/saved/{id}/recycle`: 남은 준비 시간. `POST` 같은 주소 → 그 준비로 갈 수 있는 공고와 추가 시간
+  - `PATCH /api/saved/{id}` `{rejected}` 또는 `{stages}`: 전형 단계(1차, 2차, n차)별 결과. 한 단계라도 불합격이면 `rejected`, 모두 합격이면 `passed`로 서버가 정한다. `GET /api/saved/{id}/recycle`: 남은 준비 시간. `POST` 같은 주소 → 그 준비로 갈 수 있는 공고와 추가 시간
   - `/api/plan/cards/{id}/study`: `GET` 공부 루틴, `POST` 날짜별로 나누기, `POST .../{n}` 그날 학습지 만들기, `POST .../{n}/quiz` `{answers}` 채점. 학습 사이트는 `fixtures/study_sites.json`에서만 고른다
 - `GET /.well-known/poppy.json`: 개인 AI 에이전트용 공개 문서(Poppy 1.0). 공고 조회만 공개하고 사용자별 API는 넣지 않는다
 - SSE 이벤트 `type`: `session` | `step` | `text` | `text_reset` | `notice` | `approval_request` | `done` | `error`

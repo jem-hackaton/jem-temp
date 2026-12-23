@@ -3,9 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { request } from "@/lib/api";
 import { getSupabase, hasSupabase } from "@/lib/supabase";
-import type { Me, PostingList, SavedPosting, Spec } from "@/lib/types";
-
-export type Result = "passed" | "rejected";
+import type { Me, PostingList, SavedPosting, Spec, Stage } from "@/lib/types";
 
 type User = { id: string; email: string };
 
@@ -23,7 +21,7 @@ type AppState = {
   save: (postingId: string) => Promise<void>;
   unsave: (postingId: string) => Promise<void>;
   analyze: (postingId: string, text?: string) => Promise<void>;
-  setResult: (postingId: string, result: Result | null) => Promise<void>;
+  setResult: (postingId: string, change: { rejected: boolean } | { stages: Stage[] }) => Promise<void>;
   importPosting: (text: string, url: string) => Promise<boolean>;
   saveSpec: (spec: Spec) => Promise<boolean>;
 };
@@ -153,9 +151,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           setError(message(e));
         }
       },
-      setResult: async (id, result) => {
+      setResult: async (id, change) => {
         try {
-          put(await request<SavedPosting>("PATCH", `/api/saved/${id}`, { rejected: result === "rejected", passed: result === "passed" }));
+          put(await request<SavedPosting>("PATCH", `/api/saved/${id}`, change));
         } catch (e) {
           setError(message(e));
         }

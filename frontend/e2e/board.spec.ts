@@ -193,7 +193,7 @@ async function mockApi(page: Page) {
     }
     if (path === "/api/saved") {
       const found = POSTINGS.find((p) => p.id === req.postDataJSON().posting_id)!;
-      const saved: SavedPosting = { posting: found, saved_at: "2026-12-23", source_text: null, analysis: null, rejected: false, passed: false };
+      const saved: SavedPosting = { posting: found, saved_at: "2026-12-23", source_text: null, analysis: null, stages: [], rejected: false, passed: false };
       me.saved.push(saved);
       return json(saved);
     }

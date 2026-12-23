@@ -112,7 +112,7 @@ function SavedItem({ item }: { item: SavedPosting }) {
         <div className="min-w-0 flex-1">
           <p className="text-sm text-muted-foreground">
             {TYPE_LABELS[posting.type]} <span className="text-foreground">{posting.org}</span>
-            {item.passed && <strong className="ml-2 rounded-full bg-primary px-2.5 py-1 text-xs text-primary-foreground">합격</strong>}
+            {item.passed && <strong className="ml-2 rounded-full bg-primary px-2.5 py-1 text-xs text-primary-foreground">최종 합격</strong>}
             {rejected && <strong className="ml-2 rounded-full bg-secondary px-2.5 py-1 text-xs text-foreground">불합격</strong>}
           </p>
           <h2 className="mt-1.5 text-2xl leading-snug font-bold tracking-tight break-keep sm:text-3xl">{posting.title}</h2>
@@ -135,7 +135,7 @@ function SavedItem({ item }: { item: SavedPosting }) {
                 공고 열기
               </a>
             )}
-            <Button size="sm" variant="ghost" onClick={() => setResult(posting.id, rejected ? null : "rejected")} disabled={busy}>
+            <Button size="sm" variant="ghost" onClick={() => setResult(posting.id, { rejected: !rejected })} disabled={busy}>
               {rejected ? "불합격 취소" : "불합격"}
             </Button>
             <Button size="sm" variant="ghost" onClick={() => unsave(posting.id)} disabled={busy}>

@@ -2,7 +2,7 @@
 
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class AgentRunRequest(BaseModel):
@@ -147,13 +147,41 @@ class Analysis(BaseModel):
     stale: bool = False  # 분석 뒤에 스펙이 바뀜
 
 
+class Stage(BaseModel):
+    """전형 한 단계. 앞 단계에 합격해야 다음 단계의 결과를 적을 수 있다."""
+    name: str = Field(min_length=1, max_length=20)
+    result: Literal["passed", "rejected"] | None = None
+
+
 class SavedPosting(BaseModel):
     posting: Posting
     saved_at: str
     source_text: str | None = None  # 사용자가 붙여 넣은 공고 원문
     analysis: Analysis | None = None
-    rejected: bool = False  # 불합격. 일정에서는 빠지고 끝낸 준비만 남는다
-    passed: bool = False  # 합격. 표시만 하고 일정은 그대로 둔다. 불합격과 함께 참일 수 없다
+    stages: list[Stage] = []  # 1차, 2차, n차 전형. 비어 있으면 유형에 맞는 기본 단계로 채운다
+    rejected: bool = False  # 한 단계라도 불합격. 일정에서는 빠지고 끝낸 준비만 남는다
+    passed: bool = False  # 모든 단계 합격. 표시만 하고 일정은 그대로 둔다
+
+    @model_validator(mode="after")
+    def _fill_stages(self) -> "SavedPosting":
+        if not self.stages:  # 단계를 나누기 전에 저장한 공고도 결과를 잃지 않는다
+            self.stages = [Stage(name=n) for n in (["심사"] if self.posting.type == "contest" else ["서류", "면접"])]
+            if self.rejected:
+                self.stages[0].result = "rejected"
+            elif self.passed:
+                for s in self.stages:
+                    s.result = "passed"
+        return self
+
+    def set_stages(self, stages: list[Stage]) -> None:
+        """합격하지 않은 단계 뒤의 결과는 지우고, 전체 합격과 불합격을 다시 정한다."""
+        open_ = True
+        self.stages = []
+        for s in stages:
+            self.stages.append(Stage(name=s.name, result=s.result if open_ else None))
+            open_ = open_ and s.result == "passed"
+        self.rejected = any(s.result == "rejected" for s in self.stages)
+        self.passed = open_
 
 
 class Me(BaseModel):
@@ -344,8 +372,9 @@ class QuizRequest(BaseModel):
 # ---- 개취뽀: 불합격한 준비 되살리기 ----
 
 class SavedUpdate(BaseModel):
-    rejected: bool
-    passed: bool = False
+    """rejected는 지금 단계를 불합격으로 하거나 불합격을 취소한다. stages는 단계와 결과를 통째로 바꾼다."""
+    rejected: bool | None = None
+    stages: list[Stage] | None = Field(default=None, min_length=1, max_length=8)
 
 
 class KeptWork(BaseModel):

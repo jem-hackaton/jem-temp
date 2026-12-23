@@ -23,6 +23,7 @@ const saved = (id: string, title: string, rejected = false): SavedPosting => ({
   source_text: null,
   analysis: null,
   rejected,
+  stages: [],
   passed: false,
 });
 const card = (id: string, title: string, over: Partial<PlanCard> = {}): PlanCard => ({

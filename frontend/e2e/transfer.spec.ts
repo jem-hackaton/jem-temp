@@ -19,6 +19,8 @@ test("A사 등록 → 3개 완료 → B사 등록 → 재사용 적용 → 불�
   test.setTimeout(90_000); // 등록, 완료, 환승까지 단계가 많다
   const plan = async (): Promise<PlanView> => (await request.get(`${API}/plan`)).json();
   const me: Me = await (await request.get(`${API}/me`)).json();
+  for (const c of (await plan()).cards.filter((x) => x.status === "done"))
+    await request.patch(`${API}/plan/cards/${encodeURIComponent(c.id)}`, { data: { status: "todo" } }); // 끝낸 공통 준비는 공고를 빼도 남는다
   for (const s of me.saved) await request.delete(`${API}/saved/${s.posting.id}`); // 다시 돌려도 처음부터
   await signIn(page);
 
@@ -67,12 +69,18 @@ test("A사 등록 → 3개 완료 → B사 등록 → 재사용 적용 → 불�
   await expect(page.getByRole("heading", { level: 1 })).toContainText("취업 준비가 일정이 돼요");
   await page.getByRole("link", { name: "지원 현황", exact: true }).click();
 
-  // 합격과 불합격은 하나만 켜진다
-  const passed = page.getByRole("button", { name: "누리페이 합격", exact: true });
-  await passed.click();
-  await expect(passed).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "누리페이 불합격", exact: true }).click();
-  await expect(passed).toHaveAttribute("aria-pressed", "false");
+  // 1차에 합격해야 2차 결과를 적을 수 있고, 단계를 더할 수 있다. 어느 단계든 떨어지면 그 회사는 불합격이다
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await expect(button("누리페이 2차 면접 불합격")).toHaveCount(0);
+  await button("누리페이 1차 서류 합격").click();
+  await expect(page.getByText("2차 면접 결과 대기")).toBeVisible();
+  await button("누리페이 단계 고치기").click();
+  await button("단계 추가").click();
+  await page.getByLabel("누리페이 3차 이름").fill("임원 면접");
+  await button("저장").click();
+  await button("누리페이 2차 면접 합격").click();
+  await button("누리페이 3차 임원 면접 불합격").click();
+  await expect(page.getByText("3차 임원 면접 불합격").first()).toBeVisible();
   await expect(map.getByText("누리페이 불합격").filter({ visible: true })).toBeVisible();
   await expect(page.getByText(`다온커머스로 환승하면 ${n}정거장`)).toBeVisible();
   await page.getByRole("button", { name: "다온커머스로 환승하기" }).click();

@@ -84,13 +84,17 @@ export type Analysis = {
   stale: boolean; // 분석 뒤에 스펙이 바뀜
 };
 
+/** 전형 한 단계. 앞 단계에 합격해야 다음 단계의 결과를 적을 수 있다 */
+export type Stage = { name: string; result: "passed" | "rejected" | null };
+
 export type SavedPosting = {
   posting: Posting;
   saved_at: string;
   source_text: string | null;
   analysis: Analysis | null;
-  rejected: boolean; // 불합격. 일정에서는 빠지고 끝낸 준비만 남는다
-  passed: boolean; // 합격. 표시만 하고 일정은 그대로 둔다
+  stages: Stage[]; // 1차, 2차, n차 전형
+  rejected: boolean; // 한 단계라도 불합격. 일정에서는 빠지고 끝낸 준비만 남는다
+  passed: boolean; // 모든 단계 합격. 표시만 하고 일정은 그대로 둔다
 };
 
 export type Me = { spec: Spec | null; saved: SavedPosting[]; storage: "supabase" | "memory" };

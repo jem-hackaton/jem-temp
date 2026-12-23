@@ -110,10 +110,29 @@ def test_finished_essay_reopens_when_new_question_joins():
     assert p.cards[0].status == "doing"
 
 
-def test_passed_and_rejected_replace_each_other_and_passed_keeps_the_schedule(client):
-    update = lambda **body: client.patch("/api/saved/a", json=body, headers=A).json()  # noqa: E731
+def test_stages_decide_the_result_one_by_one(client):
+    def results(**body):
+        r = client.patch("/api/saved/a", json=body, headers=A).json()
+        return [s["result"] for s in r["stages"]], r["passed"], r["rejected"]
+
+    def stages(*rs):
+        return [{"name": f"{n}단계", "result": r} for n, r in enumerate(rs)]
+
     before = client.get("/api/plan", headers=A).json()["cards"]
-    assert (r := update(rejected=False, passed=True))["passed"] and not r["rejected"]
-    assert client.get("/api/plan", headers=A).json()["cards"] == before
-    assert (r := update(rejected=True))["rejected"] and not r["passed"]
-    assert (r := update(rejected=False))["passed"] is False and not r["rejected"]
+    assert results(stages=stages("passed", None, None)) == (["passed", None, None], False, False)
+    assert client.get("/api/plan", headers=A).json()["cards"] == before  # 합격은 일정을 바꾸지 않는다
+    assert results(rejected=True) == (["passed", "rejected", None], False, True)  # 지금 단계에서 떨어진다
+    assert results(rejected=False) == (["passed", None, None], False, False)
+    assert results(stages=stages("passed", "passed", "passed")) == (["passed"] * 3, True, False)
+    # 앞 단계 결과가 없으면 뒤 단계 결과는 남지 않는다
+    assert results(stages=stages(None, "passed", "rejected")) == ([None] * 3, False, False)
+    assert client.patch("/api/saved/a", json={"stages": []}, headers=A).status_code == 422
+
+
+def test_default_stages_and_results_saved_before_stages_existed():
+    old = saved("x").model_dump()
+    assert [s["name"] for s in old["stages"]] == ["서류", "면접"]
+    assert [s.name for s in saved("y", type="contest").stages] == ["심사"]
+    del old["stages"]
+    r = SavedPosting.model_validate(old | {"rejected": True})
+    assert r.rejected and [s.result for s in r.stages] == ["rejected", None]
