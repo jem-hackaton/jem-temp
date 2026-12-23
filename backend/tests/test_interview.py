@@ -26,10 +26,11 @@ def isolated(monkeypatch):
 
 @pytest.fixture
 def llm(monkeypatch):
-    state = {"follow": False, "fail_report": False, "prompts": []}
+    state = {"follow": False, "fail_report": False, "prompts": [], "systems": []}
 
     async def generate(prompt, schema, system=None):
         state["prompts"].append(prompt)
+        state["systems"].append(system)
         if schema is DraftQuestions:
             return DraftQuestions.model_validate({"questions": [{"kind": "기술", "question": f"질문{n}"} for n in range(6)]})
         if schema is DraftFollowUp:
@@ -38,8 +39,8 @@ def llm(monkeypatch):
         if state["fail_report"]:
             raise RuntimeError
         n = prompt.count("\n답: ")
-        return DraftReport.model_validate({"summary": "총평", "strengths": ["강점"] * 5, "improvements": [], "feedback": [
-            {"score": 200 if i == 0 else 50, "good": "", "improve": "", "example": ""} for i in range(n)]})
+        return DraftReport.model_validate({"summary": "총평", "strengths": ["강점"] * 5, "improvements": [], "manner": "시선 총평", "feedback": [
+            {"score": 200 if i == 0 else 50, "good": "", "improve": "", "example": "", "manner": "시선을 피했어요"} for i in range(n)]})
     monkeypatch.setattr(interview, "generate_structured", generate)
     return state
 
@@ -100,3 +101,35 @@ def test_rejects_bad_requests(client, llm):
     assert post(client, "answer", answer="답").status_code == 409
     post(client, "start")
     assert post(client, "answer", answer=" ").status_code == 422
+
+
+CAM = {"seconds": 30, "face": 1, "gaze": 0.5, "head_tilt": 4, "head_motion": 2, "smile": 0.1, "stiff": 0.2,
+       "shoulder_tilt": 3, "slouch": 0}
+
+
+def test_manner_feedback_uses_measured_signals(client, llm):
+    post(client, "start")
+    post(client, "answer", answer="답", signals=CAM)
+    post(client, "answer", answer="글로 쓴 답")  # 웹캠을 끈 답
+    v = post(client, "answer", answer="말한 답", signals={**CAM, "seconds": 90, "gaze": 0.9, "chars_per_min": 300, "fillers": 4}).json()
+    assert v["turns"][0]["signals"]["gaze"] == 0.5 and v["turns"][1]["signals"] is None
+    v = post(client, "finish").json()
+    report, turns = v["report"], v["turns"]
+    assert "정면 응시 50%" in llm["prompts"][-1] and "군말 4회" in llm["prompts"][-1] and "말 속도" in llm["systems"][-1]
+    assert [t["feedback"]["manner"] for t in turns] == ["시선을 피했어요", None, "시선을 피했어요"]  # 수치가 없는 답엔 조언을 붙이지 않는다
+    assert report["manner"] == "시선 총평" and report["score"] == round((100 + 50 * 2) / 3)  # 태도는 점수에 넣지 않는다
+    s = report["signals"]
+    assert (s["seconds"], s["gaze"], s["chars_per_min"], s["fillers"]) == (120, 0.8, 300, 4)  # 답한 시간으로 가중 평균
+
+
+def test_no_signals_means_no_manner(client, llm):
+    post(client, "start")
+    post(client, "answer", answer="답")
+    v = post(client, "finish").json()
+    assert v["report"]["manner"] is None and v["report"]["signals"] is None and v["turns"][0]["feedback"]["manner"] is None
+    assert "태도 수치" not in llm["prompts"][-1]
+
+
+def test_rejects_impossible_signals(client, llm):
+    post(client, "start")
+    assert post(client, "answer", answer="답", signals={**CAM, "gaze": 2}).status_code == 422
