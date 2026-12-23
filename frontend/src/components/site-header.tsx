@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
@@ -33,9 +32,9 @@ export function SiteHeader() {
     <header className="pointer-events-none fixed inset-x-0 top-0 z-20 bg-linear-to-b from-background/85 to-transparent dark:from-background/80 pt-3 pb-5 *:pointer-events-auto">
       <div className="wrap">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 md:flex-nowrap lg:grid lg:grid-cols-[1fr_auto_1fr]">
-        <Link href="/" className="flex h-11 w-fit shrink-0 items-center gap-2 rounded-full bg-(--glass) pr-4 pl-2 text-xl font-extrabold tracking-tight dark:bg-transparent dark:px-0">
-          <Image src="/icon.svg" alt="" width={30} height={30} className="rounded-lg" />
+        <Link href="/" className="flex h-11 w-fit shrink-0 items-baseline gap-1 pt-2 text-[1.4rem] font-bold tracking-[-0.055em]">
           취뽀챌린저
+          <span aria-hidden className="size-1.5 rounded-full bg-primary" />
         </Link>
         {!intro && <nav ref={nav} aria-label="주 메뉴" className="glass relative order-last flex w-full min-w-0 gap-0.5 overflow-x-auto rounded-full p-1 [scrollbar-width:none] md:order-none md:w-auto">
         {items.map(({ href, label, count }) => (
