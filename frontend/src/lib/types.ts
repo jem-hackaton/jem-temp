@@ -269,6 +269,9 @@ export type StudyToday = {
   title: string;
   tasks: string[];
   late: number; // 밀린 날 수
+  task?: string; // 아직 체크하지 않은 첫 할 일
+  minutes?: number; // 그 할 일의 예상 시간
+  left?: number; // 그날 남은 할 일의 시간 합
 };
 
 export type CertSuggestion = {
