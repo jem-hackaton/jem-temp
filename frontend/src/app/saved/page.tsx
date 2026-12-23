@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import papers from "@/art/papers.webp";
 import { Dday } from "@/components/dday";
 import { Page } from "@/components/page";
 import { RecyclePanel } from "@/components/recycle-panel";
@@ -23,7 +24,7 @@ const KIND_LABELS: Record<Requirement["kind"], string> = {
 function RequirementList({ title, items, empty }: { title: string; items: Requirement[]; empty?: string }) {
   if (!items.length && !empty) return null;
   return (
-    <section className="rounded-xl bg-tint p-5">
+    <section className="rounded-2xl bg-tint p-5">
       <h3 className="flex items-baseline justify-between font-bold">
         {title} <span className="text-brand tabular-nums">{items.length}</span>
       </h3>
@@ -100,28 +101,36 @@ function SavedItem({ item }: { item: SavedPosting }) {
   const link = safeUrl(posting.apply_url) ?? safeUrl(posting.url);
 
   return (
-    <li className="panel p-5 sm:p-8">
-      <div className="grid grid-cols-[1fr_auto] items-start gap-x-4 gap-y-3 sm:grid-cols-[6rem_1fr_auto]">
-        <Dday deadline={posting.deadline} />
-        <div className="order-last col-span-2 min-w-0 sm:order-none sm:col-span-1">
-          <p className="text-sm text-muted-foreground">
-            {TYPE_LABELS[posting.type]} <span className="text-foreground">{posting.org}</span>
-            {rejected && <strong className="ml-2 rounded-md bg-secondary px-2 py-1 text-xs text-foreground">불합격</strong>}
-          </p>
-          <h2 className="mt-1 text-xl leading-snug font-bold tracking-tight break-keep sm:text-2xl">{posting.title}</h2>
-          {analysis && (
-            <p className="mt-2 max-w-3xl break-keep text-muted-foreground">
-              {analysis.summary}
-              {analysis.score === null && " 비교할 요건이 적어 점수는 내지 않았어요."}
-            </p>
-          )}
+    <li className="panel grid overflow-hidden lg:grid-cols-[22rem_minmax(0,1fr)]">
+      <div className="flex flex-col justify-between gap-10 bg-[linear-gradient(150deg,rgb(31_91_255/0.5),rgb(31_91_255/0.08)_60%,transparent)] p-6 sm:p-8">
+        <div className="flex items-start justify-between gap-4">
+          <Dday deadline={posting.deadline} />
+          {analysis && analysis.score !== null && <ScoreRing score={analysis.score} />}
         </div>
-        {analysis && analysis.score !== null && <ScoreRing score={analysis.score} />}
+        <div>
+          <p className="text-sm text-white/75">
+            {TYPE_LABELS[posting.type]} <span className="font-medium text-white">{posting.org}</span>
+            {rejected && <strong className="ml-2 rounded-full bg-paper px-2.5 py-1 text-xs text-ink">불합격</strong>}
+          </p>
+          <h2 className="mt-2 text-2xl leading-snug font-semibold tracking-[-0.03em] break-keep wrap-anywhere">{posting.title}</h2>
+        </div>
       </div>
 
+      <div className="flex min-w-0 flex-col p-6 sm:p-8">
+      {analysis && (
+        <p className="mb-6 text-xl leading-snug font-medium tracking-[-0.02em] break-keep sm:text-2xl sm:leading-snug">
+          {analysis.summary}
+          {analysis.score === null && " 비교할 요건이 적어 점수는 내지 않았어요."}
+        </p>
+      )}
+      {!analysis && !rejected && (
+        <p className="mb-6 text-lg break-keep text-white/75">
+          {me?.spec ? "내 스펙과 비교하면 무엇을 준비할지 알려 드려요." : "이력서와 자소서, 면접을 이 공고에 맞춰 준비할 수 있어요."}
+        </p>
+      )}
       {rejected && <RecyclePanel postingId={posting.id} />}
       {analysis && (
-        <div className="mt-6">
+        <div>
           {analysis.stale && (
             <p className="mb-4 text-sm text-urgent">분석한 뒤에 스펙이 바뀌었어요. 다시 분석해 주세요.</p>
           )}
@@ -165,7 +174,8 @@ function SavedItem({ item }: { item: SavedPosting }) {
         </div>
       )}
 
-      <div className="mt-6 flex flex-wrap items-center gap-2 border-t pt-5">
+      <div className="mt-auto pt-6">
+      <div className="flex flex-wrap items-center gap-2 border-t pt-6">
         <Link className={cn(buttonVariants({ variant: needsAnalysis || rejected ? "outline" : "default" }))} href={prepareHref(posting.id, "resume")}>
           이력서·자소서·면접 준비
         </Link>
@@ -187,6 +197,8 @@ function SavedItem({ item }: { item: SavedPosting }) {
             빼기
           </Button>
         </div>
+      </div>
+      </div>
       </div>
     </li>
   );
@@ -247,10 +259,12 @@ export default function SavedPage() {
   const [importing, setImporting] = useState(false);
   return (
     <Page
+      art={papers}
       title="담은 공고"
+      lead="내 스펙과 견줘 무엇을 준비할지 보고, 서류와 면접으로 이어 가세요."
       action={
         !importing && (
-          <Button size="lg" variant="outline" className="border-transparent" onClick={() => setImporting(true)} disabled={!me}>
+          <Button size="lg" variant="light" onClick={() => setImporting(true)} disabled={!me}>
             공고 직접 등록
           </Button>
         )

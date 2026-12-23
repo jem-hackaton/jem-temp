@@ -1,7 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import cubes from "@/art/cubes.webp";
 import { CalendarExport } from "@/components/calendar-export";
 import { Page } from "@/components/page";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -95,8 +97,8 @@ function PlanCardItem({
         e.dataTransfer.effectAllowed = "move";
       }}
       className={cn(
-        "cursor-grab rounded-xl bg-card p-4 text-sm outline-none hover:ring-2 hover:ring-ring active:cursor-grabbing",
-        done && "bg-card/60",
+        "cursor-grab rounded-2xl border border-white/8 bg-card p-5 text-sm outline-none hover:border-ring active:cursor-grabbing",
+        done && "bg-card/50",
       )}
     >
       <div className="flex items-baseline justify-between gap-2 text-xs text-muted-foreground">
@@ -109,9 +111,9 @@ function PlanCardItem({
           </span>
         )}
       </div>
-      <h3 className={cn("mt-1.5 text-base leading-snug font-semibold break-keep", done && "text-muted-foreground")}>{card.title}</h3>
+      <h3 className={cn("mt-2 text-lg leading-snug font-semibold tracking-[-0.02em] break-keep", done && "text-muted-foreground")}>{card.title}</h3>
       {names.length > 1 ? (
-        <p className="mt-2 w-fit rounded-md bg-tint px-2 py-1 text-xs font-medium text-brand">
+        <p className="mt-2 w-fit rounded-full bg-primary/25 px-2.5 py-1 text-xs font-medium text-brand">
           공고 {names.length}개 공통{card.saved_hours > 0 && `, ${card.saved_hours}시간 절약`}
         </p>
       ) : (
@@ -218,13 +220,13 @@ function Column({
         setOver(false);
         onDropCard(e.dataTransfer.getData("text/plain"));
       }}
-      className={cn("min-h-40 rounded-2xl", over && "bg-card/60 ring-2 ring-ring")}
+      className={cn("panel min-h-40 p-3", over && "ring-2 ring-ring")}
     >
-      <h2 className="flex items-baseline gap-2 px-1 text-lg font-bold">
+      <h2 className="flex items-baseline justify-between px-3 pt-2 text-lg font-bold">
         {label} <span className="text-brand tabular-nums">{cards.length}</span>
       </h2>
       {cards.length === 0 && (
-        <p className="mt-3 rounded-xl border border-dashed border-input py-8 text-center text-sm text-muted-foreground">{empty}</p>
+        <p className="mt-3 rounded-2xl border border-dashed border-input py-8 text-center text-sm text-muted-foreground">{empty}</p>
       )}
       <ul className="mt-3 space-y-2.5">
         {cards.map((c) => (
@@ -249,20 +251,21 @@ function FocusCard({
     ? `/study?card=${encodeURIComponent(card.id)}`
     : helper && card.posting_ids[0] && prepareHref(card.posting_ids[0], helper.tab, card.sources.find((s) => s.posting_id === card.posting_ids[0])?.text);
   return (
-    <section aria-label="먼저 할 일" className="feature flex flex-col justify-between gap-6 break-keep">
+    <section aria-label="먼저 할 일" className="feature relative isolate flex min-h-72 flex-col justify-between gap-8 overflow-hidden break-keep">
+      <Image src={cubes} alt="" fill sizes="(min-width: 1024px) 50rem, 100vw" className="-z-10 mask-[linear-gradient(to_right,transparent_25%,#000)] object-cover opacity-90 mix-blend-luminosity max-sm:opacity-30" />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="font-medium text-secondary">지금 먼저 할 일</h2>
-          <p className="feature-title mt-1">{card.title}</p>
-          <p className="mt-1 text-secondary">{reason}</p>
+          <h2 className="font-medium text-white/80">지금 먼저 할 일</h2>
+          <p className="mt-2 text-4xl leading-tight font-semibold tracking-[-0.045em] sm:text-5xl sm:leading-tight">{card.title}</p>
+          <p className="mt-1 text-white/80">{reason}</p>
         </div>
         {href ? (
-          <Link href={href} className={buttonVariants({ variant: "outline", size: "lg" })}>
+          <Link href={href} className={buttonVariants({ variant: "light", size: "lg" })}>
             {card.status === "doing" ? "이어서 하기" : "바로 하기"}
           </Link>
         ) : (
           card.status === "todo" && (
-            <Button variant="outline" size="lg" onClick={() => onMove(card.id, "doing")}>
+            <Button variant="light" size="lg" onClick={() => onMove(card.id, "doing")}>
               진행 중으로 옮기기
             </Button>
           )
@@ -272,9 +275,9 @@ function FocusCard({
         <ol start={2} aria-label="그다음 할 일" className="space-y-1.5 border-t border-white/25 pt-4 text-sm">
           {rest.map(({ card: next, reason: why }, i) => (
             <li key={next.id} className="flex gap-3">
-              <span className="text-secondary tabular-nums">{i + 2}</span>
+              <span className="text-white/80 tabular-nums">{i + 2}</span>
               <span>
-                <span className="font-semibold">{next.title}</span> <span className="text-secondary">{why}</span>
+                <span className="font-semibold">{next.title}</span> <span className="text-white/80">{why}</span>
               </span>
             </li>
           ))}
@@ -306,19 +309,19 @@ function Summary({
       <div className={cn("grid gap-4", focus.length > 0 && plan.saved_hours > 0 && "lg:grid-cols-[5fr_3fr]")}>
         {focus.length > 0 && <FocusCard items={focus} onMove={onMove} />}
         {plan.saved_hours > 0 && (
-          <div className="panel flex flex-col justify-between gap-6 p-6 sm:p-8">
+          <div className="paper flex flex-col justify-between gap-6 p-6 sm:p-8">
             <p className="text-lg font-semibold break-keep">
               겹치는 준비를 묶어 약
               <br />
-              <strong className="mr-1 text-5xl leading-tight font-extrabold tracking-[-0.05em] text-brand sm:text-6xl sm:leading-tight">
+              <strong className="mr-1 text-5xl leading-tight font-semibold tracking-[-0.06em] text-primary sm:text-7xl sm:leading-tight">
                 {plan.saved_hours}시간
               </strong>
               을 아꼈어요.
             </p>
             {names.length > 0 && (
-              <ul aria-label="함께 준비하는 공고" className="flex flex-wrap gap-1.5 text-xs font-medium text-brand">
+              <ul aria-label="함께 준비하는 공고" className="flex flex-wrap gap-1.5 text-xs font-medium">
                 {names.map((name, i) => (
-                  <li key={i} className="max-w-full truncate rounded-md bg-tint px-2 py-1">
+                  <li key={i} className="max-w-full truncate rounded-full bg-ink/8 px-2.5 py-1">
                     {name}
                   </li>
                 ))}
@@ -346,12 +349,15 @@ export default function PlanPage() {
 
   return (
     <Page
+      art={cubes}
       title="준비 일정"
       lead={
         <p role="status">
           {analyzing.size > 0
             ? "담은 공고를 분석하고 있어요. 끝나면 일정에 넣을게요."
-            : syncing && "공고마다 필요한 준비를 비교해 겹치는 것을 묶고 있어요."}
+            : syncing
+              ? "공고마다 필요한 준비를 비교해 겹치는 것을 묶고 있어요."
+              : "마감일부터 거꾸로 나눈 할 일이에요. 카드를 끌어서 옮길 수 있어요."}
         </p>
       }
     >
@@ -387,7 +393,7 @@ export default function PlanPage() {
             )}
             <Summary plan={plan} cards={cards} postings={postings} onMove={move} />
             <CalendarExport cards={cards} postings={postings} />
-            <div className="mt-6 grid items-stretch gap-x-4 gap-y-8 md:grid-cols-3">
+            <div className="mt-6 grid items-stretch gap-4 md:grid-cols-3">
               {COLUMNS.map((col) => (
                 <Column
                   key={col.status}

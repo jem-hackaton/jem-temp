@@ -99,7 +99,7 @@ export function RecyclePanel({ postingId }: { postingId: string }) {
   };
 
   return (
-    <section aria-label="남은 준비" className="mt-6 space-y-5 border-t pt-6">
+    <section aria-label="남은 준비" className="space-y-5">
       {recycle?.spent_hours === 0 && (
         <p className="text-sm break-keep text-muted-foreground">
           완료한 준비가 없어 다시 쓸 시간을 셀 수 없어요. 이미 끝낸 일이 있으면 불합격을 취소하고{" "}

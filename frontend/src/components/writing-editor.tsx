@@ -27,7 +27,7 @@ function Score({ evaluation, before }: { evaluation: Evaluation; before?: number
               <span className="tabular-nums text-brand">{c.score}/25</span>
             </div>
             <div className="mt-1 h-1.5 rounded-full bg-foreground/10">
-              <div className="h-full rounded-full bg-brand" style={{ width: `${c.score * 4}%` }} />
+              <div className="h-full rounded-full bg-ring" style={{ width: `${c.score * 4}%` }} />
             </div>
             <p className="mt-1.5 break-keep text-muted-foreground">{c.reason}</p>
             <p className="mt-0.5 break-keep">{c.suggestion}</p>

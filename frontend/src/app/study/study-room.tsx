@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import cubes from "@/art/cubes.webp";
 import { Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { request } from "@/lib/api";
@@ -210,7 +211,7 @@ function CardStudy({ id }: { id: string }) {
 
   if (!view)
     return (
-      <Page title="공부" lead={!error && (id ? "불러오는 중이에요." : "일정에서 공부할 카드를 골라 주세요.")} above={(error || !id) && back}>
+      <Page art={cubes} title="공부" lead={!error && (id ? "불러오는 중이에요." : "일정에서 공부할 카드를 골라 주세요.")} above={(error || !id) && back}>
         {error && notice}
       </Page>
     );
@@ -225,6 +226,7 @@ function CardStudy({ id }: { id: string }) {
 
   return (
     <Page
+      art={cubes}
       title={card.title}
       above={back}
       lead={
@@ -258,7 +260,7 @@ function CardStudy({ id }: { id: string }) {
               </span>
             </p>
             <div className="mx-3 mt-3 mb-4 h-1.5 rounded-full bg-input">
-              <div className="h-full rounded-full bg-brand" style={{ width: `${(finished / study.days.length) * 100}%` }} />
+              <div className="h-full rounded-full bg-ring" style={{ width: `${(finished / study.days.length) * 100}%` }} />
             </div>
             {card.due && lastDate && lastDate > card.due && finished < study.days.length && (
               <p className="px-3 pb-2 text-sm break-keep text-urgent">
@@ -291,7 +293,7 @@ function CardStudy({ id }: { id: string }) {
           <div className="panel min-w-0 space-y-10 p-5 sm:p-8">
             <section aria-label="오늘 할 일" className="border-t pt-8 first:border-t-0 first:pt-0">
               <p className="text-sm text-muted-foreground">{current + 1}일차</p>
-              <h2 className="mt-1 text-3xl font-bold tracking-[-0.04em] break-keep">{day.title}</h2>
+              <h2 className="mt-1 text-3xl font-semibold tracking-[-0.045em] sm:text-4xl break-keep">{day.title}</h2>
               <ul className="mt-4 list-disc space-y-1.5 pl-5 break-keep">
                 {day.tasks.map((t, i) => (
                   <li key={i}><Rich text={t} /></li>

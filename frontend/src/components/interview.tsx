@@ -17,10 +17,10 @@ function Turn({ turn, number }: { turn: InterviewTurn; number: number }) {
   return (
     <li className="border-t pt-8 first:border-t-0 first:pt-0">
       <p className="flex items-center gap-3 text-sm text-muted-foreground">
-        <span className="text-3xl leading-none font-bold text-brand">{number}</span> {turn.kind}
+        <span className="text-3xl leading-none font-semibold text-brand">{number}</span> {turn.kind}
       </p>
       <p className="mt-3 text-xl leading-snug font-semibold break-keep sm:text-2xl">{turn.question}</p>
-      {turn.answer && <p className="mt-4 ml-auto w-fit max-w-[90%] rounded-2xl rounded-tr-md bg-secondary px-6 py-4 whitespace-pre-wrap">{turn.answer}</p>}
+      {turn.answer && <p className="mt-4 ml-auto w-fit max-w-[90%] rounded-2xl rounded-tr-md bg-primary px-6 py-4 whitespace-pre-wrap">{turn.answer}</p>}
       {turn.feedback && (
         <div className="mt-6 space-y-2 break-keep">
           <p className="text-lg font-semibold tabular-nums text-brand">{turn.feedback.score}점</p>
@@ -113,7 +113,7 @@ export function InterviewRoom({
         <ol className="grid gap-3 md:grid-cols-3">
           {INTRO.map(([title, text], i) => (
             <li key={title} className="rounded-xl bg-tint p-5 break-keep">
-              <span className="text-2xl leading-none font-bold text-brand">{i + 1}</span>
+              <span className="text-2xl leading-none font-semibold text-brand">{i + 1}</span>
               <h3 className="mt-3 font-bold">{title}</h3>
               <p className="mt-1 text-sm text-muted-foreground">{text}</p>
             </li>

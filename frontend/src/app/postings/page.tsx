@@ -2,7 +2,9 @@
 
 import { Search } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
+import papers from "@/art/papers.webp";
 import { Dday } from "@/components/dday";
+import { Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
 import { daysLeft, matchedKeywords, safeUrl, TYPE_LABELS } from "@/lib/postings";
@@ -25,17 +27,17 @@ function Row({ posting, matched }: { posting: Posting; matched: string[] }) {
   }
 
   return (
-    <li className="panel grid grid-cols-[1fr_auto] content-start items-start gap-x-4 gap-y-3 p-5 sm:grid-cols-[5.5rem_1fr_auto] sm:p-6">
+    <li className="panel grid grid-cols-[1fr_auto] content-start items-start gap-x-4 gap-y-5 p-6 transition-colors hover:border-ring/60">
       <Dday deadline={posting.deadline} />
-      <details className="group order-last col-span-2 min-w-0 sm:order-none sm:col-span-1">
+      <details className="group order-last col-span-2 min-w-0">
         <summary className="cursor-pointer list-none rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
           <p className="text-sm text-muted-foreground">
             {TYPE_LABELS[posting.type]}
             {posting.org && <span className="font-medium text-foreground"> {posting.org}</span>}
           </p>
-          <h2 className="mt-1 text-lg leading-snug font-semibold break-keep group-hover:underline">{posting.title}</h2>
+          <h2 className="mt-1.5 text-xl leading-snug font-semibold tracking-[-0.02em] break-keep group-hover:underline">{posting.title}</h2>
           {matched.length > 0 && (
-            <p className="mt-1.5 text-sm font-medium text-brand">내 스펙과 겹침: {matched.slice(0, 6).join(", ")}</p>
+            <p className="mt-3 text-sm font-medium text-brand">내 스펙과 겹침: {matched.slice(0, 6).join(", ")}</p>
           )}
           <p className="mt-1 line-clamp-1 text-sm text-muted-foreground group-open:line-clamp-none">
             {posting.tags.filter((t) => !matchedSet.has(t.toLowerCase())).join(", ")}
@@ -43,12 +45,12 @@ function Row({ posting, matched }: { posting: Posting; matched: string[] }) {
         </summary>
         <dl className="mt-3 grid gap-2 text-sm">
           {Object.entries(posting.details).map(([k, v]) => (
-            <div key={k} className="grid gap-x-4 sm:grid-cols-[7rem_1fr]">
+            <div key={k} className="grid gap-x-4 sm:grid-cols-[5rem_1fr]">
               <dt className="text-muted-foreground">{k}</dt>
               <dd className="whitespace-pre-line">{v}</dd>
             </div>
           ))}
-          <div className="grid gap-x-4 sm:grid-cols-[7rem_1fr]">
+          <div className="grid gap-x-4 sm:grid-cols-[5rem_1fr]">
             <dt className="text-muted-foreground">출처</dt>
             <dd className="flex flex-wrap gap-x-4">
               {posting.source}
@@ -67,7 +69,7 @@ function Row({ posting, matched }: { posting: Posting; matched: string[] }) {
         </dl>
       </details>
       <Button
-        variant={saved ? "secondary" : "outline"}
+        variant={saved ? "light" : "outline"}
         aria-label={`${posting.title} ${saved ? "빼기" : "담기"}`}
         onClick={toggle}
         disabled={pending || (user !== null && !me)}
@@ -114,16 +116,13 @@ export default function BoardPage() {
   }).length;
 
   return (
-    <main className="flex flex-1 flex-col">
-      <div className="wrap pt-8 pb-6 sm:pt-10">
-          <h1 className="page-title">
-            지금 지원할 수 있는 공고{board && ` ${board.postings.length}개`}
-          </h1>
-          <p className="mt-2 text-muted-foreground">
-            {board ? `3일 안에 마감되는 공고 ${closing}개` : loadError ? "공고를 불러오지 못했어요" : "공고를 불러오는 중"}
-          </p>
-          <div className="relative mt-6">
-            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-5 size-5 -translate-y-1/2 text-brand" />
+    <Page
+      art={papers}
+      title={`지금 지원할 수 있는 공고${board ? ` ${board.postings.length}개` : ""}`}
+      lead={board ? `3일 안에 마감되는 공고 ${closing}개` : loadError ? "공고를 불러오지 못했어요" : "공고를 불러오는 중"}
+    >
+          <div className="relative">
+            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-6 z-10 size-5 -translate-y-1/2 text-brand" />
             <input
               type="search"
               aria-label="공고 검색"
@@ -133,10 +132,10 @@ export default function BoardPage() {
                 setQuery(e.target.value);
                 setLimit(PAGE);
               }}
-              className="h-14 w-full rounded-xl bg-card pr-5 pl-13 text-lg outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-brand"
+              className="glass h-16 w-full rounded-full pr-6 pl-14 text-lg outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring"
             />
           </div>
-          <div role="group" aria-label="공고 유형" className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+          <div role="group" aria-label="공고 유형" className="mt-4 flex flex-wrap gap-2">
             {(["all", ...Object.keys(TYPE_LABELS)] as (PostingType | "all")[]).map((t) => (
               <button
                 key={t}
@@ -147,21 +146,19 @@ export default function BoardPage() {
                   setLimit(PAGE);
                 }}
                 className={cn(
-                  "flex items-center justify-between gap-2 rounded-xl bg-card px-4 py-2.5 text-sm font-semibold outline-none hover:bg-secondary focus-visible:ring-3 focus-visible:ring-brand sm:flex-col sm:items-start sm:py-3.5",
-                  type === t && "bg-primary text-primary-foreground hover:bg-primary",
+                  "flex h-11 items-center gap-2 rounded-full border border-white/12 bg-white/5 px-4 text-sm font-semibold outline-none hover:bg-white/12 focus-visible:ring-3 focus-visible:ring-ring",
+                  type === t && "border-transparent bg-paper text-ink hover:bg-paper",
                 )}
               >
                 {t === "all" ? "전체" : TYPE_LABELS[t]}{" "}
-                <span className="text-2xl leading-none font-bold sm:text-3xl">
+                <span className={cn("tabular-nums", type === t ? "text-primary" : "text-brand")}>
                   {board ? (t === "all" ? searched.length : counts(t)) : "-"}
                 </span>
               </button>
             ))}
           </div>
-      </div>
 
-      <div className="wrap pb-24">
-      <div className="mt-4 mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="mt-10 mb-4 flex flex-wrap items-center justify-between gap-3">
         <p className="section-title">
           {type === "all" ? "전체" : TYPE_LABELS[type]} {board && `${shown.length}개`}
         </p>
@@ -169,7 +166,7 @@ export default function BoardPage() {
           aria-label="정렬"
           value={sort}
           onChange={(e) => setSort(e.target.value as "match" | "deadline")}
-          className="h-10 rounded-lg border border-input bg-card px-4 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="h-10 rounded-full border border-input bg-card px-4 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <option value="deadline">마감 빠른 순</option>
           <option value="match" disabled={!spec}>
@@ -182,7 +179,7 @@ export default function BoardPage() {
       {board && shown.length === 0 && (
         <p className="py-12 text-center text-muted-foreground">조건에 맞는 공고가 없어요. 검색어나 유형을 바꿔 보세요.</p>
       )}
-      <ul className="grid gap-3 lg:grid-cols-2">
+      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {shown.slice(0, limit).map(({ posting, matched }) => (
           <Row key={posting.id} posting={posting} matched={matched} />
         ))}
@@ -199,7 +196,6 @@ export default function BoardPage() {
           {offline.join(", ")} 공고는 실시간이 아니라 저장해 둔 목록이에요. 지원 전에 원문을 확인하세요.
         </p>
       )}
-      </div>
-    </main>
+    </Page>
   );
 }

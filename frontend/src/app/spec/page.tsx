@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import papers from "@/art/papers.webp";
 import { Page } from "@/components/page";
 import { SpecForm } from "@/components/spec-form";
 import { Button } from "@/components/ui/button";
@@ -43,7 +44,7 @@ export default function SpecPage() {
   }
 
   return (
-    <Page title="내 스펙" lead="한 번만 등록해 두면 모든 공고와 비교할 때 써요.">
+    <Page art={papers} title="내 스펙" lead="한 번만 등록해 두면 모든 공고와 비교할 때 써요.">
       <div className={cn("grid items-start gap-4", spec && "lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]")}>
       <form onSubmit={parse} className={cn("panel space-y-4 p-5 sm:p-8", spec && "lg:sticky lg:top-24")}>
         <label className="flex flex-col gap-2 text-sm font-medium">

@@ -18,41 +18,36 @@ export function SiteHeader() {
     { href: "/spec", label: "내 스펙" },
   ];
   return (
-    <header
-      className={cn(
-        "top-0 z-10 pt-3 pb-1",
-        pathname === "/" ? "fixed inset-x-0" : "sticky bg-background/85 backdrop-blur-sm", // 소개 화면은 첫 패널이 메뉴 뒤까지 화면을 채운다
-      )}
-    >
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-20 bg-linear-to-b from-background/80 to-transparent pt-3 pb-5 *:pointer-events-auto">
       <div className="wrap">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl bg-card p-2 md:flex-nowrap md:pl-4">
-        <Link href="/" className="flex h-10 shrink-0 items-center gap-2 rounded-lg px-1 text-xl font-extrabold tracking-tight">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 md:flex-nowrap lg:grid lg:grid-cols-[1fr_auto_1fr]">
+        <Link href="/" className="flex h-11 w-fit shrink-0 items-center gap-2 rounded-full text-xl font-extrabold tracking-tight">
           <Image src="/icon.svg" alt="" width={30} height={30} className="rounded-lg" />
           개취뽀
         </Link>
-        <nav aria-label="주 메뉴" className="order-last flex w-full gap-1 md:order-none md:ml-auto md:w-auto">
-          {items.map(({ href, label, count }) => (
+        <nav aria-label="주 메뉴" className="glass order-last flex w-full gap-0.5 rounded-full p-1 md:order-none md:w-auto">
+        {items.map(({ href, label, count }) => (
             <Link
               key={href}
               href={href}
               aria-current={pathname === href ? "page" : undefined}
               className={cn(
-                "flex h-10 grow items-center justify-center gap-1 rounded-lg px-2 text-sm font-semibold whitespace-nowrap text-muted-foreground hover:bg-muted hover:text-foreground md:px-4 md:text-base",
-                pathname === href && "bg-secondary text-brand hover:bg-secondary hover:text-brand",
+                "flex h-9 grow items-center justify-center gap-1 rounded-full px-2 text-sm font-semibold whitespace-nowrap text-white/80 outline-none hover:bg-white/10 hover:text-white focus-visible:ring-3 focus-visible:ring-ring md:px-4",
+                pathname === href && "bg-paper text-ink hover:bg-paper hover:text-ink",
               )}
             >
               {label}
-              {!!count && <span className="text-brand tabular-nums">{count}</span>}
+              {!!count && <span className={cn("tabular-nums", pathname === href ? "text-primary" : "text-brand")}>{count}</span>}
             </Link>
           ))}
         </nav>
         {user === null && (
-          <Button onClick={login}>
+          <Button className="h-11 px-6 lg:justify-self-end" onClick={login}>
             로그인
           </Button>
         )}
         {user && (
-          <Button variant="ghost" className="text-muted-foreground" title={user.email} onClick={logout}>
+          <Button variant="outline" className="glass h-11 px-5 lg:justify-self-end" title={user.email} onClick={logout}>
             로그아웃
           </Button>
         )}
