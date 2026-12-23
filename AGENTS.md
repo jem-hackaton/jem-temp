@@ -22,6 +22,7 @@
 | 기술이나 구조를 정하거나 바꿀 때 | `docs/adr/` (작성 규칙은 `docs/adr/README.md`) |
 | 이상하게 동작하거나 막혔을 때 | 이 문서의 "Gotchas" |
 | 서비스 기능과 범위를 확인할 때 | `docs/idea-spec.md` |
+| 프론트 화면을 만들거나 고칠 때 | `docs/design.md` |
 | 아이디어 회의를 할 때 | `docs/2026-15th-topic-candidates.md` |
 
 `TASKS.md`는 뼈대를 만들 때 생성한다. 아직 없으면 사용자에게 담당 범위를 물어본다.
