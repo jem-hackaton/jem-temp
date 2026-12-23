@@ -21,7 +21,7 @@
 | 일정, 제출물, 심사 기준을 확인할 때 | `docs/2026-15th-ai-sw-hackathon-info.md` |
 | 기술이나 구조를 정하거나 바꿀 때 | `docs/adr/` (작성 규칙은 `docs/adr/README.md`) |
 | 이상하게 동작하거나 막혔을 때 | 이 문서의 "Gotchas" |
-| 아이디어 회의를 할 때 | `docs/2026-15th-topic-candidates.md`, `docs/past-hackathon-topics.md`, `docs/hackathon-references.md` |
+| 아이디어 회의를 할 때 | `docs/2026-15th-topic-candidates.md` |
 
 `TASKS.md`는 뼈대를 만들 때 생성한다. 아직 없으면 사용자에게 담당 범위를 물어본다.
 
@@ -29,7 +29,7 @@
 
 - 설치: 백엔드 `cd backend && python -m venv .venv && .venv/Scripts/pip install -r requirements-dev.txt` (macOS: `.venv/bin/pip`), 프론트 `cd frontend && npm install`
 - 실행: 백엔드 `cd backend && .venv/Scripts/python -m uvicorn app.main:app --reload --port 8000`, 프론트 `cd frontend && npm run dev`
-- 빌드 확인: `cd frontend && npx tsc --noEmit && npm run lint && npm run build`
+- 빌드 확인: `cd frontend && npm run typecheck && npm run lint && npm run build`
 - 환경 변수: `backend/.env.example` → `backend/.env`, `frontend/.env.example` → `frontend/.env.local`
 - 자세한 안내는 `README.md`
 
@@ -153,4 +153,5 @@
 
 - **SSE를 `EventSource`로 받으면 POST를 못 보냄** → `EventSource`는 GET 전용 → `src/lib/api.ts`의 `streamEvents()`(fetch + 스트림 파싱)를 쓴다.
 - **shadcn 컴포넌트가 `import { cn } from "cn"`** → shadcn base-nova 스타일은 `cn` 패키지를 씀 (오타 아님) → 그대로 둔다.
+- **CI에서만 `Cannot find name 'LayoutProps'`** → `LayoutProps`/`PageProps`는 Next.js가 생성하는 타입이라 `next dev`/`build`를 안 한 깨끗한 환경에선 없음 → `tsc` 대신 `npm run typecheck`(`next typegen && tsc --noEmit`)를 쓴다.
 - **Next.js 16 API가 기억과 다름** → 버전이 새로워 학습 데이터와 다름 → `frontend/AGENTS.md`대로 `node_modules/next/dist/docs/`와 Context7을 먼저 확인.
