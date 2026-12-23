@@ -40,6 +40,7 @@ async function openInterview(page: Page) {
   await page.goto("/postings");
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("link", { name: /담은 공고/ }).click();
+  await expect(page).toHaveURL(/\/saved$/); // 공고 찾기에도 같은 이름의 버튼이 있다
   await page.getByRole("button", { name: "서버 인턴", exact: true }).click();
   await page.getByRole("dialog").getByRole("link", { name: "AI 면접" }).click();
 }

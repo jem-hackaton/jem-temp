@@ -14,7 +14,7 @@ export const STEPS = [
   { href: "/plan", title: "일정 확인", body: "마감일에 맞춰 할 일을 확인해요.", cta: "일정 확인하기" },
 ];
 
-const PAGES = ["/spec", "/postings", "/saved", "/plan"];
+const PAGES = ["/spec", "/saved", "/plan"]; // 공고 찾기에서는 목록부터 보이게 띄우지 않는다 (2026-12-24 사용자 결정)
 const SEEN = "plan-seen";
 
 const subscribe = (change: () => void) => {

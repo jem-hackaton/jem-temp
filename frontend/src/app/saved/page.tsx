@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { Dday } from "@/components/dday";
 import { Page } from "@/components/page";
 import { TimeBar } from "@/components/price";
@@ -150,6 +151,18 @@ function ImportForm({ onDone }: { onDone: () => void }) {
   );
 }
 
+/** 공고 찾기에서 넘어오면(/saved?posting=...) 그 공고를 바로 연다. 닫은 뒤 다시 열리지 않게 주소에서는 지운다 */
+function OpenFromLink({ onOpen }: { onOpen: (id: string) => void }) {
+  const id = useSearchParams().get("posting");
+  const here = usePathname() === "/saved";
+  useEffect(() => {
+    if (!id || !here) return;
+    onOpen(id);
+    window.history.replaceState(null, "", "/saved");
+  }, [id, here, onOpen]);
+  return null;
+}
+
 export default function SavedPage() {
   const { me, loadError } = useApp();
   const { plan, syncing, error, drops, finished, closeDrops, transfer } = usePlan();
@@ -195,6 +208,9 @@ export default function SavedPage() {
         )
       }
     >
+      <Suspense fallback={null}>
+        <OpenFromLink onOpen={setOpenId} />
+      </Suspense>
       {importing && <ImportForm onDone={() => setImporting(false)} />}
       {me && !me.spec && (
         <p className="mb-6">
