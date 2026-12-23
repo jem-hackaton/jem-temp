@@ -178,3 +178,68 @@ class ImportRequest(PostingTextRequest):
 
 class AnalyzeRequest(BaseModel):
     text: str | None = Field(default=None, min_length=30, max_length=20000)
+
+
+# ---- 개취뽀: 준비 일정 (칸반) ----
+
+CardKind = Literal["study", "cert", "essay", "resume", "work", "test", "interview", "submit"]
+CardStatus = Literal["todo", "doing", "done"]
+ExamId = Literal["ntq-engineer", "sqld", "adsp", "toeic"]  # fixtures/exam_schedules.json 의 id
+
+
+class CardSource(BaseModel):
+    """이 카드가 해결하는 공고의 요건 또는 자소서 문항."""
+    posting_id: str
+    text: str
+
+
+class Card(BaseModel):
+    id: str
+    kind: CardKind
+    title: str
+    hours: int
+    steps: list[str]
+    status: CardStatus = "todo"
+    sources: list[CardSource] = []
+    exam_id: ExamId | None = None
+
+
+class Plan(BaseModel):
+    """저장하는 것. 날짜와 우선순위는 볼 때마다 계산한다."""
+    cards: list[Card] = []
+
+
+class ExamInfo(BaseModel):
+    name: str
+    round: str
+    apply: list[str] | None  # [시작, 끝]
+    exam_date: str
+    result_date: str | None
+    in_time: bool | None  # 지원 마감 전에 결과가 나오는지. 알 수 없으면 null
+    verified: bool
+    url: str
+
+
+class CardView(Card):
+    posting_ids: list[str]
+    start: str | None  # 이날에는 시작해야 함
+    due: str | None  # 마감일이 없는 공고면 null
+    saved_hours: int  # 공고마다 따로 준비할 때보다 아낀 시간
+    exam: ExamInfo | None
+
+
+class Focus(BaseModel):
+    card_id: str
+    reason: str
+
+
+class PlanView(BaseModel):
+    cards: list[CardView]
+    focus: list[Focus]  # 먼저 할 일 (최대 3개)
+    warnings: list[str]
+    saved_hours: int
+    needs_sync: bool  # 아직 카드로 만들지 않은 요건이 있음
+
+
+class CardUpdate(BaseModel):
+    status: CardStatus

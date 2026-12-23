@@ -92,3 +92,43 @@ export type SavedPosting = {
 };
 
 export type Me = { spec: Spec | null; saved: SavedPosting[]; storage: "supabase" | "memory" };
+
+// ---- 개취뽀: 준비 일정 (칸반) ----
+
+export type CardKind = "study" | "cert" | "essay" | "resume" | "work" | "test" | "interview" | "submit";
+export type CardStatus = "todo" | "doing" | "done";
+
+export type ExamInfo = {
+  name: string;
+  round: string;
+  apply: [string, string] | null;
+  exam_date: string;
+  result_date: string | null;
+  in_time: boolean | null; // 지원 마감 전에 결과가 나오는지. 알 수 없으면 null
+  verified: boolean;
+  url: string;
+};
+
+export type PlanCard = {
+  id: string;
+  kind: CardKind;
+  title: string;
+  hours: number;
+  steps: string[];
+  status: CardStatus;
+  sources: { posting_id: string; text: string }[];
+  exam_id: string | null;
+  posting_ids: string[];
+  start: string | null; // 이날에는 시작해야 함
+  due: string | null; // 마감일이 없는 공고면 null
+  saved_hours: number;
+  exam: ExamInfo | null;
+};
+
+export type PlanView = {
+  cards: PlanCard[];
+  focus: { card_id: string; reason: string }[];
+  warnings: string[];
+  saved_hours: number;
+  needs_sync: boolean; // 아직 카드로 만들지 않은 요건이 있음
+};
