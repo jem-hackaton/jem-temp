@@ -212,7 +212,7 @@ await sleep(3);
 await click(button("저장하고 마치기"));
 await page.getByText("저장했어요.").waitFor();
 await sleep(1);
-await menu("공고");
+await menu("공고 찾기");
 await page.getByText("내 스펙과 겹침").first().waitFor();
 await caption("모집 중인 실제 공고를 한곳에 모아, 내 스펙과 많이 겹치는 순서로 보여 줍니다", 3);
 await look(page.getByText("내 스펙과 겹침").nth(3));
