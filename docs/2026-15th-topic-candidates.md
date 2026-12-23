@@ -1,6 +1,6 @@
 # 제15회 해커톤 예상 주제 후보 (임시)
 
-> 실제 주제는 대회 당일 공지됩니다. 이 문서는 [세종대 이전 주제](./past-hackathon-topics.md)의 경향을 기본으로 하고, [국내외 해커톤 참고자료](./hackathon-references.md)와 2026년 하반기 기술 동향을 반영해 만든 **추측성 후보 목록**입니다.
+> 실제 주제는 대회 당일 공지됩니다. 이 문서는 세종대 이전 주제의 경향을 기본으로 하고, 국내외 해커톤 참고자료와 2026년 하반기 기술 동향을 반영해 만든 **추측성 후보 목록**입니다.
 
 ## 후보를 고른 기준
 
@@ -133,8 +133,6 @@
 
 ## 참고 자료
 
-- [세종대 이전 해커톤 주제](./past-hackathon-topics.md)
-- [국내외 해커톤 주제·수상작 참고자료](./hackathon-references.md)
 - [6 AI Trends That Will Define the Second Half of 2026](https://makingsense.com/blog/post/ai-trends-second-half-2026)
 - [AI Agent Trends H2 2026: 7 Shifts for Builders](https://www.betterclaw.io/blog/ai-agent-trends-h2-2026)
 - [Halftime Report: The Second-Half Predictions for AI in 2026](https://alliantglobal.com/insights/second-half-ai-predictions/)
