@@ -30,7 +30,7 @@ export interface Ranked {
   reasons: Record<JudgeId, string>;
   average: number; // 서류 점수
   rank: number; // 서류 순위
-  interview: number | null; // 아래는 면접 점수를 더한 뒤에만 있다
+  interview: number | null; // 아래는 면접까지 봤을 때만 있다
   total: number | null;
   final_rank: number | null;
 }
@@ -57,17 +57,25 @@ export interface Effect {
   rank: number;
   best: number;
   worst: number;
-  final_before: number;
-  final_rank: number;
+  final_before: number | null; // 면접까지 봤을 때만 있다
+  final_rank: number | null;
   score_change: number;
   reason: string;
+}
+
+export interface Final {
+  ranking: Ranked[];
+  effects: Effect[];
 }
 
 /** 심사 결과는 서버에 저장하지 않고 이 브라우저에만 둔다 */
 export interface Review {
   at: string;
   verdict: Verdict | null; // null: 서류 심사가 아직 안 끝났다
-  interview: Interview | null; // null: 이번 심사의 면접을 아직 시작하지 않았다
+  interview: Interview | null; // 최종 순위에 넣은 면접
+  interviewing?: boolean; // 면접을 보는 중
+  attempt?: Interview | null; // 보는 중인 면접. 최종 순위에 넣으면 interview로 옮긴다
+  previous?: { rank: number; final_rank: number | null } | null; // 직전 심사의 내 순위
   effects: Effect[] | null; // null: 재심사를 아직 못 했다
 }
 

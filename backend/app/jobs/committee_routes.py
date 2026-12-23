@@ -1,4 +1,4 @@
-"""모의 채용위원회 API. 오래 걸려서 단계를 나누고, 화면이 AI 면접과 서류 심사를 함께 진행한다."""
+"""모의 채용위원회 API. 오래 걸려서 단계를 나누고, 화면이 단계마다 진행 상황을 보여 준다. AI 면접은 선택이다."""
 
 import asyncio
 
@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException
 
 from app.auth import UserId
 from app.jobs import committee, plan
-from app.jobs.committee import Applicant, Effect, JudgeRequest, Ranked, RankingRequest, Verdict, WhatIfRequest
+from app.jobs.committee import Applicant, Effect, Final, FinalRequest, JudgeRequest, RankingRequest, Verdict, WhatIfRequest
 from app.jobs.routes import _ai, _get_saved, _load_plan, _require_spec, sync_plan
 from app.jobs.store import get_store
 from app.jobs.writing import questions_of
@@ -35,7 +35,10 @@ async def _written(user: str, posting_id: str) -> Documents:
 
 
 def _check_ranking(req: RankingRequest) -> None:
-    if sum(r.me for r in req.ranking) != 1 or any(set(r.scores) != set(committee.JUDGES) for r in req.ranking):
+    # 면접 점수는 모두 있거나 모두 없어야 한다
+    interviewed = {None not in (r.interview, r.total, r.final_rank) for r in req.ranking}
+    if (sum(r.me for r in req.ranking) != 1 or len(interviewed) != 1
+            or any(set(r.scores) != set(committee.JUDGES) for r in req.ranking)):
         raise HTTPException(422, "심사 결과가 올바르지 않아요. 처음부터 다시 심사해 주세요.")
 
 
@@ -67,15 +70,16 @@ async def judge(posting_id: str, req: JudgeRequest, user: UserId) -> Verdict:
 
 
 @router.post("/final")
-async def final(posting_id: str, req: RankingRequest, user: UserId) -> list[Ranked]:
-    """끝난 AI 면접 점수를 더해 최종 순위를 매긴다."""
+async def final(posting_id: str, req: FinalRequest, user: UserId) -> Final:
+    """끝난 AI 면접 점수를 더해 최종 순위를 매긴다. 이미 시험한 준비의 최종 순위도 함께 계산한다."""
     _check_size(req)
     _check_ranking(req)
     await _get_saved(user, posting_id)
     interview = (await asyncio.to_thread(get_store().get_documents, user, posting_id)).interview
     if interview is None or interview.report is None:
         raise HTTPException(409, "AI 면접을 끝낸 뒤에 최종 순위를 매길 수 있어요.")
-    return committee.finalize(req.ranking, interview.report.score)
+    ranking = committee.finalize(req.ranking, interview.report.score)
+    return Final(ranking=ranking, effects=[committee.with_final(e, ranking) for e in req.effects])
 
 
 @router.post("/what-if")
@@ -83,8 +87,6 @@ async def what_if(posting_id: str, req: WhatIfRequest, user: UserId) -> list[Eff
     """남은 준비(또는 직접 적은 조건)를 하나씩 끝냈다고 보고 다시 심사한다. 시간 대비 효과가 큰 순서다."""
     _check_size(req)
     _check_ranking(req)
-    if any(None in (r.interview, r.total, r.final_rank) for r in req.ranking):
-        raise HTTPException(422, "최종 순위를 매긴 뒤에 시험할 수 있어요.")
     questions = [q.text for q in questions_of(await _written(user, posting_id))]
     saved = await _analyzed(user, posting_id)
     if req.custom:
