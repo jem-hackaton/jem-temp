@@ -23,6 +23,7 @@ test("스펙 등록 → 겹치는 공고 먼저 보기 → 담기 → 갭 분석
 
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("link", { name: /담은 공고/ }).click();
+  await expect(page).toHaveURL(/\/saved$/); // 공고 찾기에도 같은 이름의 버튼이 있다
   await page.getByRole("button", { name: "서버 인턴", exact: true }).click();
   await expect(page.getByText("Docker 경험")).toBeVisible();
   await expect(page.getByText("추정", { exact: true })).toBeVisible();
@@ -72,6 +73,7 @@ test("자소서 초안 → 평가 → 질문에 답해 개선 → 점수 변화"
   await page.goto("/postings");
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("link", { name: /담은 공고/ }).click();
+  await expect(page).toHaveURL(/\/saved$/); // 공고 찾기에도 같은 이름의 버튼이 있다
   await page.getByRole("button", { name: "서버 인턴", exact: true }).click();
   await page.getByRole("link", { name: "자소서 준비" }).click();
 
@@ -103,6 +105,7 @@ test("자소서 문항 추가 → 수정해도 쓰던 글 유지 → 삭제", as
   await page.goto("/postings");
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("link", { name: /담은 공고/ }).click();
+  await expect(page).toHaveURL(/\/saved$/); // 공고 찾기에도 같은 이름의 버튼이 있다
   await page.getByRole("button", { name: "서버 인턴", exact: true }).click();
   await page.getByRole("link", { name: "자소서 준비" }).click();
 
@@ -189,6 +192,7 @@ test("불합격 → 남은 준비 → 조금만 더하면 되는 공고 담기",
   await page.goto("/postings");
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("link", { name: /담은 공고/ }).click();
+  await expect(page).toHaveURL(/\/saved$/); // 공고 찾기에도 같은 이름의 버튼이 있다
   await page.getByRole("button", { name: "서버 인턴", exact: true }).click();
   await page.getByRole("button", { name: "회사 1차 서류 불합격" }).click();
 
@@ -272,6 +276,7 @@ test("유형과 검색어로 공고를 거른다", async ({ page }) => {
   await mockApi(page);
   await page.goto("/postings");
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(["프론트엔드 채용", "서버 인턴"]);
+  await expect(page.getByRole("region", { name: "시작 안내" })).toHaveCount(0); // 스펙이 없어도 등록하라는 안내로 목록을 밀지 않는다
   await page.getByRole("button", { name: /채용연계형 인턴/ }).click();
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(["서버 인턴"]);
   await page.getByLabel("공고 검색").fill("없는 회사");
@@ -306,8 +311,84 @@ test("지원 페이지가 없어진 공고는 마감된 것 같다고 알린다"
   const row = (title: string) => page.getByRole("listitem").filter({ hasText: title });
   await expect(row("내려간 공고")).toContainText("마감된 것 같아요");
   await expect(row("열린 공고")).not.toContainText("마감된 것 같아요");
-  await row("열린 공고").getByRole("heading").click();
-  await expect(row("열린 공고").getByText("공식 페이지 아님, 확인 필요")).toBeVisible();
+  await page.getByRole("button", { name: "열린 공고", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "열린 공고" }).getByText("공식 페이지 아님, 확인 필요")).toBeVisible();
+});
+
+test("공고를 누르면 모달로 열리고, 담고, 넘기고, 링크와 뒤로 가기로 여닫는다", async ({ page }) => {
+  await mockApi(page);
+  const postings = Array.from({ length: 12 }, (_, i) => posting(`n${i + 1}`, `공고 ${i + 1}번`, { url: `https://example.com/${i + 1}`, details: { "지원 자격": `자격 ${i + 1}\n`.repeat(80) } }));
+  await page.route("http://localhost:8000/api/postings", (route) =>
+    route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { postings, sources: [] } }),
+  );
+  await page.goto("/postings");
+  const card = (n: number) => page.getByRole("button", { name: `공고 ${n}번`, exact: true });
+  const modal = (n: number) => page.getByRole("dialog", { name: `공고 ${n}번` });
+
+  // 열어도 목록의 카드 높이는 그대로다
+  const items = page.locator("li.panel");
+  await expect(items).toHaveCount(10);
+  const height = (await items.first().boundingBox())!.height;
+  await card(10).click();
+  await expect(modal(10)).toBeVisible();
+  await expect(page).toHaveURL(/\/postings\?posting=n10$/);
+  await expect(modal(10).getByRole("link", { name: "공고 원문" })).toHaveAttribute("href", "https://example.com/10");
+  expect((await items.first().boundingBox())!.height).toBe(height);
+
+  // 키보드와 버튼으로 넘기면 다음 쪽까지 이어지고, 끝에서 멈춘다
+  await page.keyboard.press("ArrowRight");
+  await expect(modal(11)).toContainText("11 / 12");
+  await modal(11).getByRole("button", { name: "다음 공고" }).click();
+  await expect(modal(12).getByRole("button", { name: "다음 공고" })).toHaveAttribute("aria-disabled", "true");
+  await page.keyboard.press("ArrowRight");
+  await expect(modal(12)).toBeVisible();
+
+  // 닫으면 마지막에 본 공고로 초점이 돌아간다
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/postings$/);
+  await expect(card(12)).toBeFocused();
+
+  // 뒤로 가기로 닫힌다
+  await card(11).click();
+  await expect(modal(11)).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/postings$/);
+
+  // 링크로 바로 들어와도 열리고, 닫으면 목록에 남는다
+  await page.goto("/postings?posting=n2");
+  await expect(modal(2)).toBeVisible();
+  for (const width of [320, 375, 768, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await modal(2).evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    await expect(modal(2).getByRole("button", { name: "닫기" })).toBeInViewport();
+    await expect(modal(2).getByRole("button", { name: "다음 공고" })).toBeInViewport();
+  }
+  await modal(2).getByRole("button", { name: "닫기" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/postings$/);
+
+  await page.goto("/postings?posting=none");
+  await expect(page.getByText("링크의 공고를 찾지 못했어요.", { exact: false })).toBeVisible();
+});
+
+test("모달에서 담으면 창은 그대로 두고 담은 공고로 이어 준다", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/postings");
+  await page.getByRole("button", { name: "서버 인턴", exact: true }).click();
+  const modal = page.getByRole("dialog", { name: "서버 인턴" });
+  await expect(modal.getByRole("link", { name: "담은 공고에서 보기" })).toHaveCount(0);
+  await modal.getByRole("button", { name: "서버 인턴 담기" }).click();
+  await expect(modal.getByRole("button", { name: "서버 인턴 빼기" })).toBeVisible();
+  await modal.getByRole("link", { name: "담은 공고에서 보기" }).click();
+  await expect(page).toHaveURL(/\/saved$/);
+  // 담은 공고의 창이 바로 열리고, 닫으면 다시 열리지 않는다
+  const savedModal = page.getByRole("dialog", { name: "서버 인턴" });
+  await expect(savedModal.getByRole("region", { name: "전형 결과" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  await savedModal.getByRole("button", { name: "닫기" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("공고를 10개씩 나눠 보여주고 페이지를 넘긴다", async ({ page }) => {

@@ -1,17 +1,20 @@
 "use client";
 
 import { Search } from "lucide-react";
-import { useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Dday } from "@/components/dday";
 import { Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
 import { request } from "@/lib/api";
-import { buildPreps, type Prep } from "@/lib/preps";
-import { daysLeft, matchedKeywords, safeUrl, TYPE_LABELS } from "@/lib/postings";
+import { buildPreps } from "@/lib/preps";
+import { daysLeft, matchedKeywords, TYPE_LABELS } from "@/lib/postings";
 import { desiredRoles, ROLES, type Role, rolesOf } from "@/lib/roles";
 import type { PlanCard, PlanView, Posting, PostingType, SavedPosting } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { PostingModal } from "./posting-modal";
+import { type Overlap, overlapsOf, SaveButton } from "./save-button";
 
 const PAGE_SIZE = 10;
 // 화면에 들어올 때마다 하나를 무작위로 보여 준다. count는 공고를 불러오기 전에는 없다
@@ -38,82 +41,86 @@ const inRoles = (own: Role[], picked: Role[]) => picked.length === 0 || picked.s
 // 직무를 고르면 채용과 인턴 위주로 보여 준다. 부트캠프와 동아리는 유형을 골랐을 때만 나온다
 const isExtra = (p: Posting) => p.type === "bootcamp" || p.type === "club";
 
-function Row({ posting, matched, preps }: { posting: Posting; matched: string[]; preps: Prep[] }) {
-  const { user, login, me, save, unsave } = useApp();
-  const [pending, setPending] = useState(false);
+const postingUrl = (id: string | null) => (id ? `/postings?${new URLSearchParams({ posting: id })}` : "/postings");
+
+function Row({ posting, overlap, onOpen }: { posting: Posting; overlap?: Overlap; onOpen: () => void }) {
+  const { me } = useApp();
   const saved = !!me?.saved.some((s) => s.posting.id === posting.id);
-  const matchedSet = new Set(matched.map((k) => k.toLowerCase()));
-
-  const names = (state: Prep["state"]) => preps.filter((p) => p.state === state && !matchedSet.has(p.label.toLowerCase())).map((p) => p.label);
-  const done = names("done");
-  const need = saved ? [] : names("need"); // 담은 공고끼리는 당연히 겹친다
-
-  async function toggle() {
-    if (!user) return login();
-    setPending(true);
-    await (saved ? unsave(posting.id) : save(posting.id));
-    setPending(false);
-  }
-
   return (
     <li
       className={cn(
-        "panel grid grid-cols-[1fr_auto] content-start items-start gap-x-4 gap-y-5 p-6 transition-colors hover:border-ring/60",
+        "panel relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto] content-start items-start gap-x-4 gap-y-5 p-6 transition-colors hover:border-ring/60 motion-reduce:transition-none",
         saved && "border-ring/60 bg-primary/15",
       )}
     >
       <Dday deadline={posting.deadline} />
-      <details className="group order-last col-span-2 min-w-0">
-        <summary className="cursor-pointer list-none rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
-          <p className="text-sm text-muted-foreground">
-            {TYPE_LABELS[posting.type]}
-            {posting.org && <span className="font-medium text-foreground"> {posting.org}</span>}
+      <div className="order-last col-span-2 min-w-0">
+        <p className="truncate text-sm text-muted-foreground">
+          {TYPE_LABELS[posting.type]} <span className="font-medium text-foreground">{posting.org}</span>
+        </p>
+        <h2 className="mt-1.5 text-xl leading-7 font-semibold tracking-[-0.01em] break-keep wrap-anywhere md:h-14">
+          {/* 카드 전체를 눌러도 열린다 */}
+          <button
+            id={`posting-${posting.id}`}
+            type="button"
+            aria-haspopup="dialog"
+            onClick={onOpen}
+            className="line-clamp-2 w-full cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:after:ring-3 focus-visible:after:ring-ring"
+          >
+            {posting.title}
+          </button>
+        </h2>
+        {posting.closed && <p className="mt-1.5 text-sm font-medium text-urgent">마감된 것 같아요. 지원 페이지가 없어졌어요.</p>}
+        {overlap && (
+          <p className="mt-3 truncate text-sm font-medium text-brand">
+            {overlap.label}: {overlap.names.join(", ")}
           </p>
-          <h2 className="mt-1.5 text-xl leading-snug font-semibold tracking-[-0.01em] break-keep group-hover:underline">{posting.title}</h2>
-          {posting.closed && <p className="mt-1.5 text-sm font-medium text-urgent">마감된 것 같아요. 지원 페이지가 없어졌어요.</p>}
-          {matched.length > 0 && (
-            <p className="mt-3 text-sm font-medium text-brand">내 스펙과 겹침: {matched.slice(0, 6).join(", ")}</p>
-          )}
-          {done.length > 0 && <p className="mt-1.5 text-sm font-semibold text-brand">이미 해둔 준비: {done.slice(0, 6).join(", ")}</p>}
-          {need.length > 0 && <p className="mt-1.5 text-sm font-medium">담은 공고와 겹치는 준비: {need.slice(0, 6).join(", ")}</p>}
-          <p className="mt-1 line-clamp-1 text-sm text-muted-foreground group-open:line-clamp-none">
-            {posting.tags.filter((t) => !matchedSet.has(t.toLowerCase())).join(", ")}
-          </p>
-        </summary>
-        <dl className="mt-3 grid gap-2 text-sm">
-          {Object.entries(posting.details).map(([k, v]) => (
-            <div key={k} className="grid gap-x-4 sm:grid-cols-[5rem_1fr]">
-              <dt className="text-muted-foreground">{k}</dt>
-              <dd className="min-w-0 wrap-anywhere whitespace-pre-line">{v}</dd>
-            </div>
-          ))}
-          <div className="grid gap-x-4 sm:grid-cols-[5rem_1fr]">
-            <dt className="text-muted-foreground">출처</dt>
-            <dd className="flex flex-wrap gap-x-4">
-              {posting.source}
-              {safeUrl(posting.url) && (
-                <a className="underline underline-offset-4" href={safeUrl(posting.url)} target="_blank" rel="noreferrer">
-                  공고 원문
-                </a>
-              )}
-              {safeUrl(posting.apply_url) && posting.apply_url !== posting.url && (
-                <a className="underline underline-offset-4" href={safeUrl(posting.apply_url)} target="_blank" rel="noreferrer">
-                  지원 페이지
-                </a>
-              )}
-            </dd>
-          </div>
-        </dl>
-      </details>
-      <Button
-        variant={saved ? "light" : "outline"}
-        aria-label={`${posting.title} ${saved ? "빼기" : "담기"}`}
-        onClick={toggle}
-        disabled={pending || (user !== null && !me)}
-      >
-        {saved ? "담김" : "담기"}
-      </Button>
+        )}
+      </div>
+      {/* 카드 전체를 덮는 버튼보다 위에 둔다 */}
+      <div className="relative z-1">
+        <SaveButton posting={posting} />
+      </div>
     </li>
+  );
+}
+
+/** 주소의 공고를 모달로 연다. 주소를 읽는 부분만 나눠서 목록은 먼저 그려지게 한다 */
+function OpenPosting({
+  list,
+  find,
+  overlapsFor,
+  ready,
+  onMove,
+  onClose,
+}: {
+  list: Posting[]; // 지금 목록 (이전·다음 순서)
+  find: (id: string) => Posting | undefined;
+  overlapsFor: (posting: Posting) => Overlap[];
+  ready: boolean;
+  onMove: (index: number) => void;
+  onClose: () => void;
+}) {
+  const id = useSearchParams().get("posting");
+  const here = usePathname() === "/postings"; // 다른 화면의 주소에도 posting이 있다
+  if (!id || !here) return null;
+  const posting = find(id);
+  if (!posting) {
+    return ready && (
+      <p role="status" className="mt-6 text-sm text-muted-foreground">
+        링크의 공고를 찾지 못했어요. 마감됐거나 내려간 공고일 수 있어요.
+      </p>
+    );
+  }
+  const index = list.findIndex((p) => p.id === id);
+  return (
+    <PostingModal
+      posting={posting}
+      overlaps={overlapsFor(posting)}
+      position={index < 0 ? null : { index, total: list.length }}
+      onMove={(step) => onMove(index + step)}
+      onClose={onClose}
+    />
   );
 }
 
@@ -135,7 +142,7 @@ function Chip({ label, count, on, onClick }: { label: string; count?: number | s
 }
 
 export default function BoardPage() {
-  const { board, me, loadError, analyzing } = useApp();
+  const { user, board, me, loadError, analyzing } = useApp();
   const [type, setType] = useState<PostingType | "all">("all");
   const [roles, setRoles] = useState<Role[]>(() => lastRoles); // 비어 있으면 모든 직무
   const [withUnknown, setWithUnknown] = useState(false); // 직무가 적혀 있지 않은 공고도 함께 보기
@@ -199,6 +206,23 @@ export default function BoardPage() {
     setPage(next);
     listTop.current?.scrollIntoView();
   }
+
+  // 목록에서 열었으면 뒤로 가기로 닫고, 링크로 바로 들어왔으면 주소만 지운다
+  const pushed = useRef(false);
+  function openPosting(id: string) {
+    pushed.current = true;
+    window.history.pushState(null, "", postingUrl(id));
+  }
+  function closePosting() {
+    if (pushed.current) window.history.back();
+    else window.history.replaceState(null, "", postingUrl(null));
+    pushed.current = false;
+  }
+  function movePosting(index: number) {
+    window.history.replaceState(null, "", postingUrl(shown[index].posting.id));
+    setPage(Math.floor(index / PAGE_SIZE) + 1); // 닫았을 때 마지막에 본 공고가 목록에 보이게 한다
+  }
+  const overlapsFor = (p: Posting) => overlapsOf(matchedKeywords(p, spec), preps.of(p.id), saved.some((s) => s.posting.id === p.id));
 
   const byRole = searched.filter((p) => inRoles(p.roles, roles) || (withUnknown && p.roles.length === 0));
   const counts = (t: PostingType) => byRole.filter(({ posting }) => posting.type === t).length;
@@ -310,10 +334,20 @@ export default function BoardPage() {
         <p className="py-12 text-center text-muted-foreground">조건에 맞는 공고가 없어요. 검색어나 유형, 직무를 바꿔 보세요.</p>
       )}
       <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {shown.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE).map(({ posting, matched }) => (
-          <Row key={posting.id} posting={posting} matched={matched} preps={preps.of(posting.id)} />
+        {shown.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE).map(({ posting }) => (
+          <Row key={posting.id} posting={posting} overlap={overlapsFor(posting)[0]} onOpen={() => openPosting(posting.id)} />
         ))}
       </ul>
+      <Suspense fallback={null}>
+        <OpenPosting
+          list={shown.map((p) => p.posting)}
+          find={(id) => everything.find((p) => p.id === id)}
+          overlapsFor={overlapsFor}
+          ready={!!board && (user === null || !!me)}
+          onMove={movePosting}
+          onClose={closePosting}
+        />
+      </Suspense>
       {pages > 1 && (
         <nav aria-label="공고 페이지" className="flex items-center justify-center gap-4 py-6">
           <Button variant="outline" disabled={current === 1} onClick={() => goTo(current - 1)}>
