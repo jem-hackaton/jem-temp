@@ -6,10 +6,11 @@ from fastapi.sse import EventSourceResponse
 
 from app.agent import loop
 from app.config import get_settings
+from app.jobs.routes import router as jobs_router
 from app.schemas import AgentRunRequest, ApprovalDecision, ResetRequest
 
 settings = get_settings()
-app = FastAPI(title="Hackathon API")
+app = FastAPI(title="개취뽀 API")
 
 app.add_middleware(
     CORSMiddleware,
@@ -18,6 +19,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(jobs_router)
 
 
 @app.get("/health")

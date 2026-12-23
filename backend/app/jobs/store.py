@@ -1,0 +1,83 @@
+"""사용자별 스펙과 담은 공고 저장소. Supabase가 설정돼 있으면 Supabase, 아니면 메모리(개발용)."""
+
+from collections import defaultdict
+from functools import lru_cache
+from typing import Protocol
+
+from app.config import get_settings
+from app.db import get_db
+from app.schemas import SavedPosting, Spec
+
+
+class Store(Protocol):
+    kind: str
+
+    def get_spec(self, user: str) -> Spec | None: ...
+    def put_spec(self, user: str, spec: Spec) -> None: ...
+    def list_saved(self, user: str) -> list[SavedPosting]: ...
+    def get_saved(self, user: str, posting_id: str) -> SavedPosting | None: ...
+    def put_saved(self, user: str, saved: SavedPosting) -> None: ...
+    def delete_saved(self, user: str, posting_id: str) -> None: ...
+
+
+class MemoryStore:
+    kind = "memory"
+
+    def __init__(self):
+        self.specs: dict[str, Spec] = {}
+        self.saved: dict[str, dict[str, SavedPosting]] = defaultdict(dict)
+
+    def get_spec(self, user):
+        return self.specs.get(user)
+
+    def put_spec(self, user, spec):
+        self.specs[user] = spec
+
+    def list_saved(self, user):
+        return sorted(self.saved[user].values(), key=lambda s: s.saved_at, reverse=True)
+
+    def get_saved(self, user, posting_id):
+        return self.saved[user].get(posting_id)
+
+    def put_saved(self, user, saved):
+        self.saved[user][saved.posting.id] = saved
+
+    def delete_saved(self, user, posting_id):
+        self.saved[user].pop(posting_id, None)
+
+
+class SupabaseStore:
+    """테이블은 backend/sql/schema.sql 로 만든다."""
+    kind = "supabase"
+
+    def get_spec(self, user):
+        rows = get_db().table("specs").select("data").eq("user_id", user).execute().data
+        return Spec.model_validate(rows[0]["data"]) if rows else None
+
+    def put_spec(self, user, spec):
+        get_db().table("specs").upsert({"user_id": user, "data": spec.model_dump()}).execute()
+
+    def _saved(self, user):
+        return get_db().table("saved_postings").select("data").eq("user_id", user)
+
+    def list_saved(self, user):
+        rows = self._saved(user).execute().data
+        return sorted((SavedPosting.model_validate(r["data"]) for r in rows), key=lambda s: s.saved_at, reverse=True)
+
+    def get_saved(self, user, posting_id):
+        rows = self._saved(user).eq("posting_id", posting_id).execute().data
+        return SavedPosting.model_validate(rows[0]["data"]) if rows else None
+
+    def put_saved(self, user, saved):
+        get_db().table("saved_postings").upsert(
+            {"user_id": user, "posting_id": saved.posting.id, "data": saved.model_dump()},
+            on_conflict="user_id,posting_id").execute()
+
+    def delete_saved(self, user, posting_id):
+        get_db().table("saved_postings").delete().eq("user_id", user).eq("posting_id", posting_id).execute()
+
+
+@lru_cache
+def get_store() -> Store:
+    s = get_settings()
+    return SupabaseStore() if s.supabase_url and s.supabase_secret_key else MemoryStore()

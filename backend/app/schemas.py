@@ -133,7 +133,7 @@ class PostingList(BaseModel):
 class Requirement(BaseModel):
     text: str
     kind: Literal["required", "preferred", "certificate"]
-    met: bool
+    status: Literal["met", "gap", "check"]  # check: 스펙으로 알 수 없어 본인이 확인할 조건 (점수에서 제외)
     evidence: list[str]  # 충족 근거가 된 내 스펙 항목
 
 
