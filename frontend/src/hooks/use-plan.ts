@@ -59,6 +59,12 @@ export function usePlan() {
     );
   };
 
+  const addCert = (examId: string, postingIds: string[]) =>
+    enqueue(async () => {
+      setPlan(await request<PlanView>("POST", `/api/plan/certs/${encodeURIComponent(examId)}`, { posting_ids: postingIds }));
+      setError(null);
+    });
+
   const cards = plan?.cards.map((c) => (moving.has(c.id) ? { ...c, status: moving.get(c.id)! } : c));
-  return { plan, cards, error, syncing, move, reload: load };
+  return { plan, cards, error, syncing, move, addCert, reload: load };
 }
