@@ -111,6 +111,8 @@
   - `POST /api/saved/{id}/questions` `{text, limit}`: 자소서 문항 직접 추가(`limit`은 최대 글자 수, 없으면 null). `PUT`, `DELETE .../questions/{question_id}`: 수정(답 유지), 삭제(답도 삭제). 모두 `GET .../documents`와 같은 응답
   - `GET /api/saved/{id}/documents`: 문항별 자소서. `POST` 같은 주소 `{question, action, text, note}` → 글 하나(`action`은 `draft`/`evaluate`/`improve`/`restore`)
   - `POST /api/saved/{id}/interview` `{action, answer, signals?}` (`start`/`answer`/`finish`) → 면접 진행 상태. 평가는 끝난 뒤에만 나온다. `signals`는 답하는 동안 브라우저가 웹캠(MediaPipe)과 음성 인식으로 잰 태도 수치(`AnswerSignals`)이고, 영상과 소리는 보내지 않는다 (ADR 0015)
+  - `PUT /api/saved/{id}/record` `{result, stage, interview_questions, essay}`: 실제 지원 기록. `result`가 `failed`면 불합격으로 표시한다
+  - `GET /api/insights`: 공고, 준비 카드, 경험, 자소서, 지원 기록을 이어서 찾은 것 (LLM 없이 계산, ADR 0017)
   - `PATCH /api/saved/{id}` `{rejected}`: 불합격 표시. `GET /api/saved/{id}/recycle`: 남은 준비 시간. `POST` 같은 주소 → 그 준비로 갈 수 있는 공고와 추가 시간
   - `/api/plan/cards/{id}/study`: `GET` 공부 루틴, `POST` 날짜별로 나누기, `POST .../{n}` 그날 학습지 만들기, `POST .../{n}/quiz` `{answers}` 채점. 학습 사이트는 `fixtures/study_sites.json`에서만 고른다
 - `GET /.well-known/poppy.json`: 개인 AI 에이전트용 공개 문서(Poppy 1.0). 공고 조회만 공개하고 사용자별 API는 넣지 않는다

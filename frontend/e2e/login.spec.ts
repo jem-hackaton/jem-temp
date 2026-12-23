@@ -24,7 +24,7 @@ async function mock(page: Page, google = { cancel: false }) {
     if (path === "/api/postings")
       return route.fulfill({ headers: cors, json: { postings: [POSTING], sources: [] } });
     tokens.push(req.headers().authorization);
-    return route.fulfill({ headers: cors, json: path === "/api/plan" ? plan : me });
+    return route.fulfill({ headers: cors, json: path === "/api/plan" ? plan : path === "/api/insights" ? { levers: [], experiences: [], failures: [], patterns: [] } : me });
   });
   await page.route("https://e2e.supabase.co/auth/v1/**", (route) => {
     const req = route.request();

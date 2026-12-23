@@ -84,12 +84,22 @@ export type Analysis = {
   stale: boolean; // 분석 뒤에 스펙이 바뀜
 };
 
+export type ApplyStage = "document" | "test" | "interview" | "final";
+// 실제 지원 기록
+export type ApplyRecord = {
+  result: "passed" | "failed" | null;
+  stage: ApplyStage | null; // 결과가 나온 전형
+  interview_questions: string[]; // 실제로 받은 질문
+  essay: string; // 다른 곳에서 써서 제출한 자기소개서
+};
+
 export type SavedPosting = {
   posting: Posting;
   saved_at: string;
   source_text: string | null;
   analysis: Analysis | null;
   rejected: boolean; // 불합격. 일정에서는 빠지고 끝낸 준비만 남는다
+  record: ApplyRecord | null;
 };
 
 export type Me = { spec: Spec | null; saved: SavedPosting[]; storage: "supabase" | "memory" };
@@ -117,7 +127,7 @@ export type PlanCard = {
   hours: number;
   steps: string[];
   status: CardStatus;
-  sources: { posting_id: string; text: string }[];
+  sources: { posting_id: string; text: string; linked?: boolean }[]; // linked: 불합격한 뒤에 이은 요건
   exam_id: string | null;
   recommended: boolean; // 추천을 보고 직접 넣은 자격증
   posting_ids: string[];
@@ -222,6 +232,24 @@ export type Interview = {
   } | null;
 };
 export type InterviewRequest = { action: "start" | "answer" | "finish"; answer?: string; signals?: AnswerSignals | null };
+
+// ---- 개취뽀: 기록을 이어서 찾은 것 ----
+
+export type Insights = {
+  levers: {
+    card_id: string;
+    title: string;
+    hours: number;
+    gains: { posting: string; before: number | null; after: number | null }[]; // 적합도 점수
+  }[];
+  experiences: {
+    name: string;
+    used_in: string[]; // 이 경험을 자소서에 쓴 공고
+    fits: { posting_id: string; posting: string; requirement: string }[]; // 근거가 되는데 아직 쓰지 않은 공고
+  }[];
+  failures: { stage: ApplyStage | null; count: number }[];
+  patterns: { title: string; done: boolean; failed: string[]; active: string[] }[];
+};
 
 // ---- 개취뽀: 불합격한 준비 되살리기 ----
 

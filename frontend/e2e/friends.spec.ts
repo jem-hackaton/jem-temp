@@ -22,7 +22,7 @@ const saved = (id: string, title: string): SavedPosting => ({
   saved_at: "2026-12-23",
   source_text: null,
   analysis: null,
-  rejected: false,
+  rejected: false, record: null,
 });
 
 async function mockApi(page: Page, postings: SavedPosting[]) {

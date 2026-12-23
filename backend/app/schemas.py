@@ -147,12 +147,24 @@ class Analysis(BaseModel):
     stale: bool = False  # 분석 뒤에 스펙이 바뀜
 
 
+ApplyStage = Literal["document", "test", "interview", "final"]
+
+
+class ApplyRecord(BaseModel):
+    """실제 지원 기록. 다음 준비를 추천하고 AI 면접 질문을 만들 때 쓴다."""
+    result: Literal["passed", "failed"] | None = None
+    stage: ApplyStage | None = None  # 결과가 나온 전형
+    interview_questions: list[Annotated[str, Field(max_length=500)]] = Field(default=[], max_length=30)  # 실제로 받은 질문
+    essay: str = Field(default="", max_length=20000)  # 다른 곳에서 써서 제출한 자기소개서
+
+
 class SavedPosting(BaseModel):
     posting: Posting
     saved_at: str
     source_text: str | None = None  # 사용자가 붙여 넣은 공고 원문
     analysis: Analysis | None = None
     rejected: bool = False  # 불합격. 일정에서는 빠지고 끝낸 준비만 남는다
+    record: ApplyRecord | None = None
 
 
 class Me(BaseModel):
@@ -192,6 +204,7 @@ class CardSource(BaseModel):
     """이 카드가 해결하는 공고의 요건 또는 자소서 문항."""
     posting_id: str
     text: str
+    linked: bool = False  # 불합격한 뒤에 이은 요건. 비교에만 쓰고 준비 시간으로 세지 않는다
 
 
 class Card(BaseModel):
@@ -302,6 +315,53 @@ class PlanView(BaseModel):
 
 class CardUpdate(BaseModel):
     status: CardStatus
+
+
+# ---- 개취뽀: 기록을 이어서 찾은 것 ----
+
+class Gain(BaseModel):
+    posting: str
+    before: int | None  # 적합도 점수. 판정한 요건이 적으면 null
+    after: int | None
+
+
+class Lever(BaseModel):
+    """하나만 준비해도 여러 공고의 부족한 요건을 채우는 카드."""
+    card_id: str
+    title: str
+    hours: int
+    gains: list[Gain]
+
+
+class ExperienceFit(BaseModel):
+    posting_id: str
+    posting: str
+    requirement: str
+
+
+class ExperienceUse(BaseModel):
+    name: str
+    used_in: list[str]  # 이 경험을 자소서에 쓴 공고
+    fits: list[ExperienceFit]  # 이 경험이 요건의 근거인데 아직 자소서에 쓰지 않은 공고
+
+
+class FailurePattern(BaseModel):
+    title: str
+    done: bool  # 그 뒤에 이미 준비를 끝냈는지
+    failed: list[str]  # 이 준비가 부족했던 불합격 공고
+    active: list[str]  # 이 준비가 필요한 지금 담은 공고
+
+
+class StageCount(BaseModel):
+    stage: ApplyStage | None
+    count: int
+
+
+class Insights(BaseModel):
+    levers: list[Lever]
+    experiences: list[ExperienceUse]
+    failures: list[StageCount]
+    patterns: list[FailurePattern]
 
 
 class CertSuggestion(BaseModel):
