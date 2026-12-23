@@ -16,7 +16,7 @@ const POSTING: Posting = {
 async function mock(page: Page, google = { cancel: false }) {
   const tokens: (string | undefined)[] = []; // 사용자별 API에 보낸 Authorization
   const me: Me = { spec: null, saved: [], storage: "supabase" };
-  const plan: PlanView = { cards: [], focus: [], warnings: [], saved_hours: 0, needs_sync: false, lines: [], prices: [], budget: { daily_hours: 4, until: null, available: null, needed: 0, balance: null } };
+  const plan: PlanView = { cards: [], focus: [], today: [], warnings: [], saved_hours: 0, needs_sync: false, lines: [], prices: [], budget: { daily_hours: 4, until: null, available: null, needed: 0, balance: null } };
   await page.route(API, (route) => {
     const req = route.request();
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
@@ -24,7 +24,7 @@ async function mock(page: Page, google = { cancel: false }) {
     if (path === "/api/postings")
       return route.fulfill({ headers: cors, json: { postings: [POSTING], sources: [] } });
     tokens.push(req.headers().authorization);
-    return route.fulfill({ headers: cors, json: path === "/api/plan" ? plan : me });
+    return route.fulfill({ headers: cors, json: path === "/api/plan" ? plan : path === "/api/insights" ? { levers: [], experiences: [], failures: [], patterns: [] } : me });
   });
   await page.route("https://e2e.supabase.co/auth/v1/**", (route) => {
     const req = route.request();
@@ -102,7 +102,7 @@ test("소개 화면에서 시작하기를 누르면 로그인한 뒤 스펙 등�
   for (const width of [375, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("취업 준비가 일정이 돼요");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("하나로 잇는 취업 준비");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
   await page.getByRole("link", { name: "시작하기" }).click();

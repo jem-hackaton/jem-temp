@@ -25,6 +25,7 @@ MAX_SITES = 3
 class DraftDay(BaseModel):
     title: str
     tasks: list[str]
+    site_ids: list[str]
 
 
 class DraftStudy(BaseModel):
@@ -36,18 +37,35 @@ def _card(card: Card) -> str:
                                    "계획": card.steps}, ensure_ascii=False) + "\n</자료>"
 
 
+@lru_cache
+def sites() -> dict[str, dict]:
+    data = json.loads((FIXTURES_DIR / "study_sites.json").read_text(encoding="utf-8"))
+    return {s["id"]: s for s in data["sites"]}
+
+
+def _options() -> str:
+    return "학습 사이트 목록:\n" + "\n".join(f"{s['id']}: {s['name']} ({s['topics']})" for s in sites().values())
+
+
+def _pick(ids: list[str]) -> list[Site]:
+    """목록에 있는 사이트만 남긴다."""
+    return [Site(name=sites()[i]["name"], url=sites()[i]["url"]) for i in dict.fromkeys(ids) if i in sites()][:MAX_SITES]
+
+
 async def create(card: Card, spec: Spec | None) -> Study:
     count = min(math.ceil(card.hours / HOURS_PER_DAY), MAX_DAYS)
     known = "\n".join(spec_items(spec).values()) if spec else ""
     draft = await generate_structured(
-        f"{_card(card)}\n\n이미 아는 것:\n{known}", DraftStudy,
+        f"{_card(card)}\n\n이미 아는 것:\n{known}\n\n{_options()}", DraftStudy,
         system=f"취업 준비생의 공부를 {count}일로 나눈다. 정확히 {count}일이고 하루는 {HOURS_PER_DAY}시간 안에 끝낼 분량이다. "
                "첫날은 핵심 개념과 간단한 실습으로 시작하고, 마지막 날은 이력서나 면접에서 보여 줄 수 있는 결과물이나 총정리로 끝낸다. "
                "이미 아는 것은 건너뛰고 그것과 연결한다. 자격증과 시험은 과목이나 유형별로 나눈다. "
-               "title은 그날 배우는 것(짧은 명사구), tasks는 '~하기'로 끝나는 구체적인 할 일 3개다. 링크와 소요 시간은 쓰지 않는다. " + UNTRUSTED)
+               "title은 그날 배우는 것(짧은 명사구), tasks는 '~하기'로 끝나는 구체적인 할 일 3개다. 링크와 소요 시간은 쓰지 않는다. "
+               "site_ids는 그날 내용을 직접 다루는 사이트를 목록의 id로 최대 3개 고른다. 전체 입문보다 그 주제의 세부 페이지를 먼저 고르고, "
+               "맞는 것이 없으면 비운다. " + UNTRUSTED)
     if len(draft.days) < count:
         raise ValueError("공부 날짜 수가 모자람")
-    return Study(started_on=today(), days=[StudyDay(title=d.title, tasks=d.tasks[:4]) for d in draft.days[:count]])
+    return Study(started_on=today(), days=[StudyDay(title=d.title, tasks=d.tasks[:4], sites=_pick(d.site_ids)) for d in draft.days[:count]])
 
 
 class DraftLesson(BaseModel):
@@ -57,18 +75,11 @@ class DraftLesson(BaseModel):
     site_ids: list[str]
 
 
-@lru_cache
-def sites() -> dict[str, dict]:
-    data = json.loads((FIXTURES_DIR / "study_sites.json").read_text(encoding="utf-8"))
-    return {s["id"]: s for s in data["sites"]}
-
-
 async def write_lesson(card: Card, study: Study, number: int) -> Lesson:
     day = study.days[number]
-    options = "\n".join(f"{s['id']}: {s['name']} ({s['topics']})" for s in sites().values())
     draft = await generate_structured(
         f"{_card(card)}\n\n전체 일정: {' / '.join(d.title for d in study.days)}\n오늘({number + 1}일차): {day.title}\n"
-        f"오늘 할 일: {', '.join(day.tasks)}\n\n학습 사이트 목록:\n{options}", DraftLesson,
+        f"오늘 할 일: {', '.join(day.tasks)}\n\n{_options()}", DraftLesson,
         system="오늘 배울 내용의 학습지를 만든다. summary는 처음 배우는 대학생이 읽고 이해할 핵심 5~7개이고, 하나에 한두 문장으로 "
                "용어의 뜻과 왜 쓰는지, 짧은 예나 명령을 함께 적는다. problems는 직접 해 보거나 면접에서 답해 볼 문제 3개와 모범 답이다. "
                "quiz는 summary만 읽으면 풀 수 있는 4지선다 3개다. answer는 정답의 번호(0~3)이고, 정답은 하나뿐이어야 하며, "
@@ -78,9 +89,8 @@ async def write_lesson(card: Card, study: Study, number: int) -> Lesson:
     quiz = [q for q in draft.quiz if len(q.choices) == 4 and 0 <= q.answer < 4][:3]
     if not draft.summary or not quiz:
         raise ValueError("학습지가 비어 있음")
-    picked = [sites()[i] for i in dict.fromkeys(draft.site_ids) if i in sites()][:MAX_SITES]
     return Lesson(summary=draft.summary, problems=draft.problems[:3], quiz=quiz,
-                  sites=[Site(name=s["name"], url=s["url"]) for s in picked])
+                  sites=_pick(draft.site_ids))
 
 
 def grade(plan: Plan, card: Card, number: int, answers: list[int]) -> None:

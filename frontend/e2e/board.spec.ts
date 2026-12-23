@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import type { DocumentsView, Interview, Me, NextPosting, PlanCard, PlanView, Posting, SavedPosting, Spec, StudyView, Writing } from "../src/lib/types";
+import type { DocumentsView, Insights, Interview, Me, NextPosting, PlanCard, PlanView, Posting, SavedPosting, Spec, StudyView, Writing } from "../src/lib/types";
 import { signIn } from "./login";
 
 // 외부 공고 출처와 LLM에 의존하지 않도록 API 응답을 흉내 낸다. 실제 API는 backend/tests/test_jobs.py 에서 확인한다
@@ -49,6 +49,7 @@ const planCard = (id: string, title: string, over: Partial<PlanCard>): PlanCard 
   status: "todo",
   sources: [],
   exam_id: null,
+  recommended: false,
   posting_ids: [],
   start: deadline(0),
   due: deadline(1),
@@ -60,16 +61,30 @@ const planCard = (id: string, title: string, over: Partial<PlanCard>): PlanCard 
   ...over,
 });
 
+const insights: Insights = {
+  levers: [
+    { card_id: "c1", title: "Docker 익히기", hours: 8, gains: [{ posting: "프론트엔드 채용", before: 33, after: 67 }, { posting: "서버 인턴", before: null, after: null }] },
+  ],
+  experiences: [
+    { name: "봉사 동아리", used_in: [], fits: [{ posting_id: "p1", posting: "프론트엔드 채용", requirement: "협업" }] },
+    { name: "학식 알리미", used_in: ["서버 인턴"], fits: [] },
+  ],
+  failures: [{ stage: "document", count: 2 }],
+  patterns: [{ title: "SQL 익히기", done: false, failed: ["가", "나"], active: ["서버 인턴"] }],
+};
+
+type SentAnswer = { answer: string; signals: { seconds: number; face: number | null; gaze: number | null; chars_per_min: number | null; fillers: number | null } };
+const sentAnswers: SentAnswer[] = []; // 면접에서 보낸 답과 태도 수치
+
 async function mockApi(page: Page) {
+  sentAnswers.length = 0;
   const me: Me = { spec: null, saved: [], storage: "supabase" };
-  const plan: PlanView = { cards: [], focus: [], warnings: [], saved_hours: 0, needs_sync: true, lines: [], prices: [], budget: { daily_hours: 4, until: null, available: null, needed: 0, balance: null } };
+  const plan: PlanView = { cards: [], focus: [], today: [], warnings: [], saved_hours: 0, needs_sync: true, lines: [], prices: [], budget: { daily_hours: 4, until: null, available: null, needed: 0, balance: null } };
   const study: StudyView = { card: planCard("c1", "Docker 익히기", {}), study: null };
   const docs: DocumentsView = {
-    resume: null,
     essays: {},
     interview: null,
-    questions: [{ text: "협업 경험(700자)", limit: 700 }],
-    questions_basis: "original",
+    questions: [],
   };
   await signIn(page);
   await page.route(API, async (route) => {
@@ -91,6 +106,12 @@ async function mockApi(page: Page) {
       me.saved[0].rejected = req.postDataJSON().rejected;
       return json(me.saved[0]);
     }
+    if (path.endsWith("/record")) {
+      me.saved[0].record = req.postDataJSON();
+      me.saved[0].rejected = req.postDataJSON().result === "failed";
+      return json(me.saved[0]);
+    }
+    if (path === "/api/insights") return json(insights);
     if (path.endsWith("/recycle")) {
       if (req.method() === "GET")
         return json({ spent_hours: 21, kept_hours: 16, works: [{ title: "Docker 익히기", hours: 16, kept: 16 }] });
@@ -99,24 +120,42 @@ async function mockApi(page: Page) {
         saved: false,
         extra_hours: 5,
         reused: ["Docker 익히기"],
-        todo: [{ title: "이력서 맞추기", hours: 2 }],
+        todo: [{ title: "자기소개서 쓰기", hours: 3 }],
       };
       return json([next]);
     }
     if (path.endsWith("/interview")) {
-      const { action, answer } = req.postDataJSON();
-      const turn = (kind: Interview["turns"][number]["kind"], question: string) => ({ kind, question, answer: null, feedback: null });
+      const { action, answer, signals } = req.postDataJSON();
+      if (action === "answer") sentAnswers.push({ answer, signals });
+      const turn = (kind: Interview["turns"][number]["kind"], question: string) => ({ kind, question, answer: null, feedback: null, signals: null });
       if (action === "start") docs.interview = { turns: [turn("기술", "왜 Redis를 썼나요?")], remaining: 0, report: null };
       const now = docs.interview!;
       if (action === "answer") {
         now.turns.at(-1)!.answer = answer;
         if (now.turns.length === 1) now.turns.push(turn("꼬리 질문", "만료 시간은 어떻게 정했나요?"));
         else {
-          now.turns.forEach((t) => (t.feedback = { score: 70, good: "좋아요.", improve: "수치를 넣으세요.", example: "모범 답안입니다." }));
-          now.report = { score: 70, summary: "잘했어요.", strengths: ["구체적이에요."], improvements: [] };
+          now.turns.forEach((t) => (t.feedback = { score: 70, good: "좋아요.", improve: "수치를 넣으세요.", example: "모범 답안입니다.", manner: null }));
+          now.report = { score: 70, summary: "잘했어요.", strengths: ["구체적이에요."], improvements: [], manner: "시선이 안정적이었어요.",
+            signals: { seconds: 40, face: 1, gaze: 0.8, head_tilt: 3, head_motion: 2, smile: 0.2, stiff: 0.1, shoulder_tilt: 2, slouch: 0, chars_per_min: null, fillers: null } };
         }
       }
       return json(now);
+    }
+    if (path.includes("/questions")) {
+      const qid = path.split("/questions/")[1];
+      const i = docs.questions.findIndex((q) => q.id === qid);
+      if (req.method() === "POST") docs.questions.push({ id: `q${docs.questions.length + 1}`, ...req.postDataJSON() });
+      else {
+        const old = docs.questions[i].text;
+        const answer = docs.essays[old];
+        delete docs.essays[old];
+        if (req.method() === "DELETE") docs.questions.splice(i, 1);
+        else {
+          docs.questions[i] = { id: qid, ...req.postDataJSON() };
+          if (answer) docs.essays[docs.questions[i].text] = answer;
+        }
+      }
+      return json(docs);
     }
     if (path.endsWith("/documents")) {
       if (req.method() === "GET") return json(docs);
@@ -137,11 +176,21 @@ async function mockApi(page: Page) {
           : action === "evaluate"
             ? { ...base, evidence, evaluation: evaluation(68) }
             : { ...base, text: note, evaluation: evaluation(84), previous: { text, evidence, evaluation: evaluation(68) } };
-      if (question === null) docs.resume = w;
-      else docs.essays[question] = w;
+      docs.essays[question] = w;
       return json(w);
     }
-    if (path === "/api/plan") return json(plan);
+    if (path === "/api/plan") {
+      const d = study.study?.days[0];
+      const c = study.card;
+      plan.today = d && !d.done ? [{ card_id: c.id, card_title: c.title, number: 1, total: 1, title: d.title, tasks: d.tasks, late: 0 }] : [];
+      return json(plan);
+    }
+    if (path === "/api/plan/certs")
+      return json([{ exam_id: "sqld", name: "SQLD", reason: "데이터를 다루는 업무에 도움이 돼요.", note: null, hours: 20, posting_ids: ["p2"], exam: null }]);
+    if (path === "/api/plan/certs/sqld") {
+      plan.cards.push(planCard("sqld", "SQLD 준비하기", { kind: "cert", exam_id: "sqld", recommended: true, posting_ids: req.postDataJSON().posting_ids }));
+      return json(plan);
+    }
     if (path === "/api/plan/sync") {
       const ids = me.saved.map((s) => s.posting.id);
       Object.assign(plan, {
@@ -166,7 +215,7 @@ async function mockApi(page: Page) {
       const day = study.study?.days[0];
       if (req.method() === "POST") {
         if (path.endsWith("/study"))
-          study.study = { started_on: deadline(0), days: [{ title: "이미지와 컨테이너", tasks: ["실행하기"], lesson: null, answers: null, done: false }] };
+          study.study = { started_on: deadline(0), days: [{ title: "이미지와 컨테이너", tasks: ["실행하기"], sites: [{ name: "첫 Dockerfile 쓰기", url: "https://docs.docker.com/learn/content/write-your-first-dockerfile/" }], lesson: null, answers: null, done: false }] };
         else if (path.endsWith("/quiz")) {
           day!.answers = req.postDataJSON().answers;
           day!.done = day!.answers![0] === 1;
@@ -186,14 +235,13 @@ async function mockApi(page: Page) {
       plan.cards.find((c) => c.id === id)!.status = req.postDataJSON().status;
       return json(plan);
     }
-    if (path === "/api/spec/parse") return json(SPEC);
     if (path === "/api/spec") {
       me.spec = req.postDataJSON();
       return json(me);
     }
     if (path === "/api/saved") {
       const found = POSTINGS.find((p) => p.id === req.postDataJSON().posting_id)!;
-      const saved: SavedPosting = { posting: found, saved_at: "2026-12-23", source_text: null, analysis: null, stages: [], rejected: false, passed: false };
+      const saved: SavedPosting = { posting: found, saved_at: "2026-12-23", source_text: null, analysis: null, stages: [], rejected: false, passed: false, record: null };
       me.saved.push(saved);
       return json(saved);
     }
@@ -223,10 +271,15 @@ async function mockApi(page: Page) {
 test("스펙 등록 → 겹치는 공고 먼저 보기 → 담기 → 갭 분석 → 빼기", async ({ page }) => {
   await mockApi(page);
   await page.goto("/spec");
-  await page.getByRole("button", { name: "예시로 채우기" }).click();
-  await page.getByRole("button", { name: "항목별로 정리" }).click();
-  await expect(page.locator("input[name=skills]")).toHaveValue("Java");
+  await page.getByLabel("이름", { exact: true }).fill("김세종");
+  await page.getByLabel("학교").fill("세종대");
+  await page.getByLabel("희망 직무").fill("백엔드 개발자");
+  await page.getByLabel("기술 (쉼표로 구분)", { exact: true }).fill("Java");
+  await page.getByLabel("프로젝트 이름").fill("학식 알리미");
+  await page.getByLabel("사용 기술").fill("Java");
+  const put = page.waitForRequest((r) => r.method() === "PUT" && r.url().endsWith("/api/spec"));
   await page.getByRole("button", { name: "스펙 저장" }).click();
+  expect((await put).postDataJSON()).toEqual(SPEC);
   await page.getByRole("link", { name: "나와 겹치는 공고 보기" }).click();
 
   // JavaScript 공고가 Java로 잘못 잡히지 않고, 겹치는 공고가 마감이 늦어도 먼저 온다
@@ -269,6 +322,7 @@ test("담은 공고 → 겹치는 준비를 합친 일정 → 버튼과 끌어�
   await page.getByRole("button", { name: "Docker 익히기 시작" }).click();
   await expect(column("진행 중").getByRole("heading", { name: "Docker 익히기" })).toBeVisible();
 
+  await page.setViewportSize({ width: 1280, height: 2400 }); // 누른 채로 스크롤되면 옆 카드가 잡힌다
   await column("할 일").getByRole("listitem").filter({ hasText: "지원서 제출하기" }).dragTo(column("완료"));
   await expect(column("완료").getByRole("heading", { name: "지원서 제출하기" })).toBeVisible();
 
@@ -281,11 +335,14 @@ test("자소서 초안 → 평가 → 질문에 답해 개선 → 점수 변화"
   await page.goto("/postings");
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("link", { name: /담은 공고/ }).click();
-  await page.getByRole("link", { name: "이력서·자소서·면접 준비" }).click();
-  await page.getByRole("link", { name: "자기소개서" }).click();
+  await page.getByRole("link", { name: "자소서·면접 준비" }).click();
 
-  const answer = page.getByRole("textbox", { name: "협업 경험(700자)" });
-  await expect(answer).toBeVisible(); // 탭이 바뀌기 전에 이력서의 "초안 쓰기"를 누르지 않게 기다린다
+  await page.getByRole("textbox", { name: "문항", exact: true }).fill("협업 경험");
+  await page.getByLabel("최대 글자 수").fill("700");
+  await page.getByRole("button", { name: "문항 추가" }).click();
+
+  const answer = page.getByRole("textbox", { name: "협업 경험" });
+  await expect(answer).toBeVisible();
   await page.getByRole("button", { name: "초안 쓰기" }).click();
   await expect(answer).toHaveValue(/API 형식을 맞췄습니다/);
   await expect(page.getByText("내 생각과 맞는지 확인할 문장 1개")).toBeVisible();
@@ -303,27 +360,39 @@ test("자소서 초안 → 평가 → 질문에 답해 개선 → 점수 변화"
   await expect(answer).toHaveValue("오류가 6건에서 1건으로 줄었습니다.");
 });
 
-test("AI 면접 → 꼬리 질문 → 답변별 피드백", async ({ page }) => {
+test("자소서 문항 추가 → 수정해도 쓰던 글 유지 → 삭제", async ({ page }) => {
   await mockApi(page);
   await page.goto("/postings");
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("link", { name: /담은 공고/ }).click();
-  await page.getByRole("link", { name: "이력서·자소서·면접 준비" }).click();
-  await page.getByRole("link", { name: "AI 면접" }).click();
-  await page.getByRole("button", { name: "면접 시작" }).click();
+  await page.getByRole("link", { name: "자소서·면접 준비" }).click();
+  await page.getByRole("link", { name: "자기소개서" }).click();
 
-  await expect(page.getByText("왜 Redis를 썼나요?")).toBeVisible();
-  await page.getByLabel("내 답변").fill("조회가 느려서요.");
-  await page.getByRole("button", { name: "답변하기" }).click();
-  await expect(page.getByText("만료 시간은 어떻게 정했나요?")).toBeVisible();
-  await expect(page.getByLabel("내 답변")).toHaveValue("");
-  await page.getByLabel("내 답변").fill("자정으로 정했습니다.");
-  await page.getByRole("button", { name: "답변하기" }).click();
+  const add = async (text: string, limit: string) => {
+    await page.getByRole("textbox", { name: "문항", exact: true }).fill(text);
+    await page.getByLabel("최대 글자 수").fill(limit);
+    await page.getByRole("button", { name: "문항 추가" }).click();
+    await expect(page.getByRole("textbox", { name: text })).toBeVisible();
+  };
+  await add("지원 동기", "500");
+  await page.getByRole("button", { name: "문항 추가" }).click();
+  await add("협업 경험", "");
 
-  await expect(page.getByRole("region", { name: "면접 결과" })).toContainText("70점");
-  await page.getByText("모범 답안 보기").first().click();
-  await expect(page.getByText("모범 답안입니다.").first()).toBeVisible();
+  await page.getByRole("link", { name: /지원 동기/ }).click();
+  await page.getByRole("textbox", { name: "지원 동기" }).fill("아직 저장하지 않은 글");
+  await page.getByRole("button", { name: "고른 문항 수정" }).click();
+  await page.getByRole("textbox", { name: "문항", exact: true }).fill("지원 이유");
+  await page.getByLabel("최대 글자 수").fill("5");
+  await page.getByRole("button", { name: "저장" }).click();
+  await expect(page.getByRole("textbox", { name: "지원 이유" })).toHaveValue("아직 저장하지 않은 글");
+  await expect(page.getByText("12 / 5자")).toBeVisible();
+
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "고른 문항 삭제" }).click();
+  await expect(page.getByRole("link", { name: /지원 이유/ })).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "협업 경험" })).toBeVisible();
 });
+
 
 test("불합격 → 남은 준비 → 조금만 더하면 되는 공고 담기", async ({ page }) => {
   await mockApi(page);
@@ -343,6 +412,36 @@ test("불합격 → 남은 준비 → 조금만 더하면 되는 공고 담기",
   await expect(panel).toBeHidden();
 });
 
+test("지원 기록 → 단계, 면접 질문, 자소서를 남기고 다시 열어 고친다", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/postings");
+  await page.getByRole("button", { name: "프론트엔드 채용 담기" }).click();
+  await page.goto("/saved");
+  await page.getByRole("button", { name: "지원 기록" }).click();
+  await page.getByLabel("결과", { exact: true }).selectOption({ label: "불합격" });
+  await page.getByLabel("전형").selectOption({ label: "면접" });
+  await page.getByLabel("실제로 받은 면접 질문").fill("인덱스란?\n협업 경험은?");
+  await page.getByLabel("제출한 자기소개서").fill("동아리에서 배웠습니다.");
+  await page.getByRole("button", { name: "기록 저장" }).click();
+  await expect(page.getByText("면접 불합격", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "지원 기록" }).click();
+  await expect(page.getByLabel("실제로 받은 면접 질문")).toHaveValue("인덱스란?\n협업 경험은?");
+});
+
+test("일정에서 효과가 큰 준비, 안 쓴 경험, 반복된 부족을 알려 준다", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/postings");
+  await page.getByRole("button", { name: "프론트엔드 채용 담기" }).click();
+  await page.goto("/plan");
+  const found = page.getByRole("region", { name: "내 기록에서 찾은 것" });
+  await expect(found.getByText("공고 2개의 부족한 요건이 채워져요.")).toBeVisible();
+  await expect(found.getByText("33점 → 67점")).toBeVisible();
+  await expect(found.getByRole("link", { name: "프론트엔드 채용 자소서 쓰기" })).toBeVisible();
+  await expect(found.getByText("불합격한 공고 2개에서 부족했어요.")).toBeVisible();
+  await page.setViewportSize({ width: 375, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
 test("공부 루틴 → 학습지 → 퀴즈를 맞히면 카드 완료", async ({ page }) => {
   await mockApi(page);
   await page.goto("/postings");
@@ -350,6 +449,12 @@ test("공부 루틴 → 학습지 → 퀴즈를 맞히면 카드 완료", async 
   await page.getByRole("link", { name: "일정", exact: true }).click();
   await page.getByRole("link", { name: "AI와 공부하기" }).click();
   await page.getByRole("button", { name: "오늘부터 시작" }).click();
+  await expect(page.getByRole("link", { name: "첫 Dockerfile 쓰기" })).toBeVisible(); // 학습지를 열기 전에도 보인다
+
+  await page.getByRole("link", { name: "일정으로 돌아가기" }).click();
+  const today = page.getByRole("region", { name: "오늘 할 공부" });
+  await expect(today).toContainText("이미지와 컨테이너");
+  await today.getByRole("link", { name: "Docker 익히기 이어서 공부하기" }).click();
   await page.getByRole("button", { name: "학습지 열기" }).click();
   await expect(page.getByRole("region", { name: "핵심 요약" })).toContainText("이미지는 틀이에요.");
 
@@ -366,6 +471,21 @@ test("공부 루틴 → 학습지 → 퀴즈를 맞히면 카드 완료", async 
   await expect(page.getByRole("region", { name: "완료", exact: true })).toContainText("Docker 익히기");
 });
 
+test("자격증 추천 → 고른 것만 일정에 추가", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/postings");
+  await page.getByRole("button", { name: "서버 인턴 담기" }).click();
+  await page.getByRole("link", { name: "일정", exact: true }).click();
+  await page.getByRole("button", { name: "자격증 추천받기" }).click();
+  const advice = page.getByRole("region", { name: "자격증 추천" });
+  await expect(advice).toContainText("데이터를 다루는 업무에 도움이 돼요.");
+  const todo = page.getByRole("region", { name: "할 일", exact: true });
+  await expect(todo).not.toContainText("SQLD 준비하기");
+  await advice.getByRole("button", { name: "SQLD 일정에 넣기" }).click();
+  await expect(todo).toContainText("SQLD 준비하기");
+  await expect(advice.getByRole("link", { name: /공부하러 가기/ })).toHaveAttribute("href", "/study?card=sqld");
+});
+
 test("유형과 검색어로 공고를 거른다", async ({ page }) => {
   await mockApi(page);
   await page.goto("/postings");
@@ -376,6 +496,41 @@ test("유형과 검색어로 공고를 거른다", async ({ page }) => {
   await expect(page.getByText("조건에 맞는 공고가 없어요.", { exact: false })).toBeVisible();
 });
 
+test("마감일이 달력에 없는 날짜면 확인이 필요하다고 알린다", async ({ page }) => {
+  await mockApi(page);
+  await page.route("http://localhost:8000/api/postings", (route) =>
+    route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { postings: [posting("bad", "날짜가 잘못된 공고", { deadline: "2026-12-98" })], sources: [] },
+    }),
+  );
+  await page.goto("/postings");
+  const row = page.getByRole("listitem").filter({ hasText: "날짜가 잘못된 공고" });
+  await expect(row).toContainText("확인 필요");
+  await expect(row).not.toContainText("NaN");
+  await expect(row).not.toContainText("상시");
+});
+
+test("공고를 10개씩 나눠 보여주고 페이지를 넘긴다", async ({ page }) => {
+  await mockApi(page);
+  const postings = Array.from({ length: 12 }, (_, i) => posting(`n${i + 1}`, `공고 ${i + 1}`, {}));
+  await page.route("http://localhost:8000/api/postings", (route) =>
+    route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { postings, sources: [] } }),
+  );
+  await page.goto("/postings");
+  const titles = page.getByRole("heading", { level: 2 });
+  const pager = page.getByRole("navigation", { name: "공고 페이지" });
+  await expect(titles).toHaveCount(10);
+  await pager.getByRole("button", { name: "다음" }).click();
+  await expect(titles).toHaveText(["공고 11", "공고 12"]);
+  await expect(titles.first()).toBeInViewport();
+  await expect(pager.getByRole("button", { name: "다음" })).toBeDisabled();
+  // 검색하면 첫 페이지로 돌아간다
+  await page.getByLabel("공고 검색").fill("공고");
+  await expect(pager).toContainText("1 / 2");
+  await expect(titles).toHaveCount(10);
+});
+
 test("서버에 연결하지 못하면 안내하고 다시 불러올 수 있다", async ({ page }) => {
   await page.route(API, (route) => route.abort());
   await page.goto("/postings");
@@ -384,4 +539,87 @@ test("서버에 연결하지 못하면 안내하고 다시 불러올 수 있다"
   await mockApi(page);
   await page.getByRole("button", { name: "다시 불러오기" }).click();
   await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
+});
+
+// 가짜 음성 인식: 답변을 끝내면 window.__say에 넣은 말을 인식한 것처럼 돌려준다
+const fakeSpeech = () => {
+  class FakeRecognition {
+    onresult: ((e: unknown) => void) | null = null;
+    onend: (() => void) | null = null;
+    onerror: ((e: unknown) => void) | null = null;
+    start() {}
+    stop() {
+      const transcript = (window as unknown as { __say: string }).__say;
+      this.onresult?.({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript } }] });
+      setTimeout(() => this.onend?.(), 0);
+    }
+    abort() {}
+  }
+  // Chrome에는 접두사 없는 SpeechRecognition도 있어서 둘 다 바꾼다
+  Object.assign(window, { SpeechRecognition: FakeRecognition, webkitSpeechRecognition: FakeRecognition });
+};
+
+async function openInterview(page: Page) {
+  await mockApi(page);
+  await page.goto("/postings");
+  await page.getByRole("button", { name: "서버 인턴 담기" }).click();
+  await page.getByRole("link", { name: /담은 공고/ }).click();
+  await page.getByRole("link", { name: "자소서·면접 준비" }).click();
+  await page.getByRole("link", { name: "AI 면접" }).click();
+}
+
+async function say(page: Page, words: string) {
+  await page.getByRole("button", { name: "답변 시작하기" }).click();
+  await expect(page.getByText(/답변 중 \d:\d\d/)).toBeVisible();
+  await page.waitForTimeout(1200); // 웹캠이 몇 장면 분석할 시간
+  await page.evaluate((w) => ((window as unknown as { __say: string }).__say = w), words);
+  await page.getByRole("button", { name: "답변 끝내기" }).click();
+}
+
+test.describe("AI 면접", () => {
+  // 가짜 카메라(테스트 화면)라 얼굴은 없지만, 모델을 불러와 분석하고 수치를 보내는지 확인한다
+  test.use({ permissions: ["camera", "microphone"] });
+
+  test("웹캠을 보며 말로 답하고, 끝나면 답변별 피드백과 태도를 본다", async ({ page }) => {
+    test.setTimeout(90_000); // CI는 MediaPipe 모델을 CPU로 불러와 느리다
+    await page.addInitScript(fakeSpeech);
+    await openInterview(page);
+    await page.getByRole("button", { name: "면접 시작" }).click();
+
+    const room = page.getByRole("region", { name: "면접장" });
+    await expect(room.getByRole("heading", { name: "왜 Redis를 썼나요?" })).toBeVisible({ timeout: 30_000 });
+    await expect(room.getByLabel("내 모습")).toBeVisible();
+    await say(page, "음 조회가 느려서 어 캐시를 넣었습니다");
+    await expect(room.getByRole("heading", { name: "만료 시간은 어떻게 정했나요?" })).toBeVisible();
+    await expect(page.getByText("음 조회가 느려서")).toHaveCount(0); // 진행 중에는 지난 답을 보여 주지 않는다
+    await say(page, "자정으로 정했습니다");
+
+    const result = page.getByRole("region", { name: "면접 결과" });
+    await expect(result).toContainText("70점");
+    await expect(result).toContainText("시선이 안정적이었어요.");
+    await expect(result).toContainText("정면 응시80%");
+    await expect(room).toBeHidden(); // 끝나면 카메라를 끈다
+    await page.getByText("모범 답안 보기").first().click();
+    await expect(page.getByText("모범 답안입니다.").first()).toBeVisible();
+
+    const [first] = sentAnswers;
+    expect(first.answer).toBe("음 조회가 느려서 어 캐시를 넣었습니다");
+    expect(first.signals.seconds).toBeGreaterThan(1);
+    expect(first.signals.face).toBe(0); // 테스트 화면에는 얼굴이 없다
+    expect(first.signals.gaze).toBeNull();
+    expect(first.signals.fillers).toBe(2);
+    expect(first.signals.chars_per_min).toBeGreaterThan(0);
+  });
+
+  test("음성 인식을 못 쓰는 브라우저면 면접을 시작하지 않는다", async ({ page }) => {
+    await page.addInitScript(() => {
+      delete (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition;
+      delete (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition;
+    });
+    await openInterview(page);
+    await page.getByRole("button", { name: "면접 시작" }).click();
+    await expect(page.getByText("Chrome으로 열어 주세요", { exact: false })).toBeVisible();
+    expect(sentAnswers).toEqual([]);
+    await expect(page.getByRole("region", { name: "면접장" })).toBeHidden();
+  });
 });

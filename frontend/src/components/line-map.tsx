@@ -78,7 +78,7 @@ function Diagram({ lines, names, vertical }: Props & { vertical: boolean }) {
               cx={x}
               cy={y}
               r={s.lines.length > 1 ? (tight ? 9 : 11) : tight ? 5 : 8}
-              fill={s.done ? s.color : "#fff"}
+              fill={s.done ? s.color : "var(--background)"}
               stroke={s.color}
               strokeWidth={tight ? 3 : 4}
             />
@@ -135,7 +135,7 @@ export function LineMap({ lines, names }: Props) {
       <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
         {[
           { label: "완료한 역", fill: TRUNK },
-          { label: "남은 역", fill: "#fff" },
+          { label: "남은 역", fill: "var(--background)" },
         ].map((k) => (
           <li key={k.label} className="flex items-center gap-2">
             <svg aria-hidden width="16" height="16">

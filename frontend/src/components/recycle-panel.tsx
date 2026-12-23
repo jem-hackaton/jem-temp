@@ -47,7 +47,7 @@ function NextItem({ next }: { next: NextPosting }) {
         </details>
       </div>
       <div className="ml-auto text-right">
-        <p className="font-display text-2xl leading-none whitespace-nowrap text-brand">+{next.extra_hours}시간</p>
+        <p className="text-2xl leading-none whitespace-nowrap text-brand">+{next.extra_hours}시간</p>
         <p className="mt-1 text-xs text-muted-foreground">{next.saved ? "내 일정 기준" : "요건을 추정한 값"}</p>
         <div className="mt-2">
           {saved ? (
@@ -99,7 +99,7 @@ export function RecyclePanel({ postingId }: { postingId: string }) {
   };
 
   return (
-    <section aria-label="남은 준비" className="mt-6 space-y-5 border-t pt-6">
+    <section aria-label="남은 준비" className="space-y-5">
       <Link href="/status" className="inline-block font-medium text-brand underline underline-offset-4">
         지원 현황에서 담은 공고로 환승하기
       </Link>
@@ -117,9 +117,9 @@ export function RecyclePanel({ postingId }: { postingId: string }) {
           <div className="feature">
             <p className="feature-title">
               여기에 쓴 {recycle.spent_hours}시간 중{" "}
-              <strong className="font-normal whitespace-nowrap">{recycle.kept_hours}시간</strong>은 남아 있어요.
+              <strong className="font-extrabold whitespace-nowrap">{recycle.kept_hours}시간</strong>은 남아 있어요.
             </p>
-            <ul className="mt-8 divide-y divide-foreground/15 border-t border-foreground/15">
+            <ul className="mt-8 divide-y divide-white/25 border-t border-white/25">
               {recycle.works
                 .filter((w) => w.kept > 0)
                 .map((w, i) => (
@@ -131,7 +131,7 @@ export function RecyclePanel({ postingId }: { postingId: string }) {
             </ul>
           </div>
           <p className="text-sm break-keep text-muted-foreground">
-            공부와 자격증, 공통 이력서·자소서·면접 답변은 그대로 세고, 회사에 맞춘 글과 면접은 절반만 셌어요.
+            공부와 자격증, 공통 자소서와 면접 답변은 그대로 세고, 회사에 맞춘 글과 면접은 절반만 셌어요.
           </p>
           {!next && (
             <Button onClick={find} disabled={busy}>

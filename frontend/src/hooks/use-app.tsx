@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { request } from "@/lib/api";
 import { getSupabase, hasSupabase } from "@/lib/supabase";
-import type { Me, PostingList, SavedPosting, Spec, Stage } from "@/lib/types";
+import type { ApplyRecord, Me, PostingList, SavedPosting, Spec, Stage } from "@/lib/types";
 
 type User = { id: string; email: string };
 
@@ -22,6 +22,7 @@ type AppState = {
   unsave: (postingId: string) => Promise<void>;
   analyze: (postingId: string, text?: string) => Promise<void>;
   setResult: (postingId: string, change: { rejected: boolean } | { stages: Stage[] }) => Promise<void>;
+  saveRecord: (postingId: string, record: ApplyRecord) => Promise<boolean>;
   importPosting: (text: string, url: string) => Promise<boolean>;
   saveSpec: (spec: Spec) => Promise<boolean>;
 };
@@ -156,6 +157,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           put(await request<SavedPosting>("PATCH", `/api/saved/${id}`, change));
         } catch (e) {
           setError(message(e));
+        }
+      },
+      saveRecord: async (id, record) => {
+        try {
+          put(await request<SavedPosting>("PUT", `/api/saved/${id}/record`, record));
+          return true;
+        } catch (e) {
+          setError(message(e));
+          return false;
         }
       },
       importPosting: async (text, url) => {

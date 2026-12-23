@@ -18,7 +18,7 @@ export default function Home() {
     <main className="wrap grid flex-1 gap-6 pt-32 pb-10 md:grid-cols-[1fr_20rem]">
       <section className="panel flex min-h-[70vh] flex-col gap-4 p-4 sm:p-8">
         <header className="flex items-center justify-between">
-          <h1 className="section-title">서비스 이름</h1>
+          <h1 className="section-title">취뽀챌린저</h1>
           <Button variant="ghost" size="sm" onClick={reset}>
             처음부터
           </Button>

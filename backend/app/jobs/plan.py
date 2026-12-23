@@ -20,22 +20,20 @@ from app.jobs.analysis import UNTRUSTED
 from app.jobs.sources import today
 from app.llm.client import generate_structured
 from app.schemas import (Budget, Card, CardKind, CardSource, CardView, ExamId, ExamInfo, Focus, Line, Plan, PlanView,
-                         Price, PriceItem, SavedPosting, Station, TransferOption)
+                         Price, PriceItem, SavedPosting, Station, Study, StudyToday, TransferOption)
 
 MERGEABLE = {"study", "cert", "essay"}
 # 서류 마감일에서 며칠 전까지 끝낼지
-DAYS_BEFORE_DEADLINE = {"study": 3, "cert": 3, "work": 1, "resume": 2, "essay": 1, "submit": 0}
+DAYS_BEFORE_DEADLINE = {"study": 3, "cert": 3, "work": 1, "essay": 1, "submit": 0}
 # 날짜가 같거나 없을 때 준비하는 순서
-STEP: dict[CardKind, int] = {"study": 0, "cert": 0, "resume": 1, "essay": 2, "work": 2, "submit": 3, "test": 4, "interview": 5}
+STEP: dict[CardKind, int] = {"study": 0, "cert": 0, "essay": 1, "work": 1, "submit": 2, "test": 3, "interview": 4}
 # 회사와 상관없이 한 번만 준비하면 모든 지원에 다시 쓰는 카드. 노선도의 공통 노선이 된다
 COMMON_CARDS: list[tuple[CardKind, str, int, list[str]]] = [
-    ("resume", "기본 이력서 만들기", 4, ["학력, 기술, 프로젝트 정리하기", "성과를 숫자로 고치기", "맞춤법 확인하기"]),
     ("essay", "자소서 공통 문항 쓰기", 6, ["성장 과정과 가치관", "팀에서 협업하고 갈등을 해결한 경험", "어려운 문제를 해결한 경험", "강점과 약점"]),
     ("interview", "면접 공통 답변 준비하기", 4, ["1분 자기소개 만들기", "프로젝트 설명 정리하기", "강점과 약점 답변 연습하기"]),
 ]
 # 회사마다 새로 해야 하는 카드
 JOB_CARDS: list[tuple[CardKind, str, int, list[str]]] = [
-    ("resume", "이력서 맞추기", 1, ["공고 키워드와 겹치는 프로젝트를 위로 올리기", "제출 형식 확인하기"]),
     ("essay", "지원 동기 쓰기", 2, ["회사와 직무 조사하기", "지원 동기 쓰기", "공통 문항을 글자 수에 맞게 고치기"]),
     ("interview", "회사별 면접 준비하기", 2, ["회사와 서비스 조사하기", "예상 질문 5개에 답하기"]),
     ("submit", "지원서 제출하기", 1, ["제출 서류 목록 확인하기", "마감 시각 전에 제출하기"]),
@@ -65,7 +63,7 @@ def items_of(saved: list[SavedPosting]) -> list[Item]:
     out = []
     for s in saved:
         if s.analysis:
-            out += [Item(source=CardSource(posting_id=s.posting.id, text=r.text), is_question=False)
+            out += [Item(source=CardSource(posting_id=s.posting.id, text=r.text, linked=s.rejected), is_question=False)
                     for r in s.analysis.requirements if r.status == "gap"]
             out += [Item(source=CardSource(posting_id=s.posting.id, text=q), is_question=True)
                     for q in s.analysis.essay_questions]
@@ -74,7 +72,10 @@ def items_of(saved: list[SavedPosting]) -> list[Item]:
 
 def new_items(plan: Plan, saved: list[SavedPosting]) -> list[Item]:
     known = {(x.posting_id, x.text) for c in plan.cards for x in c.sources}
-    return [i for i in items_of([s for s in saved if not s.rejected]) if (i.source.posting_id, i.source.text) not in known]
+    rejected = {s.posting.id for s in saved if s.rejected}
+    # 불합격한 공고의 요건도 카드에 이어야 반복해서 부족했던 준비를 찾는다. 문항은 다시 쓸 일이 없어 뺀다
+    return [i for i in items_of(saved) if (i.source.posting_id, i.source.text) not in known
+            and not (i.is_question and i.source.posting_id in rejected)]
 
 
 # ---------- 같은 준비 묶기 (LLM) ----------
@@ -171,7 +172,7 @@ def fixed_cards(s: SavedPosting) -> Iterator[Card]:
 
 
 def common_kinds(s: SavedPosting) -> set[str]:
-    return set() if s.posting.type == "contest" else {"essay"} if s.posting.type in ("bootcamp", "club") else {"resume", "essay", "interview"}
+    return set() if s.posting.type == "contest" else {"essay"} if s.posting.type in ("bootcamp", "club") else {"essay", "interview"}
 
 
 def common_cards(saved: list[SavedPosting]) -> Iterator[Card]:
@@ -184,13 +185,18 @@ def common_cards(saved: list[SavedPosting]) -> Iterator[Card]:
 def tidy(plan: Plan, saved: list[SavedPosting]) -> Plan:
     """빠진 공고와 사라진 요건을 카드에서 빼고, 공고마다 정해진 카드를 채운다. 진행 상태는 유지한다."""
     valid = {(i.source.posting_id, i.source.text) for i in items_of(saved)}
-    sources = {c.id: [x for x in c.sources if (x.posting_id, x.text) in valid] for c in plan.cards}
+    ids = {s.posting.id for s in saved}
+    rejected = {s.posting.id for s in saved if s.rejected}
+    # 불합격을 취소한 공고의 요건은 다시 준비할 것으로 센다
+    sources = {c.id: [x if x.posting_id in rejected else x.model_copy(update={"linked": False})
+                      for x in c.sources if (x.posting_id, x.text) in valid or (c.recommended and x.posting_id in ids)]
+               for c in plan.cards}
     merged = [c.model_copy(update={"sources": sources[c.id]}) for c in plan.cards if sources[c.id] and not c.common_for]
     status = {c.id: c.status for c in plan.cards}
     fixed = [*common_cards(saved), *(c for s in saved for c in fixed_cards(s))]
     cards = merged + [c.model_copy(update={"status": status.get(c.id, "todo"), "sources": sources.get(c.id, [])}) for c in fixed]
-    ids = {c.id for c in cards}
-    return Plan(cards=cards, studies={k: v for k, v in plan.studies.items() if k in ids}, transfers=plan.transfers,
+    card_ids = {c.id for c in cards}
+    return Plan(cards=cards, studies={k: v for k, v in plan.studies.items() if k in card_ids}, transfers=plan.transfers,
                 daily_hours=plan.daily_hours)
 
 
@@ -251,14 +257,18 @@ def next_exam(exam_id: str, deadline: str | None, days: int) -> ExamInfo | None:
 
 
 def postings_of(card: Card) -> list[str]:
-    return card.common_for or list(dict.fromkeys(x.posting_id for x in card.sources)) or [card.id.split(":", 1)[1]]
+    if card.common_for:
+        return card.common_for
+    if not card.sources:
+        return [card.id.split(":", 1)[1]]
+    return list(dict.fromkeys(x.posting_id for x in card.sources if not x.linked))
 
 
 def _titled(card: Card, saved: dict[str, SavedPosting]) -> str:
     """회사마다 새로 하는 카드는 제목에 회사 이름을 붙인다. 저장하는 제목은 그대로 둔다."""
     ids = postings_of(card)
     own = not card.sources or (card.kind == "essay" and any(COMPANY_ONLY.search(x.text) for x in card.sources))
-    if card.common_for or len(ids) > 1 or not own or not saved[ids[0]].posting.org:
+    if card.common_for or len(ids) != 1 or not own or not saved[ids[0]].posting.org:
         return card.title
     name = saved[ids[0]].posting.org
     return card.title if name in card.title else f"{name} {card.title}"
@@ -404,6 +414,21 @@ def _lines(plan: Plan, cards: list[CardView], saved: list[SavedPosting]) -> list
     return out
 
 
+def _today(cards: list[CardView], studies: dict[str, Study]) -> list[StudyToday]:
+    """시작한 루틴마다 아직 안 끝낸 첫 날. 오늘 분량까지 끝낸 루틴은 뺀다."""
+    out = []
+    for c in cards:
+        study = studies.get(c.id)
+        if study is None or c.status == "done":
+            continue
+        n = next((i for i, d in enumerate(study.days) if not d.done), None)
+        if n is None or (late := _days(study.started_on, today()) - n) < 0:
+            continue
+        out.append(StudyToday(card_id=c.id, card_title=c.title, number=n + 1, total=len(study.days),
+                              title=study.days[n].title, tasks=study.days[n].tasks, late=late))
+    return out
+
+
 def build_view(plan: Plan, saved: list[SavedPosting]) -> PlanView:
     by_id = {s.posting.id: s for s in saved}
     tidied = tidy(plan, saved)
@@ -421,7 +446,7 @@ def build_view(plan: Plan, saved: list[SavedPosting]) -> PlanView:
         c.transferred = c.status != "done" and bool(arrived & set(c.posting_ids))
     active = _active(saved)
     prices = _prices(tidied, active)
-    return PlanView(cards=cards, focus=_focus(cards, by_id, daily),
+    return PlanView(cards=cards, focus=_focus(cards, by_id, daily), today=_today(cards, plan.studies),
                     warnings=_warnings(cards, [s for s in saved if not s.rejected], daily),
                     saved_hours=sum(c.saved_hours for c in cards), needs_sync=bool(new_items(plan, saved)), lines=lines,
                     prices=prices, budget=_budget(prices, active, daily))

@@ -15,10 +15,11 @@ from typing import TypeVar
 from fastapi import APIRouter, HTTPException
 
 from app.auth import UserId
-from app.jobs import analysis, interview, plan, recycle, reuse, study, writing
+from app.jobs import analysis, certs, insights, interview, plan, recycle, reuse, study, writing
 from app.jobs.sources import KST, load_postings
 from app.jobs.store import get_store
-from app.schemas import (AnalyzeRequest, Card, CardUpdate, DocumentsView, ImportRequest, InterviewRequest,
+from app.schemas import (AnalyzeRequest, ApplyRecord, Card, CardUpdate, CertRequest, CertSuggestion, Documents, DocumentsView,
+                         EssayQuestion, EssayQuestionInput, ExamId, ImportRequest, Insights, InterviewRequest,
                          InterviewView, Me, NextPosting, Plan, PlanUpdate, PlanView, Posting, PostingList, QuizRequest,
                          Recycle, ReuseDecision, SavedPosting, SavedUpdate, SaveRequest, Spec, SpecParseRequest, StudyView,
                          TransferRequest, Version, Writing, WritingRequest)
@@ -123,13 +124,23 @@ async def analyze(posting_id: str, req: AnalyzeRequest, user: UserId) -> SavedPo
 @router.patch("/saved/{posting_id}")
 async def update_saved(posting_id: str, req: SavedUpdate, user: UserId) -> SavedPosting:
     saved = await _get_saved(user, posting_id)
-    stages = req.stages or saved.stages
-    if req.rejected is False:
-        stages = [s.model_copy(update={"result": None}) if s.result == "rejected" else s for s in stages]
-    elif req.rejected and not saved.rejected:
-        now = next((s for s in stages if s.result is None), stages[-1])
-        stages = [s.model_copy(update={"result": "rejected"}) if s is now else s for s in stages]
-    saved.set_stages(stages)
+    if req.stages:
+        saved.set_stages(req.stages)
+        if saved.rejected:
+            saved.record = saved.record or ApplyRecord()
+    if req.rejected is not None:
+        saved.set_rejected(req.rejected)
+    saved.sync_record()
+    await asyncio.to_thread(get_store().put_saved, user, saved)
+    return saved
+
+
+@router.put("/saved/{posting_id}/record")
+async def put_record(posting_id: str, record: ApplyRecord, user: UserId) -> SavedPosting:
+    """실제 지원 결과, 받은 면접 질문, 제출한 자소서를 남긴다."""
+    saved = await _get_saved(user, posting_id)
+    record.interview_questions = [q.strip() for q in record.interview_questions if q.strip()]
+    saved.set_record(record)
     await asyncio.to_thread(get_store().put_saved, user, saved)
     return saved
 
@@ -178,7 +189,7 @@ async def sync_plan(user: UserId) -> PlanView:
         if draft:
             preview = before.model_copy(deep=True)
             plan.apply_tasks(preview, items, draft, before)
-            found = await _ai(reuse.find_reuse([c for c in preview.cards if c.id not in known], before, saved))
+            found = await _ai(reuse.find_reuse([c for c in preview.cards if c.id not in known and plan.postings_of(c)], before, saved))
         async with _write_locks[user]:
             current, saved = await _load_plan(user)  # LLM을 기다리는 동안 옮긴 카드와 뺀 공고를 반영한다
             if draft:
@@ -234,6 +245,39 @@ async def transfer(req: TransferRequest, user: UserId) -> PlanView:
         if line is None or req.to_id not in {o.posting_id for o in line.transfers}:
             raise HTTPException(409, "지금은 이 공고로 환승할 수 없어요. 노선도를 새로 고쳐 주세요.")
         current.transfers[req.from_id] = req.to_id
+        await asyncio.to_thread(get_store().put_plan, user, current)
+    return plan.build_view(current, saved)
+
+
+@router.get("/insights")
+async def get_insights(user: UserId) -> Insights:
+    """공고, 스펙, 자소서, 지원 결과를 이어서 찾은 것. LLM 없이 계산한다."""
+    store = get_store()
+    (current, saved), spec, docs = await asyncio.gather(
+        _load_plan(user), asyncio.to_thread(store.get_spec, user), asyncio.to_thread(store.list_documents, user))
+    return insights.find(current, saved, spec, docs)
+
+
+# ---------- 자격증 추천 ----------
+
+@router.post("/plan/certs")
+async def suggest_certs(user: UserId) -> list[CertSuggestion]:
+    """담은 공고의 직무에 도움이 될 자격증을 추천한다. 저장하지 않는다."""
+    current, saved = await _load_plan(user)
+    spec = await asyncio.to_thread(get_store().get_spec, user)
+    return await _ai(certs.suggest(plan.tidy(current, saved), saved, spec))
+
+
+@router.post("/plan/certs/{exam_id}")
+async def add_cert(exam_id: ExamId, req: CertRequest, user: UserId) -> PlanView:
+    async with _write_locks[user]:
+        current, saved = await _load_plan(user)
+        mine = {s.posting.id for s in certs.active(saved)}
+        ids = [i for i in dict.fromkeys(req.posting_ids) if i in mine]
+        if not ids:
+            raise HTTPException(404, "담은 공고를 찾을 수 없어요. 다시 추천받아 주세요.")
+        current = plan.tidy(current, saved)
+        certs.add(current, exam_id, ids)
         await asyncio.to_thread(get_store().put_plan, user, current)
     return plan.build_view(current, saved)
 
@@ -320,7 +364,7 @@ async def submit_quiz(card_id: str, number: int, req: QuizRequest, user: UserId)
     return _study_view(current, saved, card_id)
 
 
-# ---------- 이력서·자소서 ----------
+# ---------- 자소서 ----------
 
 async def _require_spec(user: str) -> Spec:
     spec = await asyncio.to_thread(get_store().get_spec, user)
@@ -329,12 +373,58 @@ async def _require_spec(user: str) -> Spec:
     return spec
 
 
+def _documents_view(docs: Documents) -> DocumentsView:
+    return DocumentsView(essays=docs.essays, interview=interview.view(docs.interview),
+                         questions=writing.questions_of(docs))
+
+
 @router.get("/saved/{posting_id}/documents")
 async def get_documents(posting_id: str, user: UserId) -> DocumentsView:
-    saved = await _get_saved(user, posting_id)
-    docs = await asyncio.to_thread(get_store().get_documents, user, posting_id)
-    questions, basis = writing.questions_of(saved)
-    return DocumentsView(resume=docs.resume, essays=docs.essays, interview=interview.view(docs.interview), questions=questions, questions_basis=basis)
+    await _get_saved(user, posting_id)
+    return _documents_view(await asyncio.to_thread(get_store().get_documents, user, posting_id))
+
+
+async def _change_question(user: str, posting_id: str, question_id: str | None,
+                           new: EssayQuestionInput | None) -> DocumentsView:
+    """question_id가 없으면 추가, new가 없으면 삭제, 둘 다 있으면 수정. 답은 고친 문항으로 옮긴다."""
+    store = get_store()
+    async with _write_locks[user]:
+        await _get_saved(user, posting_id)
+        docs = await asyncio.to_thread(store.get_documents, user, posting_id)
+        docs.questions = writing.questions_of(docs)
+        old = next((q for q in docs.questions if q.id == question_id), None)
+        if question_id and old is None:
+            raise HTTPException(404, "이 공고에 없는 문항이에요.")
+        if new and any(q.text == new.text for q in docs.questions if q is not old):
+            raise HTTPException(409, "이미 있는 문항이에요.")
+        answer = docs.essays.pop(old.text, None) if old else None
+        if new is None:
+            docs.questions.remove(old)
+        else:
+            question = EssayQuestion(id=question_id or uuid.uuid4().hex[:12], **new.model_dump())
+            if old:
+                docs.questions[docs.questions.index(old)] = question
+            else:
+                docs.questions.append(question)
+            if answer:
+                docs.essays[question.text] = answer
+        await asyncio.to_thread(store.put_documents, user, posting_id, docs)
+    return _documents_view(docs)
+
+
+@router.post("/saved/{posting_id}/questions")
+async def add_question(posting_id: str, req: EssayQuestionInput, user: UserId) -> DocumentsView:
+    return await _change_question(user, posting_id, None, req)
+
+
+@router.put("/saved/{posting_id}/questions/{question_id}")
+async def edit_question(posting_id: str, question_id: str, req: EssayQuestionInput, user: UserId) -> DocumentsView:
+    return await _change_question(user, posting_id, question_id, req)
+
+
+@router.delete("/saved/{posting_id}/questions/{question_id}")
+async def delete_question(posting_id: str, question_id: str, user: UserId) -> DocumentsView:
+    return await _change_question(user, posting_id, question_id, None)
 
 
 async def _reusable(user: str, posting_id: str, question: str) -> tuple[Writing, str] | None:
@@ -352,17 +442,19 @@ async def _reusable(user: str, posting_id: str, question: str) -> tuple[Writing,
 async def write_document(posting_id: str, req: WritingRequest, user: UserId) -> Writing:
     store = get_store()
     saved = await _get_saved(user, posting_id)
-    if req.question is not None and req.question not in {q.text for q in writing.questions_of(saved)[0]}:
-        raise HTTPException(404, "이 공고에 없는 문항이에요.")
     docs = await asyncio.to_thread(store.get_documents, user, posting_id)
-    old = docs.resume if req.question is None else docs.essays.get(req.question)
+    limits = {q.text: q.limit for q in writing.questions_of(docs)}
+    if req.question not in limits:
+        raise HTTPException(404, "이 공고에 없는 문항이에요.")
+    limit = limits[req.question]
+    old = docs.essays.get(req.question)
 
     if req.action == "draft":
         spec = await _require_spec(user)
-        reuse = await _reusable(user, posting_id, req.question) if req.question else None
+        reuse = await _reusable(user, posting_id, req.question)
         # 이미 쓴 답의 메모도 넘겨야 그 답에 나온 경험을 사실로 쓸 수 있다
         note = "\n".join(dict.fromkeys(filter(None, [reuse[0].note, req.note]))) if reuse else req.note
-        new = await _ai(writing.write(saved, spec, req.question, note, reuse=reuse[0].text if reuse else None))
+        new = await _ai(writing.write(saved, spec, req.question, note, limit, reuse=reuse[0].text if reuse else None))
         result = Writing(**new.model_dump(), note=note, adapted_from=reuse[1] if reuse else None)
     elif req.action == "restore":
         if old is None or old.previous is None:
@@ -380,7 +472,7 @@ async def write_document(posting_id: str, req: WritingRequest, user: UserId) -> 
             spec = await _require_spec(user)
             if base.evaluation is None:
                 base.evaluation = await _ai(writing.evaluate(saved, req.question, req.text))
-            new = await _ai(writing.write(saved, spec, req.question, req.note, current=base))
+            new = await _ai(writing.write(saved, spec, req.question, req.note, limit, current=base))
             new.evaluation = await _ai(writing.evaluate(saved, req.question, new.text))
             result = Writing(**new.model_dump(), note=req.note, adapted_from=base.adapted_from,
                              previous=Version(text=base.text, evidence=base.evidence, evaluation=base.evaluation))
@@ -388,10 +480,9 @@ async def write_document(posting_id: str, req: WritingRequest, user: UserId) -> 
     async with _write_locks[user]:
         await _get_saved(user, posting_id)  # 쓰는 동안 공고를 뺐으면 되살리지 않는다
         docs = await asyncio.to_thread(store.get_documents, user, posting_id)  # 그사이 쓴 다른 문항을 지킨다
-        if req.question is None:
-            docs.resume = result
-        else:
-            docs.essays[req.question] = result
+        if req.question not in {q.text for q in writing.questions_of(docs)}:
+            raise HTTPException(409, "쓰는 동안 문항이 바뀌었어요. 다시 시도해 주세요.")
+        docs.essays[req.question] = result
         await asyncio.to_thread(store.put_documents, user, posting_id, docs)
     return result
 
@@ -407,7 +498,9 @@ async def run_interview(posting_id: str, req: InterviewRequest, user: UserId) ->
     now = docs.interview
     before = now.model_copy(deep=True) if now else None
     if req.action == "start":
-        now = await _ai(interview.start(saved, spec, docs))
+        history = await asyncio.to_thread(store.list_saved, user)
+        asked = [q for s in history if s.record for q in s.record.interview_questions][:30]
+        now = await _ai(interview.start(saved, spec, docs, asked))
     else:
         if now is None or now.report:
             raise HTTPException(409, "진행 중인 면접이 없어요. 새로 시작해 주세요.")
@@ -415,7 +508,7 @@ async def run_interview(posting_id: str, req: InterviewRequest, user: UserId) ->
             if not req.answer.strip():
                 raise HTTPException(422, "답변을 입력해 주세요.")
             if now.turns[-1].answer is None:  # 피드백만 실패했으면 답은 이미 저장돼 있다
-                await _ai(interview.answer(saved, now, req.answer.strip()))
+                await _ai(interview.answer(saved, now, req.answer.strip(), req.signals))
         elif not any(t.answer for t in now.turns):
             raise HTTPException(409, "답변을 하나 이상 한 뒤에 끝낼 수 있어요.")
 

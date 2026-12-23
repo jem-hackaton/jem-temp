@@ -72,12 +72,12 @@ export function CalendarExport({ cards, postings }: { cards: PlanCard[]; posting
 
   if (events.length === 0) return null;
   return (
-    <div className="mt-10">
+    <div className="mt-4">
       <Button variant="outline" aria-expanded={open} disabled={busy} onClick={toggleOpen}>
         캘린더에 등록
       </Button>
       {open && (
-        <section aria-label="캘린더 등록" className="panel mt-4 p-5 sm:p-10">
+        <section aria-label="캘린더 등록" className="panel mt-4 p-5 sm:p-8">
           <h2 className="section-title">
             {selected.length === 0
               ? "등록할 일정을 골라 주세요."

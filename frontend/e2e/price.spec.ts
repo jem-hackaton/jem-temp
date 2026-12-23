@@ -23,7 +23,7 @@ test("공고 2개 담기 → 가격 → 공통 준비 완료 → 둘 다 할인 
   const before = (await plan()).prices[0].current;
   for (const name of ["누리페이", "다온커머스"]) await expect(price(name).locator("strong")).toHaveText(`${before}시간`);
   await price("누리페이").getByText("영수증 보기").click();
-  await expect(price("누리페이").getByText("기본 이력서 만들기")).toBeVisible();
+  await expect(price("누리페이").getByText("자소서 공통 문항 쓰기")).toBeVisible();
   expect(await fits()).toBe(true);
 
   await page.goto("/plan");
@@ -34,18 +34,18 @@ test("공고 2개 담기 → 가격 → 공통 준비 완료 → 둘 다 할인 
   await budget.getByRole("button", { name: "4시간", exact: true }).click();
   await expect(budget).toContainText("1월 29일까지 152시간");
   await expect(page.getByRole("heading", { name: "누리페이 지원서 제출하기" })).toBeVisible();
-  await page.getByRole("button", { name: "기본 이력서 만들기 시작" }).click();
-  await page.getByRole("button", { name: "기본 이력서 만들기 완료" }).click();
+  await page.getByRole("button", { name: "자소서 공통 문항 쓰기 시작" }).click();
+  await page.getByRole("button", { name: "자소서 공통 문항 쓰기 완료" }).click();
   await expect(page.getByText("공고 2개의 가격이 내려갔어요")).toBeVisible();
-  await expect(page.getByText(`예상 ${before}시간 → ${before - 4}시간`)).toHaveCount(2);
+  await expect(page.getByText(`예상 ${before}시간 → ${before - 6}시간`)).toHaveCount(2);
   expect(await fits()).toBe(true);
 
   await page.goto("/saved");
-  for (const name of ["누리페이", "다온커머스"]) await expect(price(name)).toContainText("이미 한 준비로 4시간 할인");
+  for (const name of ["누리페이", "다온커머스"]) await expect(price(name)).toContainText("이미 한 준비로 6시간 할인");
   expect(await fits()).toBe(true);
 
   await page.goto("/status");
   await page.getByRole("button", { name: "누리페이 1차 서류 불합격", exact: true }).click();
-  await expect(page.getByRole("list", { name: "남은 공고" })).toContainText(`이미 한 준비로 4시간 할인, 예상 ${before - 4}시간이면 지원 가능`);
+  await expect(page.getByRole("list", { name: "남은 공고" })).toContainText(`이미 한 준비로 6시간 할인, 예상 ${before - 6}시간이면 지원 가능`);
   expect(await fits()).toBe(true);
 });

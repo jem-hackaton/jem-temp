@@ -9,20 +9,20 @@ export function PriceTag({ price, name }: { price: Price; name: string }) {
         <span className="text-lg font-semibold">예상</span>
         {price.discount > 0 && (
           <>
-            <s className="text-2xl text-muted-foreground tabular-nums">
+            <s className="text-2xl text-white/75 tabular-nums">
               <span className="sr-only">할인 전 </span>
               {price.full}시간
             </s>
-            <span aria-hidden className="text-2xl text-muted-foreground">
+            <span aria-hidden className="text-2xl text-white/75">
               →
             </span>
           </>
         )}
-        <strong className="font-display text-6xl leading-none font-normal whitespace-nowrap text-brand sm:text-7xl">{price.current}시간</strong>
+        <strong className="text-5xl leading-none font-semibold tracking-[-0.045em] whitespace-nowrap">{price.current}시간</strong>
       </p>
       {price.discount > 0 && <p className="mt-2 font-semibold text-brand">이미 한 준비로 {price.discount}시간 할인</p>}
       {price.interview_hours > 0 && (
-        <p className="mt-1 text-sm text-muted-foreground">합격하면 면접 준비 +{price.interview_hours}시간</p>
+        <p className="mt-1 text-sm text-white/75">합격하면 면접 준비 +{price.interview_hours}시간</p>
       )}
       <details className="mt-3 max-w-md text-sm">
         <summary className="cursor-pointer font-medium">영수증 보기</summary>
@@ -33,7 +33,7 @@ export function PriceTag({ price, name }: { price: Price; name: string }) {
                 <span className="min-w-0 break-keep">
                   {i.title}
                   {i.done && <span className="ml-2 font-semibold text-brand">완료</span>}
-                  {i.reduced && <span className="ml-2 text-muted-foreground">줄어든 시간</span>}
+                  {i.reduced && <span className="ml-2 text-white/75">줄어든 시간</span>}
                 </span>
                 <span className="shrink-0 tabular-nums">{i.hours}시간</span>
               </li>

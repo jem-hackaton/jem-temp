@@ -2,6 +2,7 @@
 
 import pytest
 
+import app.jobs.plan as plan
 import app.jobs.study as study
 from app.jobs.store import get_store
 from app.jobs.study import DraftLesson, DraftStudy
@@ -34,7 +35,7 @@ def llm(monkeypatch):
     async def generate(prompt, schema, system=None):
         calls.append(schema)
         if schema is DraftStudy:
-            return DraftStudy.model_validate({"days": [{"title": f"{n}일", "tasks": ["하기"] * 6} for n in range(12)]})
+            return DraftStudy.model_validate({"days": [{"title": f"{n}일", "tasks": ["하기"] * 6, "site_ids": ["dockerfile", "지어낸-사이트"]} for n in range(12)]})
         q = {"question": "?", "choices": ["가", "나", "다", "라"], "answer": 1, "explanation": "이유"}
         return DraftLesson.model_validate({"summary": ["핵심"], "problems": [], "site_ids": ["docker", "지어낸-사이트"],
                                            "quiz": [{**q, "answer": 9}, q, q, q]})
@@ -46,6 +47,7 @@ def test_days_follow_card_hours_and_start_the_card(client, llm):
     assert client.get(URL, headers=A).json()["study"] is None
     v = client.post(URL, headers=A).json()
     assert len(v["study"]["days"]) == 2 and v["card"]["status"] == "doing"  # 8시간 = 하루 4시간씩 이틀
+    assert [s["url"] for s in v["study"]["days"][0]["sites"]] == ["https://docs.docker.com/learn/content/write-your-first-dockerfile/"]
     client.post(URL, headers=A)
     assert llm == [DraftStudy]  # 다시 열어도 새로 만들지 않는다
 
@@ -85,3 +87,19 @@ def test_only_study_cards(client, llm):
     assert client.post("/api/plan/cards/submit:a/study", headers=A).status_code == 404
     assert client.post("/api/plan/cards/test:a/study", headers=A).status_code == 200  # 저장 전인 코딩테스트 카드도 된다
     assert client.post(f"{URL}/0", headers=A).status_code == 404  # 루틴을 먼저 만들어야 한다
+
+
+def test_plan_shows_todays_part_and_hides_it_when_done(client, llm, monkeypatch):
+    today = lambda: client.get("/api/plan", headers=A).json()["today"]  # noqa: E731
+    assert today() == []  # 시작하지 않은 공부는 나오지 않는다
+    monkeypatch.setattr(study, "today", lambda: "2027-01-01")
+    monkeypatch.setattr(plan, "today", lambda: "2027-01-01")
+    client.post(URL, headers=A)
+    assert [(t["card_id"], t["number"], t["total"], t["late"]) for t in today()] == [("docker", 1, 2, 0)]
+    client.post(f"{URL}/0", headers=A)
+    client.post(f"{URL}/0/quiz", json={"answers": [1, 1, 1]}, headers=A)
+    assert today() == []  # 2일차는 내일 분량이다
+    monkeypatch.setattr(plan, "today", lambda: "2027-01-04")
+    assert [(t["number"], t["late"]) for t in today()] == [(2, 2)]
+    client.patch("/api/plan/cards/docker", json={"status": "done"}, headers=A)
+    assert today() == []

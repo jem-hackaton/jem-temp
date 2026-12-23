@@ -94,7 +94,8 @@ export function usePlan() {
   const closeDrops = () => setDrops([]);
   const decideReuse = (id: string, apply: boolean) => send(`/api/plan/cards/${encodeURIComponent(id)}/reuse`, { apply });
   const transfer = (from_id: string, to_id: string) => send("/api/plan/transfer", { from_id, to_id });
+  const addCert = (examId: string, posting_ids: string[]) => send(`/api/plan/certs/${encodeURIComponent(examId)}`, { posting_ids });
 
   const cards = plan?.cards.map((c) => (moving.has(c.id) ? { ...c, status: moving.get(c.id)! } : c));
-  return { plan, cards, error, syncing, drops, closeDrops, move, setDaily, decideReuse, transfer, reload: load };
+  return { plan, cards, error, syncing, drops, closeDrops, move, setDaily, decideReuse, transfer, addCert, reload: load };
 }

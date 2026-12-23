@@ -73,7 +73,7 @@ def test_second_posting_merges_into_existing_card_and_keeps_status(client, monke
     assert "Docker 익히기" in prompts[0]
     assert (merged["posting_ids"], merged["status"], merged["saved_hours"]) == (["a", "b"], "doing", 8)
     assert merged["due"] == "2027-01-07"  # 더 빠른 b 마감 기준으로 당겨진다
-    common = 4 + 6 // 2 + 4  # 공통 이력서, 자소서, 면접도 두 번째 공고에서는 다시 하지 않는다
+    common = 6 // 2 + 4  # 공통 자소서와 면접도 두 번째 공고에서는 다시 하지 않는다
     assert (second["saved_hours"], second["needs_sync"]) == (8 + common, False)
 
 
@@ -113,15 +113,15 @@ def test_llm_failure_keeps_plan(client, monkeypatch):
 
 def test_finished_common_work_is_not_repeated_for_the_next_company(client):
     put(saved("a"))
-    for kind in ("resume", "essay", "interview"):
+    for kind in ("essay", "interview"):
         client.patch(f"/api/plan/cards/common:{kind}", json={"status": "done"}, headers=A)
     put(saved("b"), saved("camp", type="bootcamp"), saved("contest", type="contest"))
     v = client.get("/api/plan", headers=A).json()
     common = {c["id"]: c for c in v["cards"] if c["common_for"]}
-    assert {c["status"] for c in common.values()} == {"done"} and len(common) == 3
+    assert {c["status"] for c in common.values()} == {"done"} and len(common) == 2
     assert sorted(common["common:essay"]["posting_ids"]) == ["a", "b", "camp"]
     left = {x["posting_id"]: x["remaining"] for x in v["lines"]}
-    assert left == {"a": 4, "b": 4, "camp": 2, "contest": 2}  # 회사마다 새로 할 것만 남는다
+    assert left == {"a": 3, "b": 3, "camp": 2, "contest": 2}  # 회사마다 새로 할 것만 남는다
 
 
 def test_common_question_joins_common_card_but_motive_does_not(client, monkeypatch):
@@ -141,9 +141,15 @@ def test_common_question_joins_common_card_but_motive_does_not(client, monkeypat
 
 # ---------- 카드 구성과 날짜 ----------
 
+def test_plan_saved_before_resume_removal_still_loads():
+    old = {"id": "resume:a", "kind": "resume", "title": "이력서 맞추기", "hours": 3, "steps": [], "status": "done"}
+    kept = card().model_dump()
+    assert [c.id for c in Plan.model_validate({"cards": [old, kept]}).cards] == ["c1"]
+
+
 def test_fixed_cards_follow_posting_type():
     kinds = lambda **k: {c.kind for c in view([], [saved(**k)])[0].cards}  # noqa: E731
-    assert kinds() == {"resume", "essay", "interview", "submit"}
+    assert kinds() == {"essay", "interview", "submit"}
     assert "essay:a" not in {c.id for c in view([], [saved(questions=["지원 동기"])])[0].cards}  # 문항별 카드가 따로 있다
     assert kinds(type="bootcamp") == {"essay", "submit"}
     assert kinds(type="contest") == {"work", "submit"}
@@ -228,10 +234,10 @@ def prices(v):
 def test_shared_work_counts_once_and_finishing_it_discounts_every_posting():
     two = [saved("a", gaps=["Docker"]), saved("b", gaps=["Docker"])]
     before, _ = view([card(ids=("a", "b"))], two)
-    company = 1 + 2 + 1  # 이력서 맞추기, 지원 동기, 제출. 회사별 면접은 합격한 뒤의 일이다
-    full = 8 + 4 + 6 + company  # Docker, 공통 이력서, 자소서
+    company = 2 + 1  # 지원 동기, 제출. 회사별 면접은 합격한 뒤의 일이다
+    full = 8 + 6 + company  # Docker, 공통 자소서
     assert [(p.full, p.discount, p.current, p.interview_hours) for p in before.prices] == [(full, 0, full, 4 + 2)] * 2
-    assert before.budget.needed == 8 + 4 + 6 + company * 2  # 함께 쓰는 카드는 한 번만
+    assert before.budget.needed == 8 + 6 + company * 2  # 함께 쓰는 카드는 한 번만
 
     after, _ = view([card(ids=("a", "b"), status="done")], two)
     assert [(p.discount, p.current, p.discounted) for p in after.prices] == [(8, full - 8, ["c1"])] * 2
@@ -279,6 +285,6 @@ def test_cards_without_dates_follow_preparation_order_and_show_the_company():
     a.posting.org = "아이펠"
     v, c = view([card()], [a])
     order = [x.kind for x in v.cards]
-    assert order == ["study", "resume", "resume", "essay", "essay", "submit", "interview", "interview"]
+    assert order == ["study", "essay", "essay", "submit", "interview", "interview"]
     assert c["submit:a"].title == "아이펠 지원서 제출하기"
-    assert c["common:resume"].title == "기본 이력서 만들기" and c["c1"].title == "c1"
+    assert c["common:essay"].title == "자소서 공통 문항 쓰기" and c["c1"].title == "c1"

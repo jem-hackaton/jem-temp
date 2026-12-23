@@ -21,7 +21,7 @@ from app.auth import current_user  # noqa: E402
 from app.jobs.store import get_store  # noqa: E402
 from app.main import app  # noqa: E402
 
-DONE = ("기본 이력서", "자소서 공통", "Docker")  # frontend/e2e/transfer.spec.ts 와 같아야 한다
+DONE = ("자소서 공통", "면접 공통", "Docker")  # frontend/e2e/transfer.spec.ts 와 같아야 한다
 demo = json.loads((ROOT.parent / "frontend/src/lib/demo.json").read_text(encoding="utf-8"))
 assert get_store().kind == "memory"
 app.dependency_overrides[current_user] = lambda: "00000000-0000-4000-8000-00000000000a"
@@ -49,7 +49,7 @@ def register(text: str) -> tuple[str, dict]:
 
 
 with TestClient(app) as client:
-    call("PUT", "/api/spec", call("POST", "/api/spec/parse", {"text": demo["spec"]}))
+    call("PUT", "/api/spec", demo["spec"])
     a, view = register(demo["postings"][0]["text"])
     done = [c for c in view["cards"] if any(w in c["title"] for w in DONE)]
     assert len(done) == len(DONE), "끝낼 카드 3개를 찾지 못했다"

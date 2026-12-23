@@ -5,7 +5,7 @@ import { signIn } from "./login";
 
 // API를 흉내 내지 않고 실제 백엔드를 쓴다. LLM 답은 녹화본(fixtures/e2e_cache)이고 저장은 메모리다
 const API = "http://localhost:8000/api";
-const DONE = ["기본 이력서", "자소서 공통", "Docker"]; // backend/scripts/record_transfer_demo.py 와 같아야 한다
+const DONE = ["자소서 공통", "면접 공통", "Docker"]; // backend/scripts/record_transfer_demo.py 와 같아야 한다
 
 async function register(page: Page, label: string, total: number) {
   await page.goto("/saved");
@@ -26,7 +26,6 @@ test("A사 등록 → 3개 완료 → B사 등록 → 재사용 적용 → 불�
 
   await page.goto("/spec");
   await page.getByRole("button", { name: "예시로 채우기" }).click();
-  await page.getByRole("button", { name: "항목별로 정리" }).click();
   await page.getByRole("button", { name: "스펙 저장" }).click();
   await expect(page.getByText("저장했어요.")).toBeVisible();
 
@@ -66,7 +65,7 @@ test("A사 등록 → 3개 완료 → B사 등록 → 재사용 적용 → 불�
 
   // 메인은 담은 공고가 있어도 소개 화면이다
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("취업 준비가 일정이 돼요");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("하나로 잇는 취업 준비");
   await page.getByRole("link", { name: "지원 현황", exact: true }).click();
 
   // 1차에 합격해야 2차 결과를 적을 수 있고, 단계를 더할 수 있다. 어느 단계든 떨어지면 그 회사는 불합격이다
