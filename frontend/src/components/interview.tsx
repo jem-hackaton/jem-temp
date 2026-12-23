@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { ScoreMark } from "@/components/score-mark";
 import { Button } from "@/components/ui/button";
 import { request } from "@/lib/api";
@@ -110,6 +111,24 @@ function Report({ report }: { report: NonNullable<Interview["report"]> }) {
         </div>
       )}
     </section>
+  );
+}
+
+/** 끝난 면접의 결과: 총평과 답변별 피드백 */
+export function InterviewResult({ interview, children }: { interview: Interview; children?: ReactNode }) {
+  if (!interview.report) return null;
+  return (
+    <>
+      <Report report={interview.report} />
+      <div className="panel space-y-8 p-5 sm:p-8">
+        <ol className="space-y-8">
+          {interview.turns.map((t, i) => (
+            <Turn key={i} turn={t} number={i + 1} />
+          ))}
+        </ol>
+        {children}
+      </div>
+    </>
   );
 }
 
@@ -355,19 +374,11 @@ export function InterviewRoom({
         </div>
       )}
       {interview?.report && (
-        <>
-          <Report report={interview.report} />
-          <div className="panel space-y-8 p-5 sm:p-8">
-            <ol className="space-y-8">
-              {interview.turns.map((t, i) => (
-                <Turn key={i} turn={t} number={i + 1} />
-              ))}
-            </ol>
-            <Button variant="outline" onClick={() => void begin()} disabled={!!busy}>
-              새 질문으로 다시 하기
-            </Button>
-          </div>
-        </>
+        <InterviewResult interview={interview}>
+          <Button variant="outline" onClick={() => void begin()} disabled={!!busy}>
+            새 질문으로 다시 하기
+          </Button>
+        </InterviewResult>
       )}
       {room}
       {status}

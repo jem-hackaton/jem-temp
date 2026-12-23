@@ -1,0 +1,4 @@
+{
+ "needed": true,
+ "question": "Spring Boot에서 Redis 캐시를 어떤 방식으로 적용했고, 메뉴 조회 시 캐시 미스는 어떻게 처리하셨나요?"
+}
