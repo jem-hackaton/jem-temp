@@ -42,7 +42,7 @@
 | `stairs` | 지원 현황 |
 | `chairs` | 모의 심사 |
 | `mic` | AI 면접, 면접 준비, 소개의 서류와 면접 카드 |
-| `rings` | 친구, 준비 다시 쓰기 |
+| `rings` | 크루, 준비 다시 쓰기 |
 
 ## 클래스
 
@@ -79,7 +79,7 @@
 
 ## 움직임
 
-- 뚜렷한 움직임은 세 장면에만 쓴다 (ADR 0026): 순위 상승 `RankClimb`, 카드 합치기 `MergeStory`, 준비 완료 `PriceDrops`.
+- 뚜렷한 움직임은 네 장면에만 쓴다 (ADR 0026, 0030): 순위 상승 `RankClimb`, 카드 합치기 `MergeStory`, 준비 완료 `PriceDrops`, 크루 열차 `Train`.
 - 나머지는 짧고 옅은 CSS로 둔다. 화면 등장(`rise`, `Page`에 들어 있음), 버튼 눌림(`button-press`), 점수 원(`score-fill`)을 다시 쓴다.
 - 장면을 만들 때는 `components/motion.tsx`의 `EASE`, `SPRING`과 `motion/react-m`의 `m`을 쓴다. `motion.div`는 오류가 난다.
 - 숫자는 실제 값이나 예시라고 밝힌 값만 움직인다.

@@ -20,6 +20,7 @@ export function SiteHeader() {
     { href: "/committee", label: "모의 심사" },
     { href: "/interview", label: "AI 면접" },
     { href: "/status", label: "지원 현황" },
+    { href: "/crew", label: "크루" },
   ];
   const nav = useRef<HTMLElement>(null);
 

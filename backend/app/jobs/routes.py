@@ -8,7 +8,6 @@ import logging
 import uuid
 from collections import defaultdict
 from collections.abc import Awaitable, Callable
-from datetime import datetime
 from typing import TypeVar
 
 from fastapi import APIRouter, HTTPException, Query, Response, UploadFile
@@ -16,7 +15,7 @@ from fastapi import APIRouter, HTTPException, Query, Response, UploadFile
 from app.auth import UserId
 from app.jobs import analysis, certs, insights, interview, optimize, plan, portfolio, recycle, reuse, study, writing
 from app.jobs.collected import merge
-from app.jobs.sources import KST, collected, load_postings, valid_day
+from app.jobs.sources import collected, load_postings, now as _now, valid_day
 from app.jobs.store import get_store
 from app.schemas import (AnalyzeRequest, ApplyRecord, Card, CardUpdate, CertRequest, CertSuggestion, Documents, DocumentsView,
                          EssayQuestion, EssayQuestionInput, ExamId, ImportRequest, Insights, InterviewRequest,
@@ -35,10 +34,6 @@ async def _ai(work: Awaitable[T]) -> T:
     except Exception as e:
         log.exception("LLM 작업 실패")
         raise HTTPException(502, "AI 분석에 실패했어요. 잠시 후 다시 시도해 주세요.") from e
-
-
-def _now() -> str:
-    return datetime.now(KST).isoformat()
 
 
 async def _get_saved(user: str, posting_id: str) -> SavedPosting:
@@ -271,6 +266,8 @@ async def move_card(card_id: str, req: CardUpdate, user: UserId) -> PlanView:
                 raise HTTPException(404, "카드를 찾을 수 없어요. 일정을 새로 고쳐 주세요.")
             current.cards.append(card)
         if req.status:
+            if req.status == "done" and card.status != "done":
+                current.done_at[card_id] = _now()
             card.status = req.status
             if req.status != "done":  # 끝낸 것을 취소하면 그 기록도 뺀다
                 current.records.pop(card_id, None)

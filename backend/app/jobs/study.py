@@ -13,7 +13,7 @@ from pydantic import BaseModel
 
 from app.config import FIXTURES_DIR
 from app.jobs.analysis import UNTRUSTED, spec_items
-from app.jobs.sources import today
+from app.jobs.sources import now, today
 from app.llm.client import generate_structured
 from app.schemas import Card, CardKind, Plan, Site, Spec, Study, StudyDay, StudyGuide, StudyStep, StudyTask
 
@@ -138,6 +138,8 @@ async def create(card: Card, spec: Spec | None, daily: int) -> Study:
 def _sync_card(plan: Plan, card: Card) -> None:
     """모든 날을 끝내면 카드를 완료로, 다시 풀리면 진행 중으로 바꾼다."""
     if all(d.done for d in plan.studies[card.id].days):
+        if card.status != "done":
+            plan.done_at[card.id] = now()
         card.status = "done"
     elif card.status == "done":
         card.status = "doing"
