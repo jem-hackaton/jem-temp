@@ -112,6 +112,21 @@ async def generate_structured(prompt: str, schema: type[T], system: str | None =
     return result
 
 
+async def search_structured(prompt: str, schema: type[T], system: str, blocked_domains: list[str]) -> tuple[T, set[str]]:
+    """웹 검색으로 찾은 내용을 Pydantic 모델로 받고, 검색 도구가 실제로 연 주소를 함께 돌려준다.
+
+    LLM_PROVIDER와 상관없이 OpenAI를 쓴다. 공고 수집 스크립트 전용이라 데모 모드는 지원하지 않는다.
+    """
+    response = await get_openai_client().responses.parse(
+        model=get_settings().openai_model, instructions=system, input=prompt, text_format=schema, store=False, timeout=120,
+        tools=[{"type": "web_search", "filters": {"blocked_domains": blocked_domains},
+                "user_location": {"type": "approximate", "country": "KR"}}])
+    if response.output_parsed is None:
+        raise RuntimeError(f"웹 검색 응답 실패 (status={response.status})")
+    actions = [o.action for o in response.output if o.type == "web_search_call"]
+    return response.output_parsed, {a.url for a in actions if a.type in ("open_page", "find_in_page") and a.url}
+
+
 async def generate_speech(text: str, voice: str, style: str) -> bytes:
     """글을 사람 목소리(mp3)로 바꾼다. LLM_PROVIDER와 상관없이 OpenAI를 쓴다. 데모 모드 지원."""
     settings = get_settings()

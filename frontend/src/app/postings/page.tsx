@@ -1,8 +1,7 @@
 "use client";
 
 import { Search } from "lucide-react";
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import papers from "@/art/papers.webp";
+import { useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Dday } from "@/components/dday";
 import { Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
@@ -15,8 +14,26 @@ import type { PlanCard, PlanView, Posting, PostingType, SavedPosting } from "@/l
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 10;
+// 화면에 들어올 때마다 하나를 무작위로 보여 준다. count는 공고를 불러오기 전에는 없다
+const TITLES: ((count?: number) => string)[] = [
+  (count) => (count === undefined ? "오늘 지원할 수 있는 공고" : `오늘 지원할 수 있는 공고 ${count}개`),
+  (count) => (count === undefined ? "공고를 한곳에 모았어요" : `공고 ${count}개, 한곳에 모았어요`),
+  () => "준비할 공고를 골라 보세요",
+  () => "여기서 취뽀할 곳을 찾아요",
+];
+const randomTitle = () => TITLES[Math.floor(Math.random() * TITLES.length)];
+let currentTitle = randomTitle();
+// 화면을 떠날 때 다음에 보여 줄 문구를 골라 둔다
+function subscribeTitle(onChange: () => void) {
+  onChange();
+  return () => {
+    currentTitle = randomTitle();
+  };
+}
 const NO_SAVED: SavedPosting[] = [];
 const NO_CARDS: PlanCard[] = [];
+// Next.js는 최근에 본 몇 화면의 상태만 남긴다. 여러 곳을 다녀와도 고른 직무가 남게 따로 기억한다 (새로고침하면 풀린다)
+let lastRoles: Role[] = [];
 const inRoles = (own: Role[], picked: Role[]) => picked.length === 0 || picked.some((r) => own.includes(r));
 // 직무를 고르면 채용과 인턴 위주로 보여 준다. 부트캠프와 동아리는 유형을 골랐을 때만 나온다
 const isExtra = (p: Posting) => p.type === "bootcamp" || p.type === "club";
@@ -53,6 +70,7 @@ function Row({ posting, matched, preps }: { posting: Posting; matched: string[];
             {posting.org && <span className="font-medium text-foreground"> {posting.org}</span>}
           </p>
           <h2 className="mt-1.5 text-xl leading-snug font-semibold tracking-[-0.01em] break-keep group-hover:underline">{posting.title}</h2>
+          {posting.closed && <p className="mt-1.5 text-sm font-medium text-urgent">마감된 것 같아요. 지원 페이지가 없어졌어요.</p>}
           {matched.length > 0 && (
             <p className="mt-3 text-sm font-medium text-brand">내 스펙과 겹침: {matched.slice(0, 6).join(", ")}</p>
           )}
@@ -66,7 +84,7 @@ function Row({ posting, matched, preps }: { posting: Posting; matched: string[];
           {Object.entries(posting.details).map(([k, v]) => (
             <div key={k} className="grid gap-x-4 sm:grid-cols-[5rem_1fr]">
               <dt className="text-muted-foreground">{k}</dt>
-              <dd className="whitespace-pre-line">{v}</dd>
+              <dd className="min-w-0 wrap-anywhere whitespace-pre-line">{v}</dd>
             </div>
           ))}
           <div className="grid gap-x-4 sm:grid-cols-[5rem_1fr]">
@@ -106,8 +124,9 @@ function Chip({ label, count, on, onClick }: { label: string; count?: number | s
       aria-pressed={on}
       onClick={onClick}
       className={cn(
-        "flex h-11 shrink-0 items-center gap-2 rounded-full border border-foreground/12 bg-foreground/5 px-4 text-sm font-semibold whitespace-nowrap outline-none hover:bg-foreground/12 focus-visible:ring-3 focus-visible:ring-ring",
-        on && "border-transparent bg-paper text-ink hover:bg-paper not-dark:bg-primary not-dark:text-white not-dark:hover:bg-primary not-dark:hover:text-white",
+        "flex h-11 shrink-0 items-center gap-2 rounded-full border border-input bg-white/75 px-4 text-sm font-semibold whitespace-nowrap outline-none hover:bg-accent dark:border-foreground/12 dark:bg-foreground/5 dark:hover:bg-foreground/12 focus-visible:ring-3 focus-visible:ring-ring",
+        on && "border-transparent bg-paper text-ink hover:bg-paper dark:border-transparent dark:bg-paper dark:hover:bg-paper not-dark:bg-primary not-dark:text-white not-dark:hover:bg-primary not-dark:hover:text-white",
+        count === 0 && !on && "opacity-60",
       )}
     >
       {label} {count !== undefined && <span className={cn("tabular-nums", on ? "text-primary not-dark:text-white" : "text-brand")}>{count}</span>}
@@ -118,12 +137,14 @@ function Chip({ label, count, on, onClick }: { label: string; count?: number | s
 export default function BoardPage() {
   const { board, me, loadError, analyzing } = useApp();
   const [type, setType] = useState<PostingType | "all">("all");
-  const [roles, setRoles] = useState<Role[]>([]); // 비어 있으면 모든 직무
+  const [roles, setRoles] = useState<Role[]>(() => lastRoles); // 비어 있으면 모든 직무
   const [withUnknown, setWithUnknown] = useState(false); // 직무가 적혀 있지 않은 공고도 함께 보기
   const [query, setQuery] = useState("");
   const [sortChoice, setSort] = useState<"match" | "deadline" | null>(null);
   const [page, setPage] = useState(1);
   const [cards, setCards] = useState(NO_CARDS);
+  // 서버가 그린 화면과 어긋나지 않게 문구는 브라우저에서만 고른다. 그전에는 빈 줄로 자리만 잡는다
+  const title = useSyncExternalStore(subscribeTitle, () => currentTitle, () => null);
   const listTop = useRef<HTMLDivElement>(null);
   const search = useDeferredValue(query.trim().toLowerCase());
   const spec = me?.spec ?? null;
@@ -186,6 +207,7 @@ export default function BoardPage() {
   const desired = desiredRoles(spec?.desired_roles ?? []);
   const desiredOn = desired.length > 0 && desired.length === roles.length && desired.every((r) => roles.includes(r));
   function pickRoles(next: Role[]) {
+    lastRoles = next;
     setRoles(next);
     if (next.length === 0) setWithUnknown(false);
     setPage(1);
@@ -199,8 +221,8 @@ export default function BoardPage() {
 
   return (
     <Page
-      art={papers}
-      title={`지금 지원할 수 있는 공고${board ? ` ${board.postings.length}개` : ""}`}
+      art="magnifier"
+      title={title?.(board?.postings.length) ?? "\u00a0"}
       lead={board ? `3일 안에 마감되는 공고 ${closing}개` : loadError ? "공고를 불러오지 못했어요" : "공고를 불러오는 중"}
     >
           <div className="relative">

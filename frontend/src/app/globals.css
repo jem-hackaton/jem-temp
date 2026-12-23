@@ -57,11 +57,11 @@
   color-scheme: light;
   --radius: 0.75rem;
   --brand: #1a4fe0; /* 밝은 바탕 위의 강조 글자와 링크 */
-  --tint: rgb(20 60 160 / 0.05); /* 카드 안의 옅은 면 */
-  --paper: #d8e4ff; /* 고른 항목과 눈에 띄는 숫자 카드 */
+  --tint: rgb(213 228 255 / 0.5); /* 카드 안의 옅은 면 */
+  --paper: #dce8ff; /* 고른 항목과 눈에 띄는 숫자 카드 */
   --ink: #05070d;
   --urgent: #cc1f3d;
-  --background: #edf2ff;
+  --background: #f5f8ff;
   --foreground: #0b1224;
   --card: #fff;
   --card-foreground: #0b1224;
@@ -69,23 +69,23 @@
   --popover-foreground: #0b1224;
   --primary: #1a4fe0;
   --primary-foreground: #fff;
-  --secondary: #e2eaff;
+  --secondary: #e5edff;
   --secondary-foreground: #0b1224;
-  --muted: rgb(11 18 36 / 0.07);
+  --muted: #e6eeff;
   --muted-foreground: #55617a;
-  --accent: #e2eaff;
+  --accent: #e1ebff;
   --accent-foreground: #0b1224;
   --destructive: #cc1f3d;
-  --border: rgb(26 60 160 / 0.14);
-  --input: rgb(11 18 36 / 0.22);
+  --border: rgb(48 91 180 / 0.18);
+  --input: rgb(48 91 180 / 0.28);
   --ring: #3d74ff;
-  --panel-from: #fff;
-  --panel-to: #fff;
-  --glass: rgb(255 255 255 / 0.85);
-  --glass-border: rgb(11 18 36 / 0.12);
-  --glow: rgb(20 72 255 / 0.18);
+  --panel-from: rgb(255 255 255 / 0.93);
+  --panel-to: rgb(244 249 255 / 0.72);
+  --glass: rgb(255 255 255 / 0.76);
+  --glass-border: rgb(61 110 208 / 0.2);
+  --glow: rgb(83 139 255 / 0.1);
   /* 카드와 그림 머리를 바탕에서 띄우는 파란 그림자. 다크에는 없다 */
-  --lift: 0 1px 2px rgb(11 18 36 / 0.05), 0 20px 44px -24px rgb(26 79 224 / 0.38);
+  --lift: inset 0 1px 0 rgb(255 255 255 / 0.95), 0 2px 5px rgb(37 81 160 / 0.04), 0 18px 44px -22px rgb(43 91 188 / 0.25);
   --control: #fff;
   --trunk: #1f5bff;
   --closed: #7a859c;
@@ -99,7 +99,7 @@
   --line-8: #d44a37;
 }
 
-/* 다크모드. 라이트에서도 그림이 깔린 구역은 dark 클래스를, 파란 feature 카드는 이 색을 쓴다 */
+/* 다크모드. 파란 feature 카드는 모드와 관계없이 이 색을 쓴다 */
 .dark,
 .feature {
   color-scheme: dark;
@@ -208,4 +208,73 @@ body::before {
 }
 @utility feature-title {
   @apply text-2xl leading-snug font-bold tracking-[-0.015em] break-keep sm:text-3xl sm:leading-snug;
+}
+
+/* 낮의 유리는 밝은 윗선과 파란 그림자로 띄운다 */
+html:not(.dark) .panel {
+  border-color: var(--glass-border);
+  backdrop-filter: blur(18px);
+}
+html:not(.dark) .glass {
+  box-shadow: var(--lift);
+}
+html:not(.dark) .paper {
+  box-shadow: inset 0 1px 0 #fff, var(--lift);
+}
+html:not(.dark) .feature .glass {
+  box-shadow: none;
+}
+html:not(.dark) .feature {
+  background-image: linear-gradient(135deg, #2f6bff, #1440e0 55%, #1748ca);
+}
+
+/* 테마 전환 때만 기본 교차 페이드를 끈다 */
+html[data-theme-transition] * {
+  transition: none !important;
+}
+html[data-theme-transition]::view-transition-group(root),
+html[data-theme-transition]::view-transition-old(root),
+html[data-theme-transition]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-theme-transition]::view-transition-old(root) {
+  z-index: 1;
+}
+html[data-theme-transition]::view-transition-new(root) {
+  z-index: 2;
+}
+html[data-theme-transition]::view-transition {
+  pointer-events: none;
+}
+
+/* 화면이 열리면 제목과 카드가 차례로 떠오른다. 끝나면 transform이 남지 않아 안쪽의 fixed와 유리 효과를 깨지 않는다 */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@property --score-fill {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+@keyframes score-fill {
+  from { --score-fill: 0%; }
+}
+.score-fill {
+  --score-fill: var(--score);
+  background: conic-gradient(var(--ring) var(--score-fill), var(--input) 0);
+}
+.button-press {
+  transition: color 150ms, background-color 150ms, border-color 150ms, box-shadow 150ms, opacity 150ms, transform 180ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rise,
+  .rise-children > :not(.fixed) {
+    animation: rise 400ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  .rise-children > :nth-child(2) { animation-delay: 60ms; }
+  .rise-children > :nth-child(3) { animation-delay: 120ms; }
+  .score-fill { animation: score-fill 700ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .button-press:active { transform: scale(0.98); transition-duration: 70ms; }
 }

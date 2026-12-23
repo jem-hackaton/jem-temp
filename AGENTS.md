@@ -116,7 +116,7 @@
   - `PUT /api/saved/{id}/record` `{result, stage, interview_questions, essay}`: 실제 지원 기록. `result`와 `stage`는 전형 단계(`stages`)에도 맞추고, 단계를 바꾸면 기록에도 맞춘다
   - `GET /api/insights`: 공고, 준비 카드, 경험, 자소서, 지원 기록을 이어서 찾은 것 (LLM 없이 계산, ADR 0018)
   - `PATCH /api/saved/{id}` `{rejected}` 또는 `{stages}`: 전형 단계(1차, 2차, n차)별 결과. 한 단계라도 불합격이면 `rejected`, 모두 합격이면 `passed`로 서버가 정한다. `GET /api/saved/{id}/recycle`: 남은 준비 시간. `POST` 같은 주소 → 그 준비로 갈 수 있는 공고와 추가 시간
-  - `/api/plan/cards/{id}/study`: `GET` 공부 루틴, `POST` 날짜별로 나누기, `POST .../{n}` 그날 학습지 만들기, `POST .../{n}/quiz` `{answers}` 채점. 학습 사이트는 `fixtures/study_sites.json`에서만 고른다
+  - `/api/plan/cards/{id}/study`: `GET` 공부 루틴, `POST` 전체 공부법과 날짜별 할 일 만들기, `PATCH .../{n}/tasks/{i}` `{done}` 할 일 체크, `PATCH .../{n}` `{done}` 할 일 목록이 없는 예전 루틴의 하루 끝내기 (ADR 0029). 학습 사이트는 `fixtures/study_sites.json`에서만 고른다
 - `GET /.well-known/poppy.json`: 개인 AI 에이전트용 공개 문서(Poppy 1.0). 공고 조회만 공개하고 사용자별 API는 넣지 않는다
 - SSE 이벤트 `type`: `session` | `step` | `text` | `text_reset` | `notice` | `approval_request` | `done` | `error`
   - `text_reset {chars}`: 방금 보낸 텍스트의 마지막 `chars` 글자(UTF-16 길이)를 지우라는 신호 (서버가 같은 턴을 재시도할 때)
@@ -183,6 +183,7 @@
 - **링커리어를 서버에서 불러오면 403** → curl로는 열려도 httpx 요청은 거절함 → 우회하지 않는다. 허용된 출처만 쓴다 (ADR 0009).
 - **로그인해도 `서버에 로그인 설정이 없어요`(503)** → 백엔드에 `SUPABASE_URL`/`SUPABASE_SECRET_KEY`가 없음 → 로컬과 Render에 넣는다. 프론트의 `NEXT_PUBLIC_SUPABASE_URL`과 같은 프로젝트여야 한다.
 - **백엔드 테스트의 `X-User-Id` 헤더** → 실제 서버는 받지 않고 `conftest.py`의 `login` 픽스처가 로그인한 사용자로 바꿔 줌 → 실제 토큰 확인은 `tests/test_auth.py`에서 한다.
+- **서버는 살아 있는데 화면에 `서버에 연결하지 못했어요`** → 처리하지 못한 500 응답에는 CORS 헤더가 없어 브라우저가 막음 (예: 부트텐트가 준 마감일 `2026-12-98`을 계산하다 `ValueError`) → Render 로그에서 실제 오류를 본다. 공고 마감일로 날짜를 계산할 때는 `sources.py`의 `valid_day`로 먼저 거른다.
 - **담은 공고와 스펙이 서버 재시작 후 사라짐** → `SUPABASE_URL`/`SUPABASE_SECRET_KEY`가 없으면 메모리에 저장함 → Supabase SQL Editor에서 `backend/sql/schema.sql`을 실행하고 환경 변수를 넣는다.
 
 - **포트폴리오를 올리면 503** → Supabase에 `portfolios` 버킷이 없음 → SQL Editor에서 `backend/sql/schema.sql`을 다시 실행한다 (여러 번 실행해도 안전하다).

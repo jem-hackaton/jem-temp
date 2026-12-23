@@ -20,6 +20,22 @@ cp .env.example .env.local
 npm run dev
 ```
 
+## 공고 수집
+
+채용·인턴 공고의 지원 요건을 웹 검색으로 찾아 Supabase에 저장한다 (ADR 0029). 필요할 때 로컬에서 실행한다.
+
+1. 처음 한 번 Supabase SQL Editor에서 `backend/sql/schema.sql`을 실행한다.
+2. `backend/.env`에 `OPENAI_API_KEY`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`를 넣는다. Supabase는 배포 서버와 같은 프로젝트여야 한다.
+3. `backend`에서 실행한다 (venv 활성화 상태).
+
+```bash
+python scripts/collect_postings.py --dry-run   # 대상 개수와 예상 비용만 보기
+python scripts/collect_postings.py --limit 5   # 5개만 찾기
+python scripts/collect_postings.py             # 전체 (공고당 약 $0.016)
+```
+
+이미 찾은 공고는 다시 찾지 않는다. 중간에 멈췄으면 같은 명령을 다시 실행한다. 서버 화면에는 최대 10분 뒤에 반영된다.
+
 ## 테스트
 
 ```bash

@@ -1,14 +1,16 @@
 "use client";
 
-import { Mic, Volume2 } from "lucide-react";
+import { Volume2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { MannerClips } from "@/components/manner-clips";
 import { ScoreMark } from "@/components/score-mark";
 import { Button } from "@/components/ui/button";
+import { VoiceBars, VoiceOrb } from "@/components/voice-visuals";
 import { request, requestBlob } from "@/lib/api";
 import type { Clip, ClipStore } from "@/lib/clips";
 import { MannerTracker } from "@/lib/manner";
+import { useMicLevel } from "@/lib/sound";
 import { useSpeech } from "@/lib/speech";
 import type { AnswerSignals, Interview, InterviewRequest, InterviewTurn } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -61,7 +63,7 @@ function Turn({ turn, number, clips = [] }: { turn: InterviewTurn; number: numbe
         <span className="text-3xl leading-none font-semibold text-brand">{number}</span> {turn.kind}
       </p>
       <p className="mt-3 text-xl leading-snug font-semibold break-keep sm:text-2xl">{turn.question}</p>
-      {turn.answer && <p className="mt-4 ml-auto w-fit max-w-[90%] rounded-2xl rounded-tr-md bg-primary px-6 py-4 whitespace-pre-wrap">{turn.answer}</p>}
+      {turn.answer && <p className="mt-4 ml-auto w-fit max-w-[90%] rounded-2xl rounded-tr-md bg-primary not-dark:text-primary-foreground px-6 py-4 whitespace-pre-wrap">{turn.answer}</p>}
       {turn.feedback && (
         <div className="mt-6 space-y-2 break-keep">
           <p className="text-lg font-semibold tabular-nums text-brand">{turn.feedback.score}점</p>
@@ -192,6 +194,7 @@ export function InterviewRoom({
   const answerStart = useRef(0);
   const speech = useSpeech();
   const voice = useVoice();
+  const mic = useMicLevel();
   const wakeLock = useRef<WakeLockSentinel | null>(null);
 
   const last = interview?.turns[interview.turns.length - 1];
@@ -308,11 +311,13 @@ export function InterviewRoom({
     answerStart.current = performance.now();
     setElapsed(0);
     speech.start();
+    void mic.start();
     setAnswering(true);
   };
 
   const finishAnswer = async () => {
     setAnswering(false);
+    mic.stop();
     setBusy("hearing");
     const recording = tracker.current?.endRecording(); // 말을 받아 적는 동안은 녹화하지 않는다
     const spoken = await speech.finish();
@@ -369,6 +374,9 @@ export function InterviewRoom({
   const clock = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`;
   // 걸으면서도 누르기 쉽게 음성 면접은 버튼을 크게 한다
   const answerButton = mode === "voice" ? "h-20 w-full max-w-md text-xl" : undefined;
+  const asking = voice.state === "speaking";
+  // 마이크를 잴 수 없는 기기(휴대폰)에서는 음성 인식이 말소리를 들을 때만 막대를 움직인다
+  const bars = (size: string) => <VoiceBars analyser={mic.analyser} active={mic.analyser ? answering : speech.talking} className={cn("animate-in fade-in", size)} />;
   const room = (
     <section aria-label="면접장" hidden={!live} className="panel space-y-5 p-5 sm:p-8">
       <div className="min-h-24 text-center">
@@ -379,10 +387,10 @@ export function InterviewRoom({
               {interview.remaining > 0 ? ` · 남은 질문 ${interview.remaining}개` : " · 마지막 질문"}
             </p>
             <h2 className="mt-2 text-xl leading-snug font-semibold break-keep sm:text-2xl">{last.question}</h2>
-            {!answering && !voice.failed && (
+            {!voice.failed && (
               <Button
                 variant={voice.state === "idle" ? "ghost" : "secondary"}
-                className={cn("mt-3", voice.state !== "idle" && "disabled:opacity-100")}
+                className={cn("mt-3", voice.state !== "idle" && "disabled:opacity-100", answering && "invisible")} // 답변 중에도 자리를 남겨 화면이 튀지 않는다
                 onClick={() => ask(last.question)}
                 disabled={!!busy || voice.state !== "idle"}
               >
@@ -394,21 +402,30 @@ export function InterviewRoom({
         )}
       </div>
       {mode === "voice" && (
-        <div className="flex flex-col items-center gap-4 py-6">
-          <span className={cn("grid size-28 place-items-center rounded-full bg-secondary", answering && "bg-primary text-primary-foreground")}>
-            <Mic aria-hidden className="size-12" />
-          </span>
-          {answering && <p className="text-lg font-medium tabular-nums">답변 중 {clock}</p>}
+        <div className="flex flex-col items-center gap-3">
+          {/* 원과 막대가 바뀌어도 아래 버튼이 움직이지 않게 높이를 고정한다 */}
+          <div className="grid h-60 w-full place-items-center sm:h-72">
+            {answering ? bars("h-32 w-full max-w-lg sm:h-36") : <VoiceOrb analyser={voice.analyser} active={asking} className="size-60 animate-in fade-in sm:size-72" />}
+          </div>
+          <p className="text-lg font-medium tabular-nums">{answering ? `답변 중 ${clock}` : "AI 면접관"}</p>
         </div>
       )}
       <div hidden={mode === "voice"} className="relative mx-auto max-w-3xl overflow-hidden rounded-2xl bg-secondary">
         {/* 거울처럼 보이게 좌우만 뒤집는다. 분석은 원본 영상으로 한다 */}
         <video ref={videoRef} muted playsInline aria-label="내 모습" className="aspect-[4/3] w-full -scale-x-100 object-cover" />
+        {mode === "video" && devices === "on" && (
+          <div className="dark absolute top-3 right-3 rounded-full bg-black/55">
+            <VoiceOrb analyser={voice.analyser} active={asking} className="size-20 sm:size-28" />
+          </div>
+        )}
         {answering && mode === "video" && (
-          <p className="absolute top-4 left-4 flex items-center gap-2 rounded-full bg-background/85 px-3 py-1 text-sm font-medium tabular-nums">
-            <span aria-hidden className="size-2.5 animate-pulse rounded-full bg-urgent" />
-            답변 중 {clock}
-          </p>
+          <div className="absolute inset-x-3 bottom-3 mx-auto flex w-fit max-w-full items-center gap-4 rounded-full bg-background/85 px-5 py-2 text-sm font-medium tabular-nums">
+            <p className="flex shrink-0 items-center gap-2">
+              <span aria-hidden className="size-2.5 animate-pulse rounded-full bg-urgent" />
+              답변 중 {clock}
+            </p>
+            {bars("h-10 w-36 min-w-0 sm:w-64")}
+          </div>
         )}
       </div>
       {devices === "on" && inProgress && (

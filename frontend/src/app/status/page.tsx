@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import cubes from "@/art/cubes.webp";
 import { LineMap } from "@/components/line-map";
 import { Page } from "@/components/page";
-import { PriceDrops } from "@/components/price";
+import { PriceDrops } from "@/components/price-drops";
 import { ReusePanel } from "@/components/reuse-panel";
 import { Stages, stageStatus } from "@/components/stages";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -95,7 +94,7 @@ function StatusRow({ line, saved, names, prices, onTransfer, busy }: RowProps) {
 /** 지원 현황: 공고별 합격과 불합격, 환승, 재사용 제안. 노선도는 한눈에 보는 보조 그림이다 */
 export default function StatusPage() {
   const { me, analyzing } = useApp();
-  const { plan, cards, error, syncing, drops, closeDrops, decideReuse, transfer, reload } = usePlan();
+  const { plan, cards, error, syncing, drops, finished, closeDrops, decideReuse, transfer, reload } = usePlan();
   const items = new Map(me?.saved.map((s) => [s.posting.id, s]));
   const postings = new Map(me?.saved.map((s) => [s.posting.id, s.posting]));
   const names = new Map([...postings].map(([id, p]) => [id, p.org ?? p.title]));
@@ -104,7 +103,7 @@ export default function StatusPage() {
   const lines = plan?.lines.filter((l) => postings.has(l.posting_id)) ?? [];
   return (
     <Page
-      art={cubes}
+      art="stairs"
       title="지원 현황"
       lead={
         <p role="status" className="min-h-7">
@@ -167,7 +166,7 @@ export default function StatusPage() {
           </section>
         </div>
       )}
-      <PriceDrops drops={drops} names={names} onClose={closeDrops} />
+      <PriceDrops title={finished} drops={drops} names={names} onClose={closeDrops} />
     </Page>
   );
 }

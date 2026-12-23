@@ -1,5 +1,6 @@
 // 면접관 목소리: 서버가 만든 사람 같은 음성(mp3)을 튼다. 받지 못하면 브라우저 내장 음성으로 읽는다.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { audioContext, newAnalyser } from "@/lib/sound";
 
 const LOAD_WAIT_MS = 10_000; // 서버 음성을 이만큼 기다리고, 늦으면 내장 음성으로 읽는다
 const START_WAIT_MS = 4000; // 내장 음성이 이 안에 소리를 내지 않으면 읽지 못한 것으로 본다
@@ -48,12 +49,25 @@ function speakBuiltIn(text: string, onStart: () => void): Promise<boolean> {
   });
 }
 
+/** 틀고 있는 소리와 같은 소리를 스피커에 잇지 않고 측정기에만 흘린다. 실제 재생은 건드리지 않아, 실패해도 질문은 들린다 */
+async function measure(blob: Blob, el: HTMLAudioElement): Promise<{ analyser: AnalyserNode; stop: () => void }> {
+  const ctx = audioContext();
+  const buffer = await ctx.decodeAudioData(await blob.arrayBuffer());
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  const analyser = newAnalyser(ctx);
+  source.connect(analyser);
+  source.start(0, el.currentTime);
+  return { analyser, stop: () => source.disconnect() };
+}
+
 export function useVoice() {
   const [state, setState] = useState<VoiceState>("idle");
   const [failed, setFailed] = useState(false);
   const audio = useRef<HTMLAudioElement | null>(null);
   const turn = useRef(0); // 멈추거나 다음 질문으로 넘어가면 늘어나, 늦게 온 소리를 버린다
-  const last = useRef<{ text: string; url: string } | null>(null); // 다시 듣기용
+  const last = useRef<{ text: string; url: string; blob: Blob } | null>(null); // 다시 듣기용
+  const [analyser, setAnalyser] = useState<AnalyserNode | null>(null); // 지금 나오는 목소리. 내장 음성은 잴 수 없어 null이다
 
   const silence = useCallback(() => {
     turn.current++;
@@ -64,6 +78,7 @@ export function useVoice() {
   const stop = useCallback(() => {
     silence();
     setState("idle");
+    setAnalyser(null);
   }, [silence]);
 
   useEffect(() => {
@@ -80,6 +95,11 @@ export function useVoice() {
   const unlock = useCallback(() => {
     audio.current ??= new Audio();
     audio.current.src = SILENCE;
+    try {
+      audioContext();
+    } catch {
+      // 소리를 잴 수 없는 브라우저다. 효과만 단순해진다
+    }
     audio.current.play().catch(() => {}); // 막혀도 질문을 틀 때 다시 시도한다
   }, []);
 
@@ -94,30 +114,36 @@ export function useVoice() {
       let ok = false;
       try {
         if (last.current?.text !== text) {
-          const url = URL.createObjectURL(await within(load(), LOAD_WAIT_MS));
+          const blob = await within(load(), LOAD_WAIT_MS);
+          const url = URL.createObjectURL(blob);
           if (!current()) return URL.revokeObjectURL(url);
           if (last.current) URL.revokeObjectURL(last.current.url);
-          last.current = { text, url };
+          last.current = { text, url, blob };
         }
         const el = (audio.current ??= new Audio());
         el.src = last.current.url;
         await el.play();
         if (!current()) return;
         setState("speaking");
-        ok = await new Promise<boolean>((resolve) => {
+        const done = new Promise<boolean>((resolve) => {
           el.onended = () => resolve(true);
           el.onerror = () => resolve(false);
         });
+        const measuring = measure(last.current.blob, el).catch(() => null);
+        void measuring.then((m) => m && current() && !el.ended && setAnalyser(m.analyser));
+        ok = await done;
+        void measuring.then((m) => m?.stop());
       } catch {
         if (!current()) return;
         ok = await speakBuiltIn(text, () => current() && setState("speaking"));
       }
       if (!current()) return;
       setState("idle");
+      setAnalyser(null);
       setFailed(!ok);
     },
     [stop],
   );
 
-  return { state, failed, speak, stop, unlock };
+  return { state, analyser, failed, speak, stop, unlock };
 }

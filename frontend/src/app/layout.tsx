@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LoginGate } from "@/components/login-gate";
+import { Motion } from "@/components/motion";
 import { SiteHeader } from "@/components/site-header";
 import { AppProvider } from "@/hooks/use-app";
 import "@fontsource/ibm-plex-sans-kr/400.css";
@@ -24,8 +25,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="flex min-h-full flex-col">
         <AppProvider>
-          <SiteHeader />
-          <LoginGate>{children}</LoginGate>
+          <Motion>
+            <SiteHeader />
+            <LoginGate>{children}</LoginGate>
+          </Motion>
         </AppProvider>
       </body>
     </html>

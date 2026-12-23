@@ -117,9 +117,6 @@ export function InsightsPanel({ plan }: { plan: PlanView }) {
   return (
     <section aria-label="내 기록에서 찾은 것" className="panel mt-4 p-5 break-keep sm:p-8">
       <h2 className="section-title">내 기록에서 찾은 것</h2>
-      <p className="mt-2 text-sm text-muted-foreground">
-        담은 공고, 준비, 경험, 자소서, 지원 결과를 이어서 찾았어요. 점수는 준비를 끝내 스펙에 넣었을 때의 예상이에요.
-      </p>
       <div className="mt-4 grid gap-3 lg:auto-cols-fr lg:grid-flow-col">
         {found.levers.length > 0 && <Lever levers={found.levers} />}
         {found.experiences.length > 0 && <Experiences items={found.experiences} />}

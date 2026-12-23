@@ -4,17 +4,16 @@ import { Check, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import rings from "@/art/rings.webp";
-import { InterviewResult, InterviewRoom } from "@/components/interview";
+import { InterviewResult } from "@/components/interview";
 import { Page } from "@/components/page";
+import { RankClimb } from "@/components/rank-climb";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useApp } from "@/hooks/use-app";
 import { request } from "@/lib/api";
-import { useClips } from "@/lib/clips";
 import { byValue, JUDGE_NAMES, loadReview, storeReview } from "@/lib/committee";
-import type { Applicant, Effect, JudgeId, Ranked, Review, Turn, Verdict } from "@/lib/committee";
-import { prepareHref } from "@/lib/postings";
+import type { Applicant, Effect, Final, JudgeId, Ranked, Review, Turn, Verdict } from "@/lib/committee";
+import { interviewHref, prepareHref, recordDate } from "@/lib/postings";
 import type { DocumentsView, Interview, SavedPosting } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -22,15 +21,14 @@ const JUDGES = Object.keys(JUDGE_NAMES) as JudgeId[];
 const STEPS = {
   pool: "공고와 자소서 문항에 맞춰 가상 지원자 30명을 만들고 있어요.",
   judge: "세 심사위원이 이름을 가린 지원서 31개를 심사하고 토론하고 있어요.",
-  final: "서류와 면접 점수를 합쳐 최종 순위를 매기고 있어요.",
   whatif: "남은 준비를 하나씩 끝냈다고 보고 3번씩 다시 심사하고 있어요.",
 };
 type Step = keyof typeof STEPS;
-const STEP_NAMES: Record<Step, string> = { pool: "지원자 만들기", judge: "심사와 토론", final: "최종 순위", whatif: "준비 효과 시험" };
+const STEP_NAMES: Record<Step, string> = { pool: "지원자 만들기", judge: "심사와 토론", whatif: "준비 효과 시험" };
 const ORDER = Object.keys(STEPS) as Step[];
 
 /** 심사는 AI를 여러 번 불러 오래 걸리므로, 지금 단계와 지난 시간을 보여 준다 */
-function Loading({ step, interviewing }: { step: Step; interviewing: boolean }) {
+function Loading({ step }: { step: Step }) {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => setSeconds((s) => s + 1), 1000);
@@ -43,8 +41,8 @@ function Loading({ step, interviewing }: { step: Step; interviewing: boolean }) 
       <p role="status" className="mt-4 text-lg font-semibold break-keep">
         {STEPS[step]}
       </p>
-      <p className="mt-1 text-sm break-keep text-muted-foreground tabular-nums">{seconds}초 지났어요. 이 화면을 닫지 말고 {interviewing ? "면접을 진행해" : "기다려"} 주세요.</p>
-      <ol className="mt-6 grid gap-2 text-left sm:grid-cols-4">
+      <p className="mt-1 text-sm break-keep text-muted-foreground tabular-nums">{seconds}초 지났어요. 이 화면을 닫지 말고 기다려 주세요.</p>
+      <ol className="mt-6 grid gap-2 text-left sm:grid-cols-3">
         {ORDER.map((key, i) => (
           <li key={key} aria-current={i === current ? "step" : undefined} className={cn("rounded-2xl bg-tint p-4", i === current && "ring-2 ring-primary")}>
             <span className="flex items-center gap-2 text-sm font-semibold">
@@ -80,9 +78,11 @@ function EffectItem({ effect: e }: { effect: Effect }) {
         <p className={cn("text-2xl font-semibold whitespace-nowrap tabular-nums", up > 0 ? "text-brand" : "text-muted-foreground")}>
           <span className="text-sm font-normal text-muted-foreground">서류</span> {move(e.rank_before, e.rank)}
         </p>
-        <p className="font-semibold whitespace-nowrap tabular-nums">
-          <span className="text-sm font-normal text-muted-foreground">최종</span> {move(e.final_before, e.final_rank)}
-        </p>
+        {e.final_before !== null && e.final_rank !== null && (
+          <p className="font-semibold whitespace-nowrap tabular-nums">
+            <span className="text-sm font-normal text-muted-foreground">최종</span> {move(e.final_before, e.final_rank)}
+          </p>
+        )}
         <p className="mt-1 text-xs text-muted-foreground">
           {e.best === e.worst ? "3번 모두 같은 서류 순위" : `3번 심사에서 서류 ${e.best}~${e.worst}위`}
         </p>
@@ -102,7 +102,7 @@ function Effects({ effects, busy, onAdd }: { effects: Effect[]; busy: boolean; o
       <h2 id="effects" className="section-title">
         무엇을 준비하면 순위가 오를까요?
       </h2>
-      <p className="mt-2 break-keep text-muted-foreground">조건을 하나만 바꿔 3번씩 다시 심사한 가운데 순위예요. 들인 시간에 비해 서류 순위가 많이 오르는 순서예요. 최종 순위는 내 면접 점수를 그대로 두고 계산했어요.</p>
+      <p className="mt-2 break-keep text-muted-foreground">조건을 하나만 바꿔 3번씩 다시 심사한 가운데 순위예요. 들인 시간에 비해 서류 순위가 많이 오르는 순서예요.{effects.some((e) => e.final_rank !== null) && " 최종 순위는 내 면접 점수를 그대로 두고 계산했어요."}</p>
       {effects.length === 0 && <p className="mt-5 break-keep">일정에 남은 준비가 없어요. 아래에 궁금한 조건을 적어 보세요.</p>}
       {useful.length > 0 && (
         <ul className="mt-3 divide-y">
@@ -211,15 +211,15 @@ function Ranking({ ranking, questions }: { ranking: Ranked[]; questions: string[
           <li key={r.number}>
             <details className={cn("rounded-xl", r.me && "bg-paper text-ink")}>
               <summary className="flex cursor-pointer items-baseline gap-3 px-3 py-3">
-                <strong className="w-12 shrink-0 tabular-nums">{r.final_rank}위</strong>
+                <strong className="w-12 shrink-0 tabular-nums">{r.final_rank ?? r.rank}위</strong>
                 <span className="min-w-0 flex-1 truncate">
                   <span className={cn(r.me && "font-bold")}>{label(r)}</span>{" "}
                   <span className={cn("text-sm", !r.me && "text-muted-foreground")}>{r.tagline ?? r.application.skills.slice(0, 4).join(", ")}</span>
                 </span>
-                <span className="shrink-0 tabular-nums">{r.total}점</span>
+                <span className="shrink-0 tabular-nums">{r.total ?? r.average}점</span>
               </summary>
               <dl className={cn("space-y-3 px-3 pb-5 text-sm", r.me && "[&_dt]:text-ink/70")}>
-                <Lines title="점수" items={[`서류 ${r.average}점(${r.rank}위), 면접 ${r.interview}점`]} />
+                <Lines title="점수" items={[`서류 ${r.average}점(${r.rank}위)` + (r.interview === null ? "" : `, 면접 ${r.interview}점`)]} />
                 <Lines title="배경" items={[r.application.background]} />
                 <Lines title="기술" items={[r.application.skills.join(", ")].filter(Boolean)} />
                 <Lines title="프로젝트" items={r.application.projects} />
@@ -238,27 +238,41 @@ function Ranking({ ranking, questions }: { ranking: Ranked[]; questions: string[
   );
 }
 
-function Result({ mine, best }: { mine: Ranked; best: Effect | undefined }) {
+function Result({ mine, best, previous }: { mine: Ranked; best: Effect | undefined; previous: Review["previous"] }) {
+  const rank = mine.final_rank ?? mine.rank;
   return (
     <section aria-label="내 순위" className="feature">
       <p className="feature-title">
-        가상 지원자 30명과 겨뤄 <strong className="font-extrabold whitespace-nowrap">31명 중 {mine.final_rank}위</strong>예요.
+        가상 지원자 30명과 겨뤄 <strong className="font-extrabold whitespace-nowrap">31명 중 {rank}위</strong>예요.
       </p>
-      <p className="mt-6 text-xl break-keep">
-        {mine.rank === mine.final_rank
-          ? `서류 ${mine.rank}위였고, 면접 뒤에도 순위가 그대로예요.`
-          : `서류 ${mine.rank}위에서 면접 뒤 ${mine.final_rank}위로 ${mine.final_rank! < mine.rank ? "올랐어요" : "내려갔어요"}.`}
-      </p>
-      <p className="mt-2 break-keep tabular-nums">
-        서류 {mine.average}점(40%)과 면접 {mine.interview}점(60%)을 합쳐 {mine.total}점이에요.
-      </p>
+      {mine.final_rank === null ? (
+        <p className="mt-6 text-xl break-keep">스펙과 자소서만 심사한 서류 순위이고, 점수는 {mine.average}점이에요.</p>
+      ) : (
+        <>
+          <p className="mt-6 text-xl break-keep">
+            {mine.rank === rank
+              ? `서류 ${mine.rank}위였고, 면접 뒤에도 순위가 그대로예요.`
+              : `서류 ${mine.rank}위에서 면접 뒤 ${rank}위로 ${rank < mine.rank ? "올랐어요" : "내려갔어요"}.`}
+          </p>
+          <p className="mt-2 break-keep tabular-nums">
+            서류 {mine.average}점(40%)과 면접 {mine.interview}점(60%)을 합쳐 {mine.total}점이에요.
+          </p>
+        </>
+      )}
       {best && (
         <p className="mt-2 break-keep">
-          {best.title} {best.hours}시간이면 서류는 {best.rank}위, 최종은 {best.final_rank}위가 될 수 있어요.
+          {best.title} {best.hours}시간이면 서류 {best.rank}위{best.final_rank !== null && `, 최종 ${best.final_rank}위`}가 될 수 있어요.
+        </p>
+      )}
+      {previous && (
+        <p className="mt-2 break-keep">
+          지난 심사와 비교하면 서류는 {move(previous.rank, mine.rank)}
+          {previous.final_rank !== null && mine.final_rank !== null && `, 최종은 ${move(previous.final_rank, mine.final_rank)}`}예요. 가상 지원자가 새로 만들어져서 참고만 하세요.
         </p>
       )}
       <p className="mt-6 text-sm break-keep text-white/80">
-        실제 합격률이 아니라 AI가 만든 지원자들 사이의 가상 순위예요. 가상 지원자의 면접 점수는 서류 점수의 위아래 10점 안에서 무작위로 정했어요.
+        실제 합격률이 아니라 AI가 만든 지원자들 사이의 가상 순위예요.
+        {mine.final_rank !== null && " 가상 지원자의 면접 점수는 서류 점수의 위아래 10점 안에서 무작위로 정했어요."}
       </p>
     </section>
   );
@@ -300,16 +314,62 @@ function EssayCheck({ postingId, docs }: { postingId: string; docs: DocumentsVie
   );
 }
 
+/** AI 면접 메뉴에서 본 같은 공고의 면접을 가져오거나, 새로 보러 간다 */
+function InterviewPick({ postingId, docs, used, onPick }: { postingId: string; docs: DocumentsView; used: Interview | null; onPick: (i: Interview) => void }) {
+  const [open, setOpen] = useState(false);
+  const records = docs.interviews;
+  return (
+    <section aria-labelledby="interview" className="panel p-5 sm:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0 flex-1 basis-72">
+          <h2 id="interview" className="section-title">
+            {used ? "다른 면접 기록으로 바꿔 볼 수 있어요" : "면접까지 더해 순위를 다시 매겨 볼까요?"}
+          </h2>
+          <p className="mt-2 break-keep text-muted-foreground">
+            {used
+              ? "가상 지원자의 면접 점수는 그대로 두고 내 점수만 바꿔서, 면접이 나아졌는지 알 수 있어요."
+              : records.length
+                ? "선택이에요. 이 공고로 본 AI 면접 기록을 가져오면 서류 40%, 면접 60%로 최종 순위를 매겨요."
+                : "선택이에요. 이 공고로 AI 면접을 보고 오면 서류 40%, 면접 60%로 최종 순위를 매겨요. 10분쯤 걸려요."}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {records.length > 0 && (
+            <Button variant="outline" aria-expanded={open} onClick={() => setOpen(!open)}>
+              기록 가져오기
+            </Button>
+          )}
+          <Link className={buttonVariants({ variant: "outline" })} href={interviewHref(postingId)}>
+            면접 보러 가기
+          </Link>
+        </div>
+      </div>
+      {open && (
+        <ul aria-label="면접 기록" className="mt-6 divide-y border-y">
+          {records.map((i) => (
+            <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
+              <p className="tabular-nums">
+                {recordDate(i.at)}, <span className="font-semibold">{i.report!.score}점</span>
+              </p>
+              {i.id === used?.id ? (
+                <span className="text-muted-foreground">지금 순위에 넣은 기록</span>
+              ) : (
+                <Button variant="outline" aria-label={`${recordDate(i.at)} ${i.report!.score}점 기록 가져오기`} onClick={() => onPick(i)}>
+                  가져오기
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function Room({ item, userId, docs }: { item: SavedPosting; userId: string; docs: DocumentsView }) {
-  const [review, setReview] = useState<Review | null>(() => {
-    const stored = loadReview(userId, item.posting.id);
-    // 새로 고치기 전에 하던 면접은 서버에 있는 것이 최신이다
-    return stored?.interview && !stored.interview.report ? { ...stored, interview: docs.interview } : stored;
-  });
-  const clips = useClips(item.posting.id);
-  const latest = useRef(review); // 면접과 서류 심사가 함께 돌아서, 늦게 끝난 쪽이 앞선 결과를 덮어쓰지 않게 한다
-  const [paper, setPaper] = useState<"pool" | "judge" | null>(null);
-  const [step, setStep] = useState<"final" | "whatif" | null>(null);
+  const [review, setReview] = useState<Review | null>(() => loadReview(userId, item.posting.id));
+  const latest = useRef(review); // 기다리는 동안 바뀐 결과를 덮어쓰지 않게 한다
+  const [step, setStep] = useState<Step | "final" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const path = `/api/saved/${encodeURIComponent(item.posting.id)}/committee`;
 
@@ -328,49 +388,43 @@ function Room({ item, userId, docs }: { item: SavedPosting; userId: string; docs
       setError(message(e));
       return false;
     } finally {
-      setPaper(null);
       setStep(null);
     }
   }
 
   async function test() {
-    const base = latest.current!;
     setStep("whatif");
-    const effects = await request<Effect[]>("POST", `${path}/what-if`, { ranking: base.verdict!.ranking });
+    const effects = await request<Effect[]>("POST", `${path}/what-if`, { ranking: latest.current!.verdict!.ranking });
     keep({ ...latest.current!, effects });
-  }
-
-  /** 서류 심사와 면접이 모두 끝났으면 최종 순위를 매긴다. 둘 중 늦게 끝난 쪽이 부른다 */
-  async function settle() {
-    const now = latest.current;
-    if (!now?.verdict || !now.interview?.report) return;
-    setStep("final");
-    const ranking = await request<Ranked[]>("POST", `${path}/final`, { ranking: now.verdict.ranking });
-    keep({ ...now, verdict: { ...now.verdict, ranking } });
-    await test();
   }
 
   const judgePapers = () =>
     work(async () => {
-      setPaper("pool");
+      setStep("pool");
       const applicants = await request<Applicant[]>("POST", `${path}/pool`);
-      setPaper("judge");
+      setStep("judge");
       const verdict = await request<Verdict>("POST", `${path}/judge`, { applicants });
       keep({ ...latest.current!, verdict });
-      setPaper(null);
-      await settle();
+      await test();
     });
 
   function start() {
-    if (review && !window.confirm("처음부터 다시 심사할까요? 지금 결과와 면접 기록이 새 결과로 바뀌어요.")) return;
-    keep({ at: new Date().toISOString(), verdict: null, interview: null, effects: null });
+    if (review && !window.confirm("처음부터 다시 심사할까요? 지금 결과는 지워지고, 내 순위만 비교하려고 남겨 둬요.")) return;
+    const old = review?.verdict?.ranking.find((r) => r.me);
+    const previous = old ? { rank: old.rank, final_rank: old.final_rank } : review?.previous;
+    keep({ at: new Date().toISOString(), verdict: null, interview: null, effects: null, previous });
     void judgePapers();
   }
 
-  function onInterview(interview: Interview) {
-    keep({ ...latest.current!, interview });
-    if (interview.report && latest.current!.verdict) void work(settle);
-  }
+  /** 가져온 면접 기록을 더해 최종 순위를 매긴다 */
+  const settle = (interview: Interview) =>
+    work(async () => {
+      setStep("final");
+      const now = latest.current!;
+      const body = { ranking: now.verdict!.ranking, effects: now.effects ?? [], interview_id: interview.id };
+      const final = await request<Final>("POST", `${path}/final`, body);
+      keep({ ...now, verdict: { ...now.verdict!, ranking: final.ranking }, effects: now.effects && final.effects, interview });
+    });
 
   const add = (title: string, hours: number) =>
     work(async () => {
@@ -381,70 +435,69 @@ function Room({ item, userId, docs }: { item: SavedPosting; userId: string; docs
       keep({ ...now, effects: [...(now.effects ?? []), ...more] });
     });
 
+  const busy = step !== null;
+  const loading = step && step !== "final" && <Loading step={step} />;
+  const alert = error && (
+    <p role="alert" className="text-urgent">
+      {error}
+    </p>
+  );
   const verdict = review?.verdict;
   const mine = verdict?.ranking.find((r) => r.me);
-  const done = !!mine?.final_rank;
-  const interviewed = !!review?.interview?.report;
+
+  const interviewed = !!mine && mine.final_rank !== null;
   const best = review?.effects ? [...review.effects].sort(byValue).find((e) => e.rank < e.rank_before) : undefined;
-  const busy = paper !== null || step !== null;
   const ready = docs.questions.length > 0 && docs.questions.every((q) => written(docs, q.text));
   return (
     <div className="space-y-4">
-      {done && <Result mine={mine!} best={best} />}
+      {mine && <Result mine={mine} best={best} previous={review?.previous} />}
       {!review && (
         <section className="panel p-5 sm:p-8">
           <h2 className="section-title">이렇게 심사해요</h2>
           <ol className="mt-4 list-decimal space-y-2 pl-5 break-keep">
             <li>이 공고에 지원할 법한 가상 지원자 30명을 만들어요. 지원자마다 경험이 다르고, 나와 같은 자소서 문항에 답해요.</li>
-            <li>내가 AI 면접을 보는 동안 실무 팀장, 인사 담당자, 반대 위원이 이름과 학교를 가린 서류를 심사하고 토론해요.</li>
-            <li>서류 40%, 면접 60%로 최종 순위를 매겨요. 가상 지원자의 면접 점수는 서류 점수 근처에서 무작위로 정해요.</li>
+            <li>실무 팀장, 인사 담당자, 반대 위원이 이름과 학교를 가린 스펙과 자소서를 심사하고 토론해 순위를 매겨요.</li>
             <li>남은 준비를 하나씩 끝냈다고 보고 다시 심사해, 시간에 비해 효과가 큰 준비를 찾아요.</li>
+            <li>원하면 AI 면접 기록을 가져와 최종 순위를 매겨요. 건너뛰어도 돼요.</li>
           </ol>
-          <p className="mt-4 text-sm break-keep text-muted-foreground">
-            면접에는 카메라와 마이크가 필요하고 10분쯤 걸려요. 이 공고로 본 이전 AI 면접 기록은 새 면접으로 바뀌어요. 결과는 실제 합격률이 아닌 가상 순위예요.
-          </p>
+          <p className="mt-4 text-sm break-keep text-muted-foreground">서류 순위까지 1분 30초쯤 걸려요. 결과는 실제 합격률이 아닌 가상 순위예요.</p>
         </section>
       )}
-      {error && (
-        <p role="alert" className="text-urgent">
-          {error}
-        </p>
-      )}
-      {review && !verdict && !paper && (
+      {alert}
+      {loading}
+      {review && !verdict && !busy && (
         <Button size="lg" onClick={() => void judgePapers()}>
           서류 심사 다시 하기
         </Button>
       )}
-      {verdict && interviewed && !done && !busy && (
-        <Button size="lg" onClick={() => void work(settle)}>
-          최종 순위 보기
-        </Button>
-      )}
-      {review && !interviewed && <InterviewRoom key={review.at} postingId={item.posting.id} interview={review.interview} clips={clips} onChange={onInterview} />}
-      {(paper ?? step) && <Loading step={(paper ?? step)!} interviewing={!interviewed} />}
-      {verdict && !interviewed && (
-        <p role="status" className="panel p-5 text-lg break-keep sm:p-8">
-          서류 심사가 끝났어요. 면접을 마치면 순위를 함께 공개해요.
+      {step === "final" && (
+        <p role="status" className="panel p-5 text-lg sm:p-8">
+          최종 순위를 매기고 있어요.
         </p>
       )}
-      {done && !review?.effects && !busy && (
+      {mine && !busy && (
+        <InterviewPick postingId={item.posting.id} docs={docs} used={interviewed ? review!.interview : null} onPick={(i) => void settle(i)} />
+      )}
+      {mine && !review?.effects && !busy && (
         <Button size="lg" onClick={() => void work(test)}>
           남은 준비 시험하기
         </Button>
       )}
-      {done && review?.effects && <Effects effects={review.effects} busy={busy} onAdd={add} />}
-      {done && <Debate turns={verdict!.debate} ranking={verdict!.ranking} />}
-      {done && review?.interview?.report && (
+      {/* 다시 심사했거나 최종 순위가 바뀌면 고른 준비를 비운다 */}
+      {mine && review?.effects && <RankClimb key={`${review.at} ${mine.final_rank}`} ranking={verdict!.ranking} effects={review.effects} />}
+      {mine && review?.effects && <Effects effects={review.effects} busy={busy} onAdd={add} />}
+      {verdict && <Debate turns={verdict.debate} ranking={verdict.ranking} />}
+      {interviewed && review?.interview?.report && (
         <details className="space-y-4">
           <summary className="panel cursor-pointer p-5 font-bold sm:px-8">AI 면접 피드백 {review.interview.report.score}점</summary>
-          <InterviewResult interview={review.interview} clips={clips.clips} />
+          <InterviewResult interview={review.interview} />
         </details>
       )}
-      {done && <Ranking ranking={verdict!.ranking} questions={verdict!.questions} />}
-      {!ready && (!review || done) && <EssayCheck postingId={item.posting.id} docs={docs} />}
+      {verdict && <Ranking ranking={verdict.ranking} questions={verdict.questions} />}
+      {!ready && !busy && <EssayCheck postingId={item.posting.id} docs={docs} />}
       {ready && !busy && (
         <Button size="lg" variant={review ? "outline" : "default"} onClick={start}>
-          {review ? "처음부터 다시 심사" : "모의 심사 시작"}
+          {review ? "처음부터 다시 심사" : "서류 심사 시작"}
         </Button>
       )}
     </div>
@@ -484,7 +537,7 @@ export function Committee() {
   const comparing = !!item && analyzing.has(item.posting.id);
   return (
     <Page
-      art={rings}
+      art="chairs"
       title="모의 심사"
       above={item && `${item.posting.org ?? ""} ${item.posting.title}`}
       lead="지원하기 전에 가상 채용위원회의 심사를 받고, 무엇부터 준비할지 정해요."

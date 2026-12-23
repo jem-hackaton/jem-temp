@@ -232,20 +232,15 @@ async function mockApi(page: Page) {
       const card = plan.cards.find((c) => c.id === "c1")!;
       study.card = card;
       const day = study.study?.days[0];
-      if (req.method() === "POST") {
-        if (path.endsWith("/study"))
-          study.study = { started_on: deadline(0), days: [{ title: "이미지와 컨테이너", tasks: ["실행하기"], sites: [{ name: "첫 Dockerfile 쓰기", url: "https://docs.docker.com/learn/content/write-your-first-dockerfile/" }], lesson: null, answers: null, done: false }] };
-        else if (path.endsWith("/quiz")) {
-          day!.answers = req.postDataJSON().answers;
-          day!.done = day!.answers![0] === 1;
-          if (day!.done) card.status = "done";
-        } else
-          day!.lesson = {
-            summary: ["이미지는 틀이에요."],
-            problems: [{ question: "차이는?", answer: "실행 여부예요." }],
-            quiz: [{ question: "실행 중인 것은?", choices: ["이미지", "컨테이너", "볼륨", "태그"], answer: 1, explanation: "실행한 것이 컨테이너예요." }],
-            sites: [{ name: "Docker 공식 학습", url: "https://docs.docker.com/get-started/" }],
-          };
+      if (req.method() === "POST")
+        study.study = {
+          started_on: deadline(0),
+          guide: { steps: [{ title: "컨테이너 익히기", goal: "직접 실행해요" }], approach: "따라 하며 익혀요", reason: "손에 익어요", mistakes: ["읽기만 하기"], stuck: "공식 문서를 다시 봐요" },
+          days: [{ title: "이미지와 컨테이너", tasks: ["실행하기"], sites: [], done: false, plan: [{ text: "실행하기", kind: "따라 하기", method: ["명령을 실행해요"], minutes: 60, amount: "2개", done_when: "실행돼요", done: false, site: { name: "첫 Dockerfile 쓰기", url: "https://docs.docker.com/learn/content/write-your-first-dockerfile/" } }] }],
+        };
+      else if (req.method() === "PATCH") {
+        day!.plan![0].done = day!.done = req.postDataJSON().done;
+        card.status = day!.done ? "done" : "doing";
       }
       return json(study);
     }
@@ -326,12 +321,13 @@ test("담은 공고 → 겹치는 준비를 합친 일정 → 버튼과 끌어�
   await page.getByRole("link", { name: "일정", exact: true }).click();
 
   const column = (name: string) => page.getByRole("region", { name, exact: true });
-  await expect(page.getByText("8시간을 아꼈어요", { exact: false })).toBeVisible();
+  await expect(page.getByRole("group", { name: "요약" })).toContainText("8시간");
   await expect(page.getByRole("region", { name: "먼저 할 일" })).toContainText("Docker 익히기");
   await expect(column("할 일").getByText("공고 2개 공통, 8시간 절약")).toBeVisible();
 
   // 공통 문항은 펼치지 않아도 보이고, 등록한 공고가 모두 나온다
   const essay = column("할 일").getByRole("listitem").filter({ has: page.getByRole("heading", { name: "자소서 공통 문항 쓰기" }) });
+  await essay.getByText("자세히").click();
   await expect(essay.getByText("성장 과정과 가치관")).toBeVisible();
   await expect(essay.getByText("협업 경험을 써 주세요.").first()).toBeVisible();
   const filter = page.getByRole("region", { name: "공고별로 보기" });
@@ -488,7 +484,7 @@ test("일정에서 효과가 큰 준비, 안 쓴 경험, 반복된 부족을 알
   await page.goto("/postings");
   await page.getByRole("button", { name: "프론트엔드 채용 담기" }).click();
   await page.goto("/plan");
-  await page.getByText("남은 시간과 분석 보기").click();
+  await page.getByRole("tab", { name: "시간 배분" }).click();
   const found = page.getByRole("region", { name: "내 기록에서 찾은 것" });
   await expect(found.getByText("공고 2개의 부족한 요건이 채워져요.")).toBeVisible();
   await expect(found.getByText("33점 → 67점")).toBeVisible();
@@ -498,29 +494,20 @@ test("일정에서 효과가 큰 준비, 안 쓴 경험, 반복된 부족을 알
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
 
-test("공부 루틴 → 학습지 → 퀴즈를 맞히면 카드 완료", async ({ page }) => {
+test("공부법 안내 → 할 일을 모두 체크하면 카드 완료", async ({ page }) => {
   await mockApi(page);
   await page.goto("/postings");
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("link", { name: "일정", exact: true }).click();
   await page.getByRole("link", { name: "AI와 공부하기" }).click();
-  await page.getByRole("button", { name: "오늘부터 시작" }).click();
-  await expect(page.getByRole("link", { name: "첫 Dockerfile 쓰기" })).toBeVisible(); // 학습지를 열기 전에도 보인다
+  await expect(page.getByRole("region", { name: "전체 공부법" })).toContainText("컨테이너 익히기"); // 열면 바로 만든다
+  await expect(page.getByRole("link", { name: "첫 Dockerfile 쓰기" })).toBeVisible();
 
   await page.getByRole("link", { name: "일정으로 돌아가기" }).click();
   const today = page.getByRole("region", { name: "오늘 할 공부" });
   await expect(today).toContainText("이미지와 컨테이너");
   await today.getByRole("link", { name: "Docker 익히기 이어서 공부하기" }).click();
-  await page.getByRole("button", { name: "학습지 열기" }).click();
-  await expect(page.getByRole("region", { name: "핵심 요약" })).toContainText("이미지는 틀이에요.");
-
-  const quiz = page.getByRole("region", { name: "퀴즈" });
-  await quiz.getByLabel("이미지").check();
-  await quiz.getByRole("button", { name: "채점하기" }).click();
-  await expect(quiz).toContainText("1문제 중 0문제를 맞혔어요.");
-  await quiz.getByRole("button", { name: "다시 풀기" }).click();
-  await quiz.getByLabel("컨테이너").check();
-  await quiz.getByRole("button", { name: "채점하기" }).click();
+  await page.getByRole("checkbox", { name: "실행하기" }).click(); // 저장한 뒤에 체크된다
   await expect(page.getByText("일정의 카드를 완료로 옮겼어요.", { exact: false })).toBeVisible();
 
   await page.getByRole("link", { name: "일정으로 돌아가기" }).click();
@@ -532,14 +519,15 @@ test("자격증 추천 → 고른 것만 일정에 추가", async ({ page }) => 
   await page.goto("/postings");
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("link", { name: "일정", exact: true }).click();
+  await page.getByRole("tab", { name: "자격증" }).click();
   await page.getByRole("button", { name: "자격증 추천받기" }).click();
   const advice = page.getByRole("region", { name: "자격증 추천" });
   await expect(advice).toContainText("데이터를 다루는 업무에 도움이 돼요.");
   const todo = page.getByRole("region", { name: "할 일", exact: true });
-  await expect(todo).not.toContainText("SQLD 준비하기");
   await advice.getByRole("button", { name: "SQLD 일정에 넣기" }).click();
-  await expect(todo).toContainText("SQLD 준비하기");
   await expect(advice.getByRole("link", { name: /공부하러 가기/ })).toHaveAttribute("href", "/study?card=sqld");
+  await page.getByRole("tab", { name: "할 일" }).click();
+  await expect(todo).toContainText("SQLD 준비하기");
 });
 
 test("유형과 검색어로 공고를 거른다", async ({ page }) => {
@@ -565,6 +553,23 @@ test("마감일이 달력에 없는 날짜면 확인이 필요하다고 알린�
   await expect(row).toContainText("확인 필요");
   await expect(row).not.toContainText("NaN");
   await expect(row).not.toContainText("상시");
+});
+
+test("지원 페이지가 없어진 공고는 마감된 것 같다고 알린다", async ({ page }) => {
+  await mockApi(page);
+  const details = { "지원 자격": "Java 경험\nSQL 경험", "상세 출처": "공식 페이지 아님, 확인 필요\nhttps://example.com/jobs/1" };
+  await page.route("http://localhost:8000/api/postings", (route) =>
+    route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { postings: [posting("gone", "내려간 공고", { closed: true }), posting("open", "열린 공고", { details })], sources: [] },
+    }),
+  );
+  await page.goto("/postings");
+  const row = (title: string) => page.getByRole("listitem").filter({ hasText: title });
+  await expect(row("내려간 공고")).toContainText("마감된 것 같아요");
+  await expect(row("열린 공고")).not.toContainText("마감된 것 같아요");
+  await row("열린 공고").getByRole("heading").click();
+  await expect(row("열린 공고").getByText("공식 페이지 아님, 확인 필요")).toBeVisible();
 });
 
 test("공고를 10개씩 나눠 보여주고 페이지를 넘긴다", async ({ page }) => {
@@ -615,6 +620,15 @@ const fakeVoice = (lang: string) => {
   Object.assign(window, { SpeechSynthesisUtterance: FakeUtterance, __spoken: spoken });
 };
 const spoken = (page: Page) => page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken);
+
+/** 면접장의 원이나 막대가 하나만 있고, 실제로 움직이는지 */
+async function expectMoving(page: Page) {
+  const canvas = page.getByRole("region", { name: "면접장" }).locator("canvas");
+  await expect(canvas).toHaveCount(1);
+  const shot = () => canvas.evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  const before = await shot();
+  await expect.poll(shot).not.toBe(before);
+}
 
 async function openInterview(page: Page) {
   await mockApi(page);
@@ -781,10 +795,12 @@ test.describe("AI 면접", () => {
     await expect(page.getByRole("button", { name: "답변 시작하기" })).toBeDisabled(); // 소리가 나오기 전에는 기다린다
     await expect(page.getByText("면접관이 질문하고 있어요.")).toBeVisible();
     await expect(again).toBeEnabled(); // 끝까지 읽었다
+    await expectMoving(page); // 면접관 원
     await again.click();
     await expect(page.getByText("면접관이 질문하고 있어요.")).toBeVisible();
     await page.getByRole("button", { name: "답변 시작하기" }).click(); // 읽는 중에 답하면 바로 멈춘다
     await expect(page.getByText("면접관이 질문하고 있어요.")).toBeHidden();
+    await expectMoving(page); // 가짜 마이크의 삑 소리에 막대가 움직인다
     expect(voice.calls).toBe(1);
     expect(await spoken(page)).toEqual([]); // 내장 음성은 쓰지 않는다
   });

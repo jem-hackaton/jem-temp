@@ -1,4 +1,3 @@
-import rings from "@/art/rings.webp";
 import { Page } from "@/components/page";
 import { Badge } from "@/components/ui/badge";
 import { FRIENDS, type Friend } from "@/lib/friends";
@@ -46,7 +45,7 @@ function FriendRow({ friend }: { friend: Friend }) {
 
 export default function FriendsPage() {
   return (
-    <Page art={rings} title="친구">
+    <Page art="rings" title="친구">
       <Badge className="h-7 px-3 text-sm">예시 데이터</Badge>
       <ul className="panel mt-5 divide-y px-5 sm:px-8">
         {FRIENDS.map((f) => (
