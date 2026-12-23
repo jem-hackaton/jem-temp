@@ -1,69 +1,234 @@
-# 제15회 세종대 AI·SW 해커톤
+# 취뽀챌린저
 
-팀 규칙과 구조는 [AGENTS.md](./AGENTS.md), 협업 방법은 [CONTRIBUTING.md](./CONTRIBUTING.md), 대회 자료는 [docs/](./docs)에 있다.
+**지원하기 전에 먼저 떨어져 보고, 순위를 올리는 준비부터 하세요.**
 
-## 로컬 실행
+공고를 담으면 가상 지원자 30명과 겨룬 내 순위를 보여 주고, 어떤 준비가 순위를 올리는지 찾아 마감에 맞춘 일정으로 만들어 주는 취업 준비 서비스입니다.
+
+[서비스 열기](https://jem-temp.vercel.app) · 제15회 세종대학교 AI·SW 해커톤 (2026.12.23~24, 주제: 일상 속 시간과 자원의 낭비를 줄여라)
+
+![소개 화면](docs/images/home.webp)
+
+## 목차
+
+- [왜 만들었나](#왜-만들었나)
+- [핵심 기능 1: 취업 시뮬레이션](#핵심-기능-1-취업-시뮬레이션)
+- [핵심 기능 2: AI 면접](#핵심-기능-2-ai-면접)
+- [그 밖의 기능](#그-밖의-기능)
+- [구조와 기술](#구조와-기술)
+- [문제 해결 과정](#문제-해결-과정)
+- [한계](#한계)
+- [AI와 함께 개발한 방식](#ai와-함께-개발한-방식)
+- [실행하기](#실행하기)
+- [팀](#팀)
+
+## 왜 만들었나
+
+취업 준비생은 떨어져도 이유를 모르고, 무엇부터 준비할지 감으로 정합니다. 그 사이에 시간이 샙니다.
+
+| 낭비 | 취업 준비에서 겪는 일 | 취뽀챌린저의 방법 |
+|---|---|---|
+| 반복작업 | 공고마다 같은 공부와 자소서를 따로 준비한다 | 여러 공고에 겹치는 준비를 카드 하나로 합친다 |
+| 기다림 | 첨삭이나 모의 면접을 받으려고 스터디와 선배의 일정을 기다린다 | 서류 심사, 자소서 평가, AI 면접을 바로 받는다 |
+| 자원낭비 | 효과를 모르는 준비에 시간을 쓴다 | 들인 시간에 비해 순위가 얼마나 오르는지 미리 견준다 |
+
+## 핵심 기능 1: 취업 시뮬레이션
+
+지원하기 전에 가상 채용위원회의 심사를 받아 봅니다.
+
+1. AI가 이 공고에 지원할 법한 **가상 지원자 30명**을 만듭니다.
+2. 실무 팀장, 인사 담당자, 반대 위원이 이름과 학교를 가린 지원서 31개를 따로 채점합니다. 어느 것이 내 지원서인지는 알려 주지 않습니다.
+3. 의견이 갈린 지원자를 두고 심사위원끼리 토론한 뒤 순위가 나옵니다.
+4. 남은 준비를 하나씩 끝냈다고 보고 다시 심사해, **어떤 준비가 순위를 올리는지** 보여 줍니다.
+5. 남은 시간 안에 끝낼 수 있는 가장 좋은 조합을 찾아 일정의 "지금 먼저 할 일"에 반영합니다.
+
+![AWS 배포를 준비하면 서류 순위가 19위에서 13위로 오르는 화면](docs/images/sim-climb.webp)
+
+원하면 AI 면접 기록을 가져와 서류 40%, 면접 60%로 최종 순위를 매깁니다. 순위는 AI가 만든 지원자들 사이의 가상 순위이고, 실제 합격률이 아닙니다. 화면에도 늘 이렇게 적습니다.
+
+## 핵심 기능 2: AI 면접
+
+공고, 내 스펙, 내가 쓴 자소서를 읽은 면접관이 목소리로 묻고, 나는 말로 답합니다.
+
+- **질문 4개와 꼬리 질문:** 답이 모호하면 최대 2번 더 묻습니다.
+- **화상 면접과 음성 면접:** 화상은 웹캠으로 시선, 자세, 표정까지 재고, 음성은 카메라 없이 휴대폰만으로 할 수 있습니다.
+- **받아 적은 답 확인:** 잘못 알아들은 글로 평가받지 않도록, 제출하기 전에 읽어 보고 다시 답할 수 있습니다.
+- **끝난 뒤의 피드백:** 답변별 점수와 모범 답안, 말 속도와 군말을 알려 줍니다. 화상 면접에서는 시선이나 자세가 흐트러진 순간을 4초 클립으로 보여 줍니다.
+
+![AI 면접관이 꼬리 질문을 하는 화면](docs/images/interview.webp)
+
+![면접이 끝난 뒤의 점수와 잘한 점, 보완할 점](docs/images/interview-report.webp)
+
+## 그 밖의 기능
+
+| 기능 | 하는 일 |
+|---|---|
+| 공고 찾기 | 채용·인턴, 부트캠프, 공모전, 동아리 공고를 한곳에 모아 내 스펙과 겹치는 순서로 보여 줍니다. 다른 곳에서 본 공고는 글을 붙여 넣어 등록합니다 |
+| 적합도 분석 | 공고의 요건을 갖춘 것, 부족한 것, 직접 확인할 것으로 나누고, 근거가 된 내 스펙을 함께 보여 줍니다 |
+| 일정 관리 | 마감일부터 거꾸로 준비 카드를 만들고, 여러 공고에 겹치는 준비를 합칩니다. Google 캘린더에 등록할 수 있습니다 |
+| 시간 배분 | 하루 준비 시간에 맞춰 몇 곳에 지원할 수 있는지 계산합니다 |
+| 자소서 준비 | 내 스펙에 있는 사실로 초안을 쓰고, 채점한 뒤 고쳐 줍니다 |
+| 공부 루틴 | 준비마다 공부법과 날짜별 할 일을 만듭니다. 학습 사이트는 직접 고른 목록에서만 추천합니다 |
+| 자격증·키워드 추천 | 담은 공고에 맞는 개발 자격증, 면접 키워드, 코딩테스트 유형을 추천합니다 |
+| 불합격한 준비 되살리기 | 떨어진 공고에서 다시 쓸 수 있는 준비 시간을 계산하고, 그 준비로 갈 수 있는 공고를 찾습니다 |
+| 크루 | 최대 5명이 함께 준비합니다. 준비를 끝낸 시간만큼 열차가 나아가고, 처음에는 이름과 진행률만 공개됩니다 |
+
+![시뮬레이션 결과가 반영된 일정 관리 화면](docs/images/plan.webp)
+
+화면 속 회사와 사용자는 모두 예시이고, 심사와 면접 결과는 이 예시를 실제 AI로 돌려 저장한 응답입니다.
+
+## 구조와 기술
+
+```mermaid
+flowchart LR
+    subgraph Browser["브라우저"]
+        UI["Next.js 화면"]
+        MP["MediaPipe<br/>시선·자세 측정"]
+        STT["Chrome 음성 인식"]
+        MP -->|"숫자 요약만"| UI
+        STT -->|"받아 적은 글"| UI
+    end
+    subgraph Server["FastAPI 서버"]
+        API["API와 로그인 확인"]
+        CODE["코드가 계산<br/>점수·순위·일정·추천"]
+        LLM["LLM 어댑터"]
+        API --> CODE
+        API --> LLM
+    end
+    UI -->|"HTTPS · SSE"| API
+    API --> DB[("Supabase<br/>DB·Auth·Storage")]
+    LLM --> AI["OpenAI 또는 Anthropic"]
+    SRC["외부 공고 출처"] --> API
+```
+
+| 영역 | 기술 | 배포 |
+|---|---|---|
+| 프론트 | Next.js 16, React 19, TypeScript, Tailwind CSS v4, shadcn/ui, Motion, MediaPipe | Vercel |
+| 백엔드 | Python, FastAPI, Pydantic v2 | Render |
+| 데이터 | Supabase (DB, Google 로그인, 파일 저장) | Supabase |
+| AI | OpenAI 또는 Anthropic (환경 변수로 선택). 면접관 목소리와 공고 웹 검색은 OpenAI | |
+| 테스트 | pytest, Playwright, GitHub Actions | |
+
+주요 기술 결정은 이렇습니다. 모든 결정의 배경과 감수한 점은 [결정 기록(ADR)](docs/adr)에 있습니다.
+
+| 결정 | 이유 | 감수한 점 |
+|---|---|---|
+| 프론트와 백엔드를 나눈다 ([0001](docs/adr/0001-split-nextjs-frontend-and-fastapi-backend.md)) | AI 호출과 계산은 Python에서, 화면은 Next.js에서 맡는다 | 데이터 타입을 양쪽에서 함께 고쳐야 한다 |
+| LLM 제공사를 환경 변수로 고른다 ([0008](docs/adr/0008-switchable-llm-provider-openai-default.md)) | 키나 크레딧 사정이 바뀌어도 코드를 고치지 않는다 | 어댑터 두 개를 함께 유지한다 |
+| 그래프 DB를 쓰지 않는다 ([0018](docs/adr/0018-link-career-records-without-graph-db.md)) | 저장된 공고, 준비, 경험의 연결을 볼 때마다 코드로 계산하면 충분하다 | 추천의 정확도가 요건을 묶는 AI의 정확도를 따른다 |
+| 공고를 우회해서 수집하지 않는다 ([0009](docs/adr/0009-load-postings-live-and-store-per-user.md)) | 서버 요청을 거절하는 사이트는 존중한다 | 불러올 수 있는 공고가 줄어, 붙여 넣기로 보완한다 |
+
+## 문제 해결 과정
+
+### 1. AI 점수의 우연 걸러내기
+
+**문제.** 같은 지원서도 AI가 채점할 때마다 점수가 달라집니다. 준비를 하나 더했더니 순위가 올랐을 때, 준비 덕인지 우연인지 알 수 없었습니다.
+
+**시도.** 예시 공고와 예시 스펙을 실제 AI로 심사해 방법을 비교했습니다.
+
+| 방식 | 결과 |
+|---|---|
+| "지원서들이 거의 같다"고 알려 준다 | 똑같은 지원서의 차이가 늘 0점이라 우연의 크기를 잴 수 없다 |
+| 알려 주지 않는다 | 똑같은 지원서는 -1.3~+1.7점, 무관한 준비(캘리그라피)는 -2~+0.7점, Docker는 +3~+4.3점 |
+| 준비와 조합을 서로 다른 심사에서 잰다 | 같은 Docker가 13위였다가 16~17위가 된다 |
+| 준비마다 따로 심사한다 | 호출이 9배인데 우연이 2.7점까지 커진다 |
+
+**해결.** 약의 효과를 확인하는 실험처럼 대조군을 넣었습니다. 재심사마다 **내 것과 똑같은 지원서**와 **직무와 무관한 준비를 넣은 지원서**를 몰래 섞고, 둘 중 가장 크게 벌어진 점수를 우연의 크기로 봅니다. 3번 심사에서 모두 우연보다 크게 오르고 순위도 올라야 "효과 뚜렷"입니다. 서로 비교할 준비는 반드시 한 심사에 함께 넣습니다.
+
+![우연의 크기와 준비별 효과를 보여 주는 화면](docs/images/sim-trust.webp)
+
+**결과.** 대조군을 넣어도 재심사 한 번의 AI 호출은 9번(심사위원 3명 × 3회) 그대로입니다. 가장 좋은 조합을 찾을 때 한 번 더 재심사합니다. 규칙을 정한 뒤 새로 5번 돌렸을 때 4번은 같은 조합을 골랐습니다. 다만 3회차로 통계적 증명을 한 것은 아니고, 실제 채용 결과와 맞는지도 확인하지 않았습니다. ([ADR 0041](docs/adr/0041-check-mock-hiring-with-controls-and-find-best-combo.md))
+
+### 2. 영상을 보내지 않는 태도 분석
+
+**문제.** 화상 면접에서는 시선과 자세도 중요하지만, 얼굴 영상은 민감한 개인정보입니다. 무료 서버로는 영상을 분석할 수도 없었습니다.
+
+**해결.** 분석을 브라우저로 옮겼습니다. MediaPipe가 사용자의 기기에서 시선, 고개, 표정, 어깨를 재고, 서버에는 "정면 응시 70%" 같은 **숫자만** 보냅니다. 흐트러진 순간의 클립은 소리 없이 브라우저 메모리에만 두고, 화면을 떠나면 지웁니다. 태도는 내용 점수에 넣지 않고 따로 보여 줍니다.
+
+**결과.** 영상 분석을 위한 서버 비용과 AI 호출이 없습니다. 대신 처음 웹캠을 켤 때 모델을 받느라 몇 초 걸립니다. 답변을 글로 바꾸는 일은 Chrome 음성 인식이 하므로, **소리는 Google 서버를 거칩니다.** ([ADR 0015](docs/adr/0015-interview-manner-with-mediapipe-in-browser.md), [0032](docs/adr/0032-show-manner-moments-as-short-clips.md))
+
+### 3. 판단은 AI, 계산은 코드
+
+**문제.** 적합도나 우선순위를 AI에게 통째로 물으면 물을 때마다 답이 바뀌고, 왜 그런지 설명할 수 없으며, 비용도 계속 듭니다.
+
+**해결.** AI에게는 뜻을 이해해야 하는 판단만 맡기고, 나머지는 코드가 계산합니다.
+
+| 기능 | AI가 하는 일 | 코드가 하는 일 |
+|---|---|---|
+| 적합도 | 요건마다 충족 여부와 근거가 된 스펙을 고른다 | 근거 없는 충족을 걸러 내고 점수를 계산한다 |
+| 취업 시뮬레이션 | 지원서를 쓰고 채점하고 토론한다 | 순위, 우연의 크기, 효과 등급, 시험할 조합을 정한다 |
+| 일정 | 뜻이 같은 준비를 묶는다 | 마감에서 거꾸로 날짜를 정하고 먼저 할 일을 고른다 |
+| 시간 배분 | 쓰지 않는다 | 분기 한정 알고리즘으로 가장 많은 공고에 지원할 방법을 찾는다 |
+
+**결과.** 저장된 자료가 같으면 점수 계산과 추천도 같습니다. 볼 때마다 다시 계산해도 AI 비용이 들지 않습니다. ([ADR 0018](docs/adr/0018-link-career-records-without-graph-db.md), [0023](docs/adr/0023-optimize-preparation-time-by-branch-and-bound.md), [AI 비용을 줄인 과정](docs/ai-cost.md))
+
+### 4. 멈추지 않는 시연과 테스트
+
+**문제.** 심사장의 네트워크, API 한도, 매번 달라지는 AI 응답 때문에 시연이 실패할 수 있습니다. AI를 부르는 테스트는 느리고 돈이 들며 결과도 흔들립니다.
+
+**해결.** AI 응답을 녹화하고 재생하는 모드를 만들었습니다. `record`는 실제 응답을 저장하고, `replay`는 API 키 없이 저장된 응답만 씁니다. 외부 공고 출처가 멈추면 마지막으로 받은 공고나 저장해 둔 공고를 보여 주고, 실시간이 아니라고 표시합니다.
+
+**결과.** E2E 테스트가 API 키 없이 돌고, CI에서는 3대에 나눠 돌립니다. 대신 입력 문구나 프롬프트가 바뀌면 다시 녹화해야 합니다. ([ADR 0004](docs/adr/0004-demo-record-and-replay-mode.md), [0035](docs/adr/0035-split-e2e-into-three-shards-in-ci.md))
+
+## 한계
+
+- 취업 시뮬레이션의 지원자 수준 분포와 점수 비중은 실제 통계가 아닌 가정입니다.
+- 준비 시간은 AI와 규칙이 추정한 값입니다.
+- 면접 태도의 판정 기준(정면 15도, 말 속도 분당 250~350자 등)도 가정입니다.
+- 음성 답변은 음성 인식을 지원하는 브라우저에서만 됩니다. Chrome을 권합니다.
+- 무료 서버라 한동안 접속이 없으면 첫 요청이 1분쯤 걸릴 수 있습니다.
+
+## AI와 함께 개발한 방식
+
+팀원 3명이 각자 Claude Code로 같은 레포에서 동시에 개발했습니다. 빠르게 만들면서도 서로의 작업을 망가뜨리지 않으려고 세 가지를 지켰습니다.
+
+- **규칙은 한 파일에:** 실행 방법, API 계약, 자주 빠지는 함정을 [AGENTS.md](AGENTS.md)에 모아 모든 AI가 같은 규칙을 읽게 했습니다.
+- **결정은 기록으로:** 기술과 구조를 바꿀 때마다 배경, 결정, 감수한 점을 [ADR](docs/adr)로 남겼습니다. 뒤집은 결정도 지우지 않습니다.
+- **합치기 전에 CI로:** 백엔드 테스트, 타입과 린트, 빌드, E2E를 병렬로 돌려 확인한 뒤 합칩니다.
+
+## 실행하기
+
+Python과 Node.js가 필요합니다. AI 기능을 쓰려면 OpenAI 또는 Anthropic API 키를, 로그인이 필요한 기능을 쓰려면 Supabase 프로젝트를 준비하고 SQL Editor에서 `backend/sql/schema.sql`을 한 번 실행해야 합니다.
 
 ```bash
-# 백엔드 (http://localhost:8000, API 문서는 /docs)
+git clone https://github.com/jem-hackaton/jem-temp.git
+cd jem-temp
+
+# 백엔드 (http://localhost:8000)
 cd backend
 python -m venv .venv
-.venv/Scripts/activate        # macOS/Linux: source .venv/bin/activate
-pip install -r requirements-dev.txt   # 앱 + pytest
-cp .env.example .env          # OPENAI_API_KEY 입력 (Claude를 쓰면 LLM_PROVIDER=anthropic + ANTHROPIC_API_KEY)
+.venv/Scripts/activate                # macOS/Linux: source .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env                  # API 키와 Supabase 값 입력
 uvicorn app.main:app --reload --port 8000
 
-# 프론트 (http://localhost:3000)
+# 프론트 (http://localhost:3000, 레포 루트에서 새 터미널로)
 cd frontend
 npm install
-cp .env.example .env.local
+cp .env.example .env.local            # Supabase 값 입력
 npm run dev
 ```
 
-## 공고 수집
+테스트, 공고 수집, AI 비용 확인, 배포 방법은 [개발과 운영 안내](docs/development.md)에 있습니다.
 
-채용·인턴 공고의 지원 요건을 웹 검색으로 찾아 Supabase에 저장한다 (ADR 0029). 필요할 때 로컬에서 실행한다.
+<details>
+<summary>폴더 구조</summary>
 
-1. 처음 한 번 Supabase SQL Editor에서 `backend/sql/schema.sql`을 실행한다.
-2. `backend/.env`에 `OPENAI_API_KEY`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`를 넣는다. Supabase는 배포 서버와 같은 프로젝트여야 한다.
-3. `backend`에서 실행한다 (venv 활성화 상태).
-
-```bash
-python scripts/collect_postings.py --dry-run   # 대상 개수와 예상 비용만 보기
-python scripts/collect_postings.py --limit 5   # 5개만 찾기
-python scripts/collect_postings.py             # 전체 (공고당 약 $0.016)
+```
+backend/app/jobs/     공고, 적합도, 일정, 시뮬레이션, 면접, 크루
+backend/app/llm/      LLM 제공사 어댑터, 녹화와 재생, 사용량 기록
+backend/app/agent/    도구를 쓰는 에이전트와 승인 단계
+backend/tests/        pytest
+frontend/src/app/     화면
+frontend/src/lib/     API 호출, 태도 측정, 음성
+frontend/e2e/         Playwright
+fixtures/             자격증 시험 일정, 학습 사이트, 녹화한 AI 응답
+docs/adr/             결정 기록
 ```
 
-이미 찾은 공고는 다시 찾지 않는다. 중간에 멈췄으면 같은 명령을 다시 실행한다. 서버 화면에는 최대 10분 뒤에 반영된다.
+</details>
 
-## AI 비용 보기
+## 팀
 
-AI를 부를 때마다 기능, 모델, 토큰 수가 Supabase의 `llm_usage`에 쌓인다 (ADR 0042). `backend`에서 표로 본다. 과금되지 않는다.
-
-```bash
-python scripts/usage_report.py                            # 최근 7일
-python scripts/usage_report.py --since 2026-12-24T14:00   # 이 시각부터 (한국 시간)
-```
-
-비용을 줄인 과정과 잰 결과는 [docs/ai-cost.md](docs/ai-cost.md)에 모은다.
-
-## 테스트
-
-```bash
-cd backend && python -m pytest            # venv 활성화 상태에서
-cd frontend && npx playwright install chromium   # 최초 1회
-cd frontend && npm run test:e2e           # 백엔드/프론트 서버를 자동으로 띄움
-```
-
-## 배포
-
-- **백엔드 (Render)**: New → Blueprint로 이 레포를 연결하면 `render.yaml`이 적용된다. `sync: false`로 표시된 환경변수는 대시보드에서 입력한다.
-- **프론트 (Vercel)**: Root Directory를 `frontend`로 지정하고, 환경변수 `NEXT_PUBLIC_API_URL`에 Render URL을 넣는다.
-- 배포가 끝나면 Render의 `CORS_ORIGINS`에 Vercel 도메인을 넣는다.
-
-## 심사 직전 체크리스트
-
-- [ ] Render 서비스를 깨워 두기 (`/health` 접속). free 플랜이면 15분 동안 트래픽이 없으면 sleep에 들어간다
-- [ ] 데모 시나리오를 `DEMO_MODE=record`로 한 번 돌려서 녹화본을 커밋
-- [ ] 네트워크가 불안하면 `DEMO_MODE=replay`로 전환
-- [ ] 백업용 데모 영상 준비
+- [@k9425mino](https://github.com/k9425mino)
+- [@eunji719](https://github.com/eunji719)
+- [@JM-220](https://github.com/JM-220)
