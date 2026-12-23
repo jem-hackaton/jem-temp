@@ -1,0 +1,41 @@
+[
+ {
+  "type": "session",
+  "session_id": "e4cfe14e5d204eb08555c5eac7611cb5"
+ },
+ {
+  "type": "step",
+  "step_id": "t2",
+  "label": "문서 제출",
+  "status": "running",
+  "detail": null
+ },
+ {
+  "type": "step",
+  "step_id": "t2",
+  "label": "문서 제출",
+  "status": "done",
+  "detail": "제출 완료 (접수번호 64F13A28)"
+ },
+ {
+  "type": "step",
+  "step_id": "think-3",
+  "label": "생각 중",
+  "status": "running",
+  "detail": null
+ },
+ {
+  "type": "text",
+  "delta": "휴학 신청서 제출이 완료됐어요."
+ },
+ {
+  "type": "step",
+  "step_id": "think-3",
+  "label": "생각 중",
+  "status": "done",
+  "detail": null
+ },
+ {
+  "type": "done"
+ }
+]

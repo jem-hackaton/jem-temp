@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: hackathon-backend
+    runtime: python
+    plan: free # 심사 당일엔 유료로 올리는 것 권장 (free는 15분 무트래픽 시 sleep)
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: CLAUDE_MODEL
+        value: claude-opus-5-5
+      - key: CLAUDE_EFFORT
+        value: medium
+      - key: DEMO_MODE
+        value: "off"
+      - key: CORS_ORIGINS
+        sync: false # 예: https://<프로젝트>.vercel.app
+      - key: CORS_ORIGIN_REGEX
+        sync: false # 예: https://<프로젝트>-.*\.vercel\.app (프리뷰 URL 허용)
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false

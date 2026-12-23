@@ -1,0 +1,48 @@
+[
+ {
+  "type": "session",
+  "session_id": "e4cfe14e5d204eb08555c5eac7611cb5"
+ },
+ {
+  "type": "step",
+  "step_id": "think-1",
+  "label": "생각 중",
+  "status": "running",
+  "detail": null
+ },
+ {
+  "type": "text",
+  "delta": "학생 정보를 확인하고 신청서를 작성할게요."
+ },
+ {
+  "type": "step",
+  "step_id": "think-1",
+  "label": "생각 중",
+  "status": "done",
+  "detail": null
+ },
+ {
+  "type": "step",
+  "step_id": "t1",
+  "label": "학생 정보 확인",
+  "status": "running",
+  "detail": null
+ },
+ {
+  "type": "step",
+  "step_id": "t1",
+  "label": "학생 정보 확인",
+  "status": "done",
+  "detail": "{\"name\": \"김세종\", \"student_id\": \"23011234\", \"department\": \"컴퓨터공학과\", \"year\": 3, \"semester_status\": \"재학\", \"earned_credits\": "
+ },
+ {
+  "type": "approval_request",
+  "session_id": "e4cfe14e5d204eb08555c5eac7611cb5",
+  "tool": "submit_document",
+  "title": "'일반휴학 신청서' 제출",
+  "payload": {
+   "title": "일반휴학 신청서",
+   "content": "김세종 / 컴퓨터공학과 3학년"
+  }
+ }
+]

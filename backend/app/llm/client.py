@@ -1,0 +1,95 @@
+"""Claude 클라이언트 + 데모 모드(녹화/재생).
+
+DEMO_MODE=record 로 리허설하면 fixtures/demo_cache/ 에 응답이 저장되고,
+DEMO_MODE=replay 로 바꾸면 네트워크/API 없이 같은 응답이 재생된다.
+"""
+
+import asyncio
+import hashlib
+import json
+from collections.abc import AsyncIterator, Callable
+from functools import lru_cache
+from typing import Any, TypeVar
+
+import anthropic
+from pydantic import BaseModel
+
+from app.config import get_settings
+
+FALLBACK_BETA = "server-side-fallback-2026-07-01"  # 거절 시 서버가 다른 모델로 자동 재시도
+
+T = TypeVar("T", bound=BaseModel)
+
+
+@lru_cache
+def get_client() -> anthropic.AsyncAnthropic:
+    key = get_settings().anthropic_api_key
+    # 키가 없으면 ANTHROPIC_API_KEY 환경변수나 `ant auth login` 프로필을 SDK가 알아서 찾는다
+    return anthropic.AsyncAnthropic(api_key=key) if key else anthropic.AsyncAnthropic()
+
+
+def cache_key(*parts: Any) -> str:
+    raw = json.dumps(parts, ensure_ascii=False, sort_keys=True, default=str)
+    return hashlib.sha256(raw.encode()).hexdigest()[:16]
+
+
+def _cache_path(key: str):
+    return get_settings().demo_cache_dir / f"{key}.json"
+
+
+async def cached_events(
+    key: str,
+    produce: Callable[[], AsyncIterator[dict]],
+    replay_delay: float = 0.03,
+) -> AsyncIterator[dict]:
+    """이벤트 스트림을 데모 모드에 맞게 녹화하거나 재생한다."""
+    mode = get_settings().demo_mode
+    path = _cache_path(key)
+
+    if mode == "replay":
+        if not path.exists():
+            yield {"type": "error", "message": f"녹화본 없음 (key={key}). record 모드로 먼저 리허설하세요."}
+            return
+        for ev in json.loads(path.read_text(encoding="utf-8")):
+            await asyncio.sleep(replay_delay if ev.get("type") == "text" else 0.4)
+            yield ev
+        return
+
+    recorded: list[dict] = []
+    async for ev in produce():
+        recorded.append(ev)
+        yield ev
+
+    if mode == "record" and not any(e.get("type") == "error" for e in recorded):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(recorded, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+async def generate_structured(prompt: str, schema: type[T], system: str | None = None) -> T:
+    """한 번 호출로 Pydantic 모델을 받는다 (분류/요약/추출용). 데모 모드 지원."""
+    settings = get_settings()
+    key = cache_key("structured", schema.__name__, system, prompt)
+    path = _cache_path(key)
+
+    if settings.demo_mode == "replay":
+        return schema.model_validate_json(path.read_text(encoding="utf-8"))
+
+    kwargs: dict[str, Any] = {}
+    if system:
+        kwargs["system"] = system
+    response = await get_client().messages.parse(
+        model=settings.claude_model,
+        max_tokens=16000,
+        output_config={"effort": settings.claude_effort},
+        messages=[{"role": "user", "content": prompt}],
+        output_format=schema,
+        **kwargs,
+    )
+    if response.stop_reason == "refusal" or response.parsed_output is None:
+        raise RuntimeError(f"구조화 응답 실패 (stop_reason={response.stop_reason})")
+
+    result = response.parsed_output
+    if settings.demo_mode == "record":
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(result.model_dump_json(indent=1), encoding="utf-8")
+    return result

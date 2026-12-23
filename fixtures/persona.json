@@ -1,0 +1,11 @@
+{
+  "name": "김세종",
+  "student_id": "23011234",
+  "department": "컴퓨터공학과",
+  "year": 3,
+  "semester_status": "재학",
+  "earned_credits": 78,
+  "gpa": 3.62,
+  "interests": ["백엔드", "AI"],
+  "note": "가상 데모 사용자. 주제가 정해지면 필드를 교체할 것"
+}

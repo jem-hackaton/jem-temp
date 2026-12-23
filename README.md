@@ -1,0 +1,42 @@
+# 제15회 세종대 AI·SW 해커톤
+
+팀 규칙과 구조는 [AGENTS.md](./AGENTS.md), 협업 방법은 [CONTRIBUTING.md](./CONTRIBUTING.md), 대회 자료는 [docs/](./docs)에 있다.
+
+## 로컬 실행
+
+```bash
+# 백엔드 (http://localhost:8000, API 문서는 /docs)
+cd backend
+python -m venv .venv
+.venv/Scripts/activate        # macOS/Linux: source .venv/bin/activate
+pip install -r requirements-dev.txt   # 앱 + pytest
+cp .env.example .env          # ANTHROPIC_API_KEY 입력
+uvicorn app.main:app --reload --port 8000
+
+# 프론트 (http://localhost:3000)
+cd frontend
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+## 테스트
+
+```bash
+cd backend && python -m pytest            # venv 활성화 상태에서
+cd frontend && npx playwright install chromium   # 최초 1회
+cd frontend && npm run test:e2e           # 백엔드/프론트 서버를 자동으로 띄움
+```
+
+## 배포
+
+- **백엔드 (Render)**: New → Blueprint로 이 레포를 연결하면 `render.yaml`이 적용된다. `sync: false`로 표시된 환경변수는 대시보드에서 입력한다.
+- **프론트 (Vercel)**: Root Directory를 `frontend`로 지정하고, 환경변수 `NEXT_PUBLIC_API_URL`에 Render URL을 넣는다.
+- 배포가 끝나면 Render의 `CORS_ORIGINS`에 Vercel 도메인을 넣는다.
+
+## 심사 직전 체크리스트
+
+- [ ] Render 서비스를 깨워 두기 (`/health` 접속). free 플랜이면 15분 동안 트래픽이 없으면 sleep에 들어간다
+- [ ] 데모 시나리오를 `DEMO_MODE=record`로 한 번 돌려서 녹화본을 커밋
+- [ ] 네트워크가 불안하면 `DEMO_MODE=replay`로 전환
+- [ ] 백업용 데모 영상 준비

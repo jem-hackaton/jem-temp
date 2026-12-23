@@ -1,0 +1,34 @@
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+ROOT_DIR = Path(__file__).resolve().parents[2]  # repo root
+FIXTURES_DIR = ROOT_DIR / "fixtures"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    anthropic_api_key: str | None = None
+    claude_model: str = "claude-opus-5-5"
+    claude_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
+
+    demo_mode: Literal["off", "record", "replay"] = "off"
+    demo_cache_dir: Path = FIXTURES_DIR / "demo_cache"  # E2E 테스트는 fixtures/e2e_cache 사용
+
+    cors_origins: str = "http://localhost:3000"
+    cors_origin_regex: str | None = None
+
+    supabase_url: str | None = None
+    supabase_secret_key: str | None = None
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

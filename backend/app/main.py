@@ -1,0 +1,43 @@
+from collections.abc import AsyncIterable
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.sse import EventSourceResponse
+
+from app.agent import loop
+from app.config import get_settings
+from app.schemas import AgentRunRequest, ApprovalDecision
+
+settings = get_settings()
+app = FastAPI(title="Hackathon API")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origin_list,
+    allow_origin_regex=settings.cors_origin_regex or None,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/health")
+async def health() -> dict:
+    return {"ok": True, "demo_mode": settings.demo_mode, "model": settings.claude_model}
+
+
+@app.post("/api/agent/run", response_class=EventSourceResponse)
+async def agent_run(req: AgentRunRequest) -> AsyncIterable[dict]:
+    async for ev in loop.start(req.message):
+        yield ev
+
+
+@app.post("/api/agent/approve", response_class=EventSourceResponse)
+async def agent_approve(req: ApprovalDecision) -> AsyncIterable[dict]:
+    async for ev in loop.resume(req.session_id, req.approved, req.feedback):
+        yield ev
+
+
+@app.post("/api/reset")
+async def reset() -> dict:
+    loop.SESSIONS.clear()
+    return {"ok": True}

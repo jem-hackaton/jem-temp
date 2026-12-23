@@ -1,0 +1,40 @@
+import { defineConfig, devices } from "@playwright/test";
+
+// 백엔드는 DEMO_MODE=replay + fixtures/e2e_cache 로 띄워서 API 키/네트워크 없이 전체 흐름을 검증한다
+const python = process.platform === "win32" ? ".venv\\Scripts\\python" : ".venv/bin/python";
+
+export default defineConfig({
+  testDir: "./e2e",
+  fullyParallel: false, // 백엔드 세션 상태를 공유하므로 순차 실행
+  workers: 1,
+  retries: process.env.CI ? 1 : 0,
+  reporter: "list",
+  use: {
+    baseURL: "http://localhost:3000",
+    trace: "retain-on-failure",
+  },
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  webServer: [
+    {
+      name: "Backend",
+      command: `${python} -m uvicorn app.main:app --port 8000`,
+      cwd: "../backend",
+      url: "http://localhost:8000/health",
+      env: {
+        DEMO_MODE: "replay",
+        DEMO_CACHE_DIR: "../fixtures/e2e_cache",
+        CORS_ORIGINS: "http://localhost:3000",
+      },
+      reuseExistingServer: false, // 실수로 다른 모드의 서버를 재사용하지 않게
+      timeout: 60_000,
+    },
+    {
+      name: "Frontend",
+      command: "npm run dev",
+      url: "http://localhost:3000",
+      env: { NEXT_PUBLIC_API_URL: "http://localhost:8000" },
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+  ],
+});
