@@ -81,7 +81,7 @@ async def get_crew(user: UserId) -> CrewView | None:
     view = await _view(user)
     if len(view.code) == crew.CODE_LENGTH:
         return view
-    async with _door:  # 예전의 긴 코드는 6자리로 바꾼다. 전에 보낸 링크는 쓸 수 없게 된다 (ADR 0039)
+    async with _door:  # 예전의 긴 코드는 6자리로 바꾼다. 전에 보낸 링크는 쓸 수 없게 된다 (ADR 0040)
         old = await _db(store.get_crew, me.crew_id)
         if old and len(old.code) != crew.CODE_LENGTH:
             await _db(store.put_crew, old.model_copy(update={"code": await _new_code()}))
