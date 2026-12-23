@@ -192,11 +192,11 @@ export default function BoardPage() {
                 }}
                 className={cn(
                   "flex h-11 items-center gap-2 rounded-full border border-foreground/12 bg-foreground/5 px-4 text-sm font-semibold outline-none hover:bg-foreground/12 focus-visible:ring-3 focus-visible:ring-ring",
-                  type === t && "border-transparent bg-paper text-ink hover:bg-paper",
+                  type === t && "border-transparent bg-paper text-ink hover:bg-paper not-dark:bg-primary not-dark:text-white not-dark:hover:bg-primary not-dark:hover:text-white",
                 )}
               >
                 {t === "all" ? "전체" : TYPE_LABELS[t]}{" "}
-                <span className={cn("tabular-nums", type === t ? "text-primary" : "text-brand")}>
+                <span className={cn("tabular-nums", type === t ? "text-primary not-dark:text-white" : "text-brand")}>
                   {board ? (t === "all" ? searched.length : counts(t)) : "-"}
                 </span>
               </button>

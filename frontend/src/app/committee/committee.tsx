@@ -297,13 +297,14 @@ function Room({ item, userId }: { item: SavedPosting; userId: string }) {
 /** 지원하기 전에 가상 지원자들과 함께 심사받아 보는 화면 */
 export function Committee() {
   const id = useSearchParams().get("posting");
-  const { me, user, loadError } = useApp();
+  const { me, user, loadError, analyze, analyzing } = useApp();
   const item = me?.saved.find((s) => s.posting.id === id);
   const ready = !!me?.spec && !!item?.analysis;
+  const comparing = !!item && analyzing.has(item.posting.id);
   return (
     <Page
       art={rings}
-      title="먼저 떨어져 보기"
+      title="모의 심사"
       above={item && `${item.posting.org ?? ""} ${item.posting.title}`}
       lead="지원하기 전에 가상 채용위원회의 심사를 받고, 무엇부터 준비할지 정해요."
     >
@@ -317,6 +318,7 @@ export function Committee() {
               <li key={s.posting.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
                 <p className="min-w-0 flex-1 basis-64 break-keep">
                   {s.posting.org} {s.posting.title}
+                  {!s.analysis && <span className="block text-sm text-muted-foreground">아직 내 스펙과 비교하기 전이에요.</span>}
                 </p>
                 <Link className={buttonVariants({ variant: "outline" })} href={`/committee?posting=${encodeURIComponent(s.posting.id)}`}>
                   이 공고로 심사
@@ -329,11 +331,17 @@ export function Committee() {
       {me && !ready && (item || me.saved.length === 0) && (
         <div className="py-12 text-center">
           <p className="break-keep text-muted-foreground">
-            {!item ? "공고를 먼저 담으면 심사받을 수 있어요." :"내 스펙을 등록하고 공고와 비교한 뒤에 심사받을 수 있어요."}
+            {!item ? "공고를 먼저 담으면 심사받을 수 있어요." : !me.spec ? "내 스펙을 등록하면 심사받을 수 있어요." : "이 공고를 내 스펙과 먼저 비교해야 심사받을 수 있어요."}
           </p>
-          <Link href={!item ? "/postings" : !me.spec ? "/spec" : "/saved"} className={cn(buttonVariants({ variant: "outline" }), "mt-4")}>
-            {!item ? "공고 보러 가기" : !me.spec ? "내 스펙 등록" : "담은 공고 보기"}
-          </Link>
+          {item && me.spec ? (
+            <Button className="mt-4" disabled={comparing} onClick={() => void analyze(item.posting.id)}>
+              {comparing ? "비교하는 중" : "내 스펙과 비교하기"}
+            </Button>
+          ) : (
+            <Link href={!item ? "/postings" : "/spec"} className={cn(buttonVariants({ variant: "outline" }), "mt-4")}>
+              {!item ? "공고 보러 가기" : "내 스펙 등록"}
+            </Link>
+          )}
         </div>
       )}
       {user && item && ready && <Room key={item.posting.id} item={item} userId={user.id} />}

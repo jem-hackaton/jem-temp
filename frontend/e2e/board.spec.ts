@@ -302,7 +302,7 @@ test("담은 공고 → 겹치는 준비를 합친 일정 → 버튼과 끌어�
   await page.goto("/postings");
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("button", { name: "프론트엔드 채용 담기" }).click();
-  await page.getByRole("link", { name: "일정" }).click();
+  await page.getByRole("link", { name: "일정", exact: true }).click();
 
   const column = (name: string) => page.getByRole("region", { name, exact: true });
   await expect(page.getByText("8시간을 아꼈어요", { exact: false })).toBeVisible();
@@ -433,6 +433,7 @@ test("일정에서 효과가 큰 준비, 안 쓴 경험, 반복된 부족을 알
   await page.goto("/postings");
   await page.getByRole("button", { name: "프론트엔드 채용 담기" }).click();
   await page.goto("/plan");
+  await page.getByText("남은 시간과 분석 보기").click();
   const found = page.getByRole("region", { name: "내 기록에서 찾은 것" });
   await expect(found.getByText("공고 2개의 부족한 요건이 채워져요.")).toBeVisible();
   await expect(found.getByText("33점 → 67점")).toBeVisible();
