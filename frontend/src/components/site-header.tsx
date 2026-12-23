@@ -14,6 +14,7 @@ export function SiteHeader() {
     { href: "/postings", label: "공고" },
     { href: "/saved", label: "담은 공고", count: me?.saved.length },
     { href: "/plan", label: "일정" },
+    { href: "/status", label: "지원 현황" },
     { href: "/spec", label: "내 스펙" },
   ];
   // 높이가 0이라 제목 영역이 메뉴 뒤까지 올라온다
@@ -31,7 +32,7 @@ export function SiteHeader() {
               href={href}
               aria-current={pathname === href ? "page" : undefined}
               className={cn(
-                "neck flex h-11 grow items-center justify-center gap-1.5 rounded-full bg-card px-2.5 text-sm font-semibold whitespace-nowrap first:before:hidden hover:text-brand md:px-4 lg:px-5 lg:text-base",
+                "neck flex h-11 grow items-center justify-center gap-1.5 rounded-full bg-card px-1.5 text-sm sm:px-2.5 font-semibold whitespace-nowrap first:before:hidden hover:text-brand md:px-4 lg:px-5 lg:text-base",
                 pathname === href && "bg-primary text-primary-foreground hover:text-primary-foreground",
               )}
             >

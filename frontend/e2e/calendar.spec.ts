@@ -38,6 +38,7 @@ const card = (id: string, title: string, over: Partial<PlanCard>): PlanCard => (
   saved_hours: 0,
   exam: null,
   reuse: null,
+  common_for: [],
   transferred: false,
   ...over,
 });
@@ -67,7 +68,7 @@ async function mock(page: Page, { deny = false, noScript = false, failAt = Infin
   const me: Me = {
     spec: null,
     storage: "supabase",
-    saved: POSTINGS.map((p) => ({ posting: p, saved_at: "2026-12-23", source_text: null, analysis: null, rejected: false })),
+    saved: POSTINGS.map((p) => ({ posting: p, saved_at: "2026-12-23", source_text: null, analysis: null, rejected: false, passed: false })),
   };
   const plan: PlanView = { cards: CARDS, focus: [], warnings: [], saved_hours: 0, needs_sync: false, lines: [] };
   await signIn(page);

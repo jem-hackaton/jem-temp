@@ -4,18 +4,14 @@
 """
 
 import json
-import re
 from typing import Literal
 
 from pydantic import BaseModel
 
 from app.jobs.analysis import UNTRUSTED
-from app.jobs.plan import MERGEABLE, tidy
+from app.jobs.plan import COMPANY_ONLY, MERGEABLE, tidy, topics
 from app.llm.client import generate_structured
 from app.schemas import Card, Plan, Reuse, SavedPosting
-
-# 회사마다 새로 준비해야 하는 것. LLM에 보내지 않아 재사용 제안이 나올 수 없다
-COMPANY_ONLY = re.compile(r"지원\s*(동기|이유|한\s*이유|하게\s*된|하신)|입사|포부|회사|당사|귀사|자사")
 
 
 def _company_only(card: Card, saved: list[SavedPosting]) -> bool:
@@ -25,7 +21,8 @@ def _company_only(card: Card, saved: list[SavedPosting]) -> bool:
 
 
 def comparable(cards: list[Card], saved: list[SavedPosting]) -> list[Card]:
-    return [c for c in cards if c.sources and c.kind in MERGEABLE and not _company_only(c, saved)]
+    """회사 전용 준비는 LLM에 보내지 않아 재사용 제안이 나올 수 없다."""
+    return [c for c in cards if topics(c) and c.kind in MERGEABLE and not _company_only(c, saved)]
 
 
 class DraftMatch(BaseModel):
@@ -50,7 +47,7 @@ async def find_reuse(new: list[Card], plan: Plan, saved: list[SavedPosting]) -> 
         return {}
 
     def describe(cards: dict[str, Card]) -> str:
-        return json.dumps([{"id": k, "title": c.title, "kind": c.kind, "hours": c.hours, "해결하는 항목": [x.text for x in c.sources]} for k, c in cards.items()], ensure_ascii=False)
+        return json.dumps([{"id": k, "title": c.title, "kind": c.kind, "hours": c.hours, "해결하는 항목": topics(c)} for k, c in cards.items()], ensure_ascii=False)
 
     draft = await generate_structured(
         f"<자료>\n완료한 준비: {describe(done)}\n새 준비: {describe(fresh)}\n</자료>", DraftMatches,

@@ -11,12 +11,12 @@ from datetime import date
 from pydantic import BaseModel
 
 from app.jobs.analysis import UNTRUSTED, spec_items
-from app.jobs.plan import HOURS_PER_DAY, build_view, fixed_cards, postings_of, tidy
+from app.jobs.plan import HOURS_PER_DAY, build_view, common_cards, fixed_cards, postings_of, tidy
 from app.jobs.sources import today
 from app.llm.client import generate_structured
 from app.schemas import (Card, CardKind, KeptWork, NextPosting, NextTask, Plan, Posting, Recycle, SavedPosting, Spec)
 
-# 다음 지원에 다시 쓸 수 있는 비율 (가정). 글과 면접은 회사에 맞게 고쳐야 하므로 절반만 센다
+# 다음 지원에 다시 쓸 수 있는 비율 (가정). 공통 준비는 그대로 쓰고, 회사에 맞춘 글과 면접은 절반만 센다
 REUSE: dict[CardKind, float] = {"study": 1, "cert": 1, "test": 1, "essay": 0.5, "resume": 0.5, "interview": 0.5,
                                 "work": 0, "submit": 0}
 CANDIDATES = 12
@@ -30,7 +30,7 @@ def _done(plan: Plan, saved: list[SavedPosting]) -> list[Card]:
 
 
 def recycle(plan: Plan, saved: list[SavedPosting], posting_id: str) -> Recycle:
-    works = [KeptWork(title=c.title, hours=c.hours, kept=math.floor(c.hours * REUSE[c.kind]))
+    works = [KeptWork(title=c.title, hours=c.hours, kept=c.hours if c.common_for else math.floor(c.hours * REUSE[c.kind]))
              for c in _done(plan, saved) if posting_id in postings_of(c)]
     works.sort(key=lambda w: -w.kept)
     return Recycle(spent_hours=sum(w.hours for w in works), kept_hours=sum(w.kept for w in works), works=works)
@@ -117,17 +117,16 @@ async def next_postings(plan: Plan, saved: list[SavedPosting], rejected: SavedPo
                    "title은 '~하기'로 끝나는 짧은 할 일이고, hours는 대학생이 지원 전에 최소한으로 준비하는 시간(2~12)이다. "
                    "이력서, 자소서, 면접, 제출은 적지 않는다. 모든 공고를 빠짐없이 답한다. " + UNTRUSTED)
         my_ids = {c.id for c in mine}
-        written = {c.kind for c in done}
+        finished_ids = {c.id for c in done}
         for d in draft.postings:
             p = by_id.pop(d.posting_id, None)
             reused = list({n.done_id: assets[n.done_id] for n in d.needs if n.done_id in assets}.values())
             if p is None or not any(c.id in my_ids for c in reused):
                 continue
             todo = [NextTask(title=n.title, hours=min(max(n.hours, 2), 12)) for n in d.needs if n.done_id not in assets]
-            for c in fixed_cards(SavedPosting(posting=p, saved_at="")):  # 한 번 써 본 이력서와 면접 준비는 고치기만 한다
-                hours = math.ceil(c.hours * (1 - REUSE[c.kind])) if c.kind in written else c.hours
-                if hours:
-                    todo.append(NextTask(title=c.title, hours=hours))
+            target = SavedPosting(posting=p, saved_at="")  # 끝낸 공통 준비는 다시 하지 않는다
+            todo += [NextTask(title=c.title, hours=c.hours) for c in [*common_cards([target]), *fixed_cards(target)]
+                     if c.id not in finished_ids]
             extra = sum(t.hours for t in todo)
             if _fits(p, extra):
                 out.append(NextPosting(posting=p, saved=False, extra_hours=extra, reused=[c.title for c in reused], todo=todo))

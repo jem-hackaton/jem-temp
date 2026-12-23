@@ -12,8 +12,10 @@ const goal = (b: Branch, name: string) =>
 /** 노선과 역은 SVG로, 이름은 그 위에 글자로 놓는다. 줄바꿈과 말줄임을 브라우저에 맡겨 노선과 겹치지 않게 한다 */
 function Diagram({ lines, names, vertical }: Props & { vertical: boolean }) {
   const map = layout(lines, vertical);
-  const lane = vertical ? 26 : 124;
-  const pad = vertical ? 22 : 52;
+  const count = map.lanes[1] - map.lanes[0];
+  const tight = vertical && count > 4; // 노선이 많으면 간격과 역을 줄여 이름 자리를 남긴다
+  const lane = vertical ? (tight ? Math.max(13, 112 / count) : 26) : 124;
+  const pad = vertical ? (tight ? 16 : 22) : 52;
   // 가로는 갈라지는 곡선이 역 이름을 지나지 않게 공통 노선 뒤를 비우고, 되도록 본문 폭(1216px)에 맞춘다
   const gap = vertical || !map.trunkEnd ? 0 : 0.9;
   const step = vertical ? 56 : Math.min(128, Math.max(86, (1216 - pad * 2) / (map.length - 1 + gap)));
@@ -27,12 +29,12 @@ function Diagram({ lines, names, vertical }: Props & { vertical: boolean }) {
   };
   const path = (b: Branch) => {
     const e = xy(b.end, b.lane);
-    if (!b.joined) {
-      const s = xy(b.start, b.lane);
-      return `M${s.x} ${s.y} L${e.x} ${e.y}`;
+    const a = xy(b.from, 0);
+    if (!vertical && b.from < map.trunkEnd) {
+      const r = 22; // 중간에 나가는 노선은 곧게 올라가 자기 노선으로 꺾는다
+      return `M${a.x} ${a.y} L${a.x} ${e.y + r} Q${a.x} ${e.y} ${a.x + r} ${e.y} L${e.x} ${e.y}`;
     }
-    const a = xy(map.trunkEnd, 0);
-    const c = xy(map.trunkEnd + 1, b.lane);
+    const c = xy(b.from + 1, b.lane);
     const half = step / 2; // 역 이름의 폭
     const mid = (a.x + c.x) / 2;
     const curve = vertical
@@ -63,7 +65,7 @@ function Diagram({ lines, names, vertical }: Props & { vertical: boolean }) {
         {[...map.branches]
           .sort((a, b) => Number(b.rejected) - Number(a.rejected))
           .map((b) => (
-            <path key={b.id} d={path(b)} stroke={b.color} strokeWidth={6} strokeDasharray={b.rejected ? "2 11" : undefined} />
+            <path key={b.id} d={path(b)} stroke={b.color} strokeWidth={tight ? 4 : 6} strokeDasharray={b.rejected ? "2 11" : undefined} />
           ))}
         {map.trunkEnd > 0 && <path d={`M${origin.x} ${origin.y} L${last.x} ${last.y}`} stroke={TRUNK} strokeWidth={10} />}
         <circle cx={origin.x} cy={origin.y} r={7} fill={TRUNK} />
@@ -75,16 +77,17 @@ function Diagram({ lines, names, vertical }: Props & { vertical: boolean }) {
               data-station={s.done ? "done" : "todo"}
               cx={x}
               cy={y}
-              r={s.lines.length > 1 ? 11 : 8}
+              r={s.lines.length > 1 ? (tight ? 9 : 11) : tight ? 5 : 8}
               fill={s.done ? s.color : "#fff"}
               stroke={s.color}
-              strokeWidth={4}
+              strokeWidth={tight ? 3 : 4}
             />
           );
         })}
         {map.branches.map((b) => {
           const { x, y } = xy(b.end, b.lane);
-          return <rect key={b.id} x={x - 11} y={y - 11} width={22} height={22} rx={6} fill={b.color} />;
+          const half = tight ? 7 : 11;
+          return <rect key={b.id} x={x - half} y={y - half} width={half * 2} height={half * 2} rx={half / 2} fill={b.color} />;
         })}
       </svg>
       <p className={cn(text, "font-semibold", !vertical && "text-center")} style={label(0, 0)}>
@@ -100,7 +103,7 @@ function Diagram({ lines, names, vertical }: Props & { vertical: boolean }) {
             </p>
             {s.lines.length > 1 && (
               <span className={cn("shrink-0 rounded-full bg-secondary px-2 py-0.5 text-xs font-medium", !vertical && "mt-1 inline-block")}>
-                환승역
+                {s.lines.length}개 노선
               </span>
             )}
           </div>
@@ -141,7 +144,7 @@ export function LineMap({ lines, names }: Props) {
             {k.label}
           </li>
         ))}
-        <li>굵은 파란 노선은 여러 회사가 함께 쓰는 준비예요.</li>
+        <li>굵은 파란 노선은 한 번만 준비하면 여러 회사에 쓰는 환승역이에요.</li>
       </ul>
     </div>
   );

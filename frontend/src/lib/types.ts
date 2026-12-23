@@ -90,6 +90,7 @@ export type SavedPosting = {
   source_text: string | null;
   analysis: Analysis | null;
   rejected: boolean; // 불합격. 일정에서는 빠지고 끝낸 준비만 남는다
+  passed: boolean; // 합격. 표시만 하고 일정은 그대로 둔다
 };
 
 export type Me = { spec: Spec | null; saved: SavedPosting[]; storage: "supabase" | "memory" };
@@ -136,6 +137,7 @@ export type PlanCard = {
   saved_hours: number;
   exam: ExamInfo | null;
   reuse: Reuse | null;
+  common_for: string[]; // 회사와 상관없이 한 번만 하는 준비면, 이 준비를 쓰는 공고 전부
   transferred: boolean; // 불합격한 공고에서 환승해 온 공고의 남은 준비
 };
 

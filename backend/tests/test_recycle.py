@@ -53,7 +53,7 @@ def reject(client, value=True):
 
 def test_only_finished_reusable_work_is_kept(client):
     r = client.get("/api/saved/a/recycle", headers=A).json()
-    assert (r["spent_hours"], r["kept_hours"]) == (12, 9)  # 도커 8 + 이력서 3의 절반, 제출은 0
+    assert (r["spent_hours"], r["kept_hours"]) == (10, 8)  # 도커 8. 회사에 맞춘 이력서 1시간의 절반은 버리고, 제출은 0
     assert r["works"][0] == {"title": "docker", "hours": 8, "kept": 8}
 
 
@@ -90,9 +90,9 @@ def test_next_postings_count_only_extra_hours(client, monkeypatch):
     reject(client)
     got = client.post("/api/saved/a/recycle", headers=A).json()
     assert [(n["posting"]["id"], n["saved"], n["reused"]) for n in got] == [("b", True, ["docker"]), ("n2", False, ["docker"])]
-    # k8s 6 + 이력서 2(고치기) + 자소서 5 + 면접 6 + 제출 1
-    assert got[1]["extra_hours"] == 20
-    assert got[0]["extra_hours"] == 3 + 5 + 6 + 1
+    common, company = 4 + 6 + 4, 1 + 2 + 2 + 1  # 공통 준비를 아직 안 했으면 함께 센다
+    assert got[1]["extra_hours"] == 6 + common + company
+    assert got[0]["extra_hours"] == common + company
 
 
 def test_nothing_finished_means_nothing_to_reuse(client):
@@ -108,3 +108,12 @@ def test_finished_essay_reopens_when_new_question_joins():
                                                       "hours": 4, "steps": [], "exam": None}]})
     plan.apply_tasks(p, [item], draft, p.model_copy(deep=True))
     assert p.cards[0].status == "doing"
+
+
+def test_passed_and_rejected_replace_each_other_and_passed_keeps_the_schedule(client):
+    update = lambda **body: client.patch("/api/saved/a", json=body, headers=A).json()  # noqa: E731
+    before = client.get("/api/plan", headers=A).json()["cards"]
+    assert (r := update(rejected=False, passed=True))["passed"] and not r["rejected"]
+    assert client.get("/api/plan", headers=A).json()["cards"] == before
+    assert (r := update(rejected=True))["rejected"] and not r["passed"]
+    assert (r := update(rejected=False))["passed"] is False and not r["rejected"]

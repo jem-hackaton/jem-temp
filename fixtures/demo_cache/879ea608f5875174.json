@@ -1,0 +1,79 @@
+{
+ "tasks": [
+  {
+   "existing_id": null,
+   "title": "Docker 컨테이너 애플리케이션 실행하기",
+   "kind": "study",
+   "item_ids": [
+    "I0"
+   ],
+   "hours": 6,
+   "steps": [
+    "간단한 서버 애플리케이션을 준비한다",
+    "Dockerfile을 작성해 이미지를 빌드한다",
+    "컨테이너를 실행하고 동작을 확인한다"
+   ],
+   "exam": null
+  },
+  {
+   "existing_id": null,
+   "title": "AWS 서버 무중단 배포하기",
+   "kind": "study",
+   "item_ids": [
+    "I1"
+   ],
+   "hours": 10,
+   "steps": [
+    "로드밸런서와 두 개의 서버 인스턴스를 준비한다",
+    "한쪽 인스턴스씩 교체하는 배포 절차를 구성한다",
+    "배포 중 요청과 헬스 체크가 유지되는지 확인한다"
+   ],
+   "exam": null
+  },
+  {
+   "existing_id": null,
+   "title": "Kafka 메시지 송수신 기능 구현하기",
+   "kind": "study",
+   "item_ids": [
+    "I2"
+   ],
+   "hours": 8,
+   "steps": [
+    "로컬 Kafka 브로커를 실행한다",
+    "토픽을 만들고 프로듀서와 컨슈머를 구현한다",
+    "메시지 발행과 수신 결과를 테스트한다"
+   ],
+   "exam": null
+  },
+  {
+   "existing_id": null,
+   "title": "다온커머스 지원 동기 쓰기",
+   "kind": "essay",
+   "item_ids": [
+    "I3"
+   ],
+   "hours": 3,
+   "steps": [
+    "다온커머스의 사업과 서비스를 조사한다",
+    "지원 직무와 연결되는 관심 계기를 정리한다",
+    "500자 이내로 작성하고 문장을 다듬는다"
+   ],
+   "exam": null
+  },
+  {
+   "existing_id": null,
+   "title": "자소서 공통 문항 답변하기",
+   "kind": "essay",
+   "item_ids": [
+    "I4"
+   ],
+   "hours": 3,
+   "steps": [
+    "갈등 상황과 공동 목표를 정리한다",
+    "본인의 조정 행동과 협업 과정을 구체화한다",
+    "결과와 배운 점을 500자 이내로 작성한다"
+   ],
+   "exam": null
+  }
+ ]
+}

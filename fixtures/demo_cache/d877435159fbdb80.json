@@ -1,20 +1,34 @@
 {
- "summary": "Spring Boot 백엔드 프로젝트와 API 성능 개선 경험이 강점이에요. 다만 REST API 개발 경험을 명확히 정리하고, Docker와 AWS 무중단 배포 역량을 보완해요.",
+ "summary": "Spring Boot 프로젝트에서 API를 개선한 경험이 있어 Java·Spring Boot 기반 서버 개발 요건은 뒷받침돼요. Docker, AWS 무중단 배포, Kafka 경험은 스펙에 없으니 지원 전 보완해 보세요.",
  "requirements": [
   {
-   "text": "Java 및 Spring Boot 기반 REST API 개발 경험",
+   "text": "Java 기반 REST API 개발 경험",
+   "kind": "required",
+   "status": "met",
+   "evidence_ids": [
+    "S4",
+    "S11",
+    "S12"
+   ]
+  },
+  {
+   "text": "Spring Boot 기반 REST API 개발 경험",
+   "kind": "required",
+   "status": "met",
+   "evidence_ids": [
+    "S5",
+    "S11",
+    "S12"
+   ]
+  },
+  {
+   "text": "Docker 컨테이너 애플리케이션 실행 능력",
    "kind": "required",
    "status": "gap",
    "evidence_ids": []
   },
   {
-   "text": "Docker 컨테이너 실행 역량",
-   "kind": "required",
-   "status": "gap",
-   "evidence_ids": []
-  },
-  {
-   "text": "AWS 무중단 배포 경험",
+   "text": "AWS 서버 무중단 배포 경험",
    "kind": "required",
    "status": "gap",
    "evidence_ids": []

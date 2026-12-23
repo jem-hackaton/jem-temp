@@ -23,6 +23,7 @@ const saved = (id: string, title: string, rejected = false): SavedPosting => ({
   source_text: null,
   analysis: null,
   rejected,
+  passed: false,
 });
 const card = (id: string, title: string, over: Partial<PlanCard> = {}): PlanCard => ({
   id,
@@ -39,6 +40,7 @@ const card = (id: string, title: string, over: Partial<PlanCard> = {}): PlanCard
   saved_hours: 0,
   exam: null,
   reuse: null,
+  common_for: [],
   transferred: false,
   ...over,
 });
@@ -124,7 +126,7 @@ for (const width of [375, 640, 1440]) {
     await expect(page.getByRole("heading", { name: "Docker 익히기" })).toBeVisible();
 
     const nav = page.getByRole("navigation", { name: "주 메뉴" });
-    await expect(nav.getByRole("link")).toHaveCount(4);
+    await expect(nav.getByRole("link")).toHaveCount(5);
     const [navBox, logoBox, barBox] = await Promise.all([
       nav.boundingBox(),
       page.getByRole("link", { name: "개취뽀" }).boundingBox(),

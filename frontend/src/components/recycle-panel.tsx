@@ -100,8 +100,8 @@ export function RecyclePanel({ postingId }: { postingId: string }) {
 
   return (
     <section aria-label="남은 준비" className="mt-6 space-y-5 border-t pt-6">
-      <Link href="/" className="inline-block font-medium text-brand underline underline-offset-4">
-        노선도에서 담은 공고로 환승하기
+      <Link href="/status" className="inline-block font-medium text-brand underline underline-offset-4">
+        지원 현황에서 담은 공고로 환승하기
       </Link>
       {recycle?.spent_hours === 0 && (
         <p className="text-sm break-keep text-muted-foreground">
@@ -131,7 +131,7 @@ export function RecyclePanel({ postingId }: { postingId: string }) {
             </ul>
           </div>
           <p className="text-sm break-keep text-muted-foreground">
-            공부와 자격증은 그대로, 이력서와 자소서, 면접 준비는 회사에 맞게 고쳐야 해서 절반만 셌어요.
+            공부와 자격증, 공통 이력서·자소서·면접 답변은 그대로 세고, 회사에 맞춘 글과 면접은 절반만 셌어요.
           </p>
           {!next && (
             <Button onClick={find} disabled={busy}>

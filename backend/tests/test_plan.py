@@ -73,7 +73,8 @@ def test_second_posting_merges_into_existing_card_and_keeps_status(client, monke
     assert "Docker 익히기" in prompts[0]
     assert (merged["posting_ids"], merged["status"], merged["saved_hours"]) == (["a", "b"], "doing", 8)
     assert merged["due"] == "2027-01-07"  # 더 빠른 b 마감 기준으로 당겨진다
-    assert (second["saved_hours"], second["needs_sync"]) == (8, False)
+    common = 4 + 6 // 2 + 4  # 공통 이력서, 자소서, 면접도 두 번째 공고에서는 다시 하지 않는다
+    assert (second["saved_hours"], second["needs_sync"]) == (8 + common, False)
 
 
 def test_sync_without_new_items_does_not_call_llm(client, monkeypatch):
@@ -108,12 +109,42 @@ def test_llm_failure_keeps_plan(client, monkeypatch):
     assert client.get("/api/plan", headers=A).json()["needs_sync"]
 
 
+# ---------- 회사와 상관없는 공통 준비 ----------
+
+def test_finished_common_work_is_not_repeated_for_the_next_company(client):
+    put(saved("a"))
+    for kind in ("resume", "essay", "interview"):
+        client.patch(f"/api/plan/cards/common:{kind}", json={"status": "done"}, headers=A)
+    put(saved("b"), saved("camp", type="bootcamp"), saved("contest", type="contest"))
+    v = client.get("/api/plan", headers=A).json()
+    common = {c["id"]: c for c in v["cards"] if c["common_for"]}
+    assert {c["status"] for c in common.values()} == {"done"} and len(common) == 3
+    assert sorted(common["common:essay"]["posting_ids"]) == ["a", "b", "camp"]
+    left = {x["posting_id"]: x["remaining"] for x in v["lines"]}
+    assert left == {"a": 4, "b": 4, "camp": 2, "contest": 2}  # 회사마다 새로 할 것만 남는다
+
+
+def test_common_question_joins_common_card_but_motive_does_not(client, monkeypatch):
+    put(saved("a", questions=["협업 경험", "지원 동기"]))
+    index = [c.id for c in plan.tidy(Plan(), get_store().list_saved(USER)).cards].index("common:essay")
+    fake_llm(monkeypatch, {"item_ids": ["I0", "I1"], "existing_id": f"C{index}", "kind": "essay", "title": "문항 쓰기"})
+    both = client.post("/api/plan/sync", headers=A).json()
+    assert next(c for c in both["cards"] if c["id"] == "common:essay")["sources"] == []  # 지원 동기가 섞이면 넣지 않는다
+
+    get_store().put_plan(USER, Plan())
+    fake_llm(monkeypatch, {"item_ids": ["I0"], "existing_id": f"C{index}", "kind": "essay"}, {"item_ids": ["I1"], "kind": "essay", "title": "지원 동기 쓰기"})
+    v = client.post("/api/plan/sync", headers=A).json()
+    cards = {c["title"]: [x["text"] for x in c["sources"]] for c in v["cards"] if c["sources"]}
+    assert cards == {"자소서 공통 문항 쓰기": ["협업 경험"], "지원 동기 쓰기": ["지원 동기"]}
+    assert not v["needs_sync"]
+
+
 # ---------- 카드 구성과 날짜 ----------
 
 def test_fixed_cards_follow_posting_type():
     kinds = lambda **k: {c.kind for c in view([], [saved(**k)])[0].cards}  # noqa: E731
     assert kinds() == {"resume", "essay", "interview", "submit"}
-    assert kinds(questions=["지원 동기"]) == {"resume", "interview", "submit"}
+    assert "essay:a" not in {c.id for c in view([], [saved(questions=["지원 동기"])])[0].cards}  # 문항별 카드가 따로 있다
     assert kinds(type="bootcamp") == {"essay", "submit"}
     assert kinds(type="contest") == {"work", "submit"}
     assert "test" in kinds(schedule=["코딩테스트: 2027-01-25"])
@@ -147,8 +178,8 @@ def test_cert_card_uses_next_exam_and_tells_if_too_late():
 
 
 def test_same_certificate_is_not_counted_as_saved_time():
-    v, _ = view([card(kind="cert", ids=("a", "b"))], [saved("a", gaps=["Docker"]), saved("b", gaps=["Docker"])])
-    assert v.saved_hours == 0
+    _, c = view([card(kind="cert", ids=("a", "b"))], [saved("a", gaps=["Docker"]), saved("b", gaps=["Docker"])])
+    assert c["c1"].saved_hours == 0
 
 
 # ---------- 우선순위와 충돌 ----------

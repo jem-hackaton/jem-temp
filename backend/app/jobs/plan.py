@@ -26,20 +26,31 @@ HOURS_PER_DAY = 4
 MERGEABLE = {"study", "cert", "essay"}
 # 서류 마감일에서 며칠 전까지 끝낼지
 DAYS_BEFORE_DEADLINE = {"study": 3, "cert": 3, "work": 1, "resume": 2, "essay": 1, "submit": 0}
+# 회사와 상관없이 한 번만 준비하면 모든 지원에 다시 쓰는 카드. 노선도의 공통 노선이 된다
+COMMON_CARDS: list[tuple[CardKind, str, int, list[str]]] = [
+    ("resume", "기본 이력서 만들기", 4, ["학력, 기술, 프로젝트 정리하기", "성과를 숫자로 고치기", "맞춤법 확인하기"]),
+    ("essay", "자소서 공통 문항 쓰기", 6, ["성장 과정과 가치관", "팀에서 협업하고 갈등을 해결한 경험", "어려운 문제를 해결한 경험", "강점과 약점"]),
+    ("interview", "면접 공통 답변 준비하기", 4, ["1분 자기소개 만들기", "프로젝트 설명 정리하기", "강점과 약점 답변 연습하기"]),
+]
+# 회사마다 새로 해야 하는 카드
 JOB_CARDS: list[tuple[CardKind, str, int, list[str]]] = [
-    ("resume", "이력서 맞추기", 3, ["공고 키워드와 겹치는 프로젝트를 위로 올리기", "성과를 숫자로 고치기", "맞춤법과 파일 형식 확인하기"]),
-    ("essay", "자기소개서 쓰기", 5, ["문항 확인하기", "문항마다 쓸 경험 고르기", "초안 쓰고 고치기"]),
-    ("interview", "면접 준비하기", 6, ["예상 질문 10개 뽑기", "프로젝트별 답변 정리하기", "소리 내어 두 번 연습하기"]),
+    ("resume", "이력서 맞추기", 1, ["공고 키워드와 겹치는 프로젝트를 위로 올리기", "제출 형식 확인하기"]),
+    ("essay", "지원 동기 쓰기", 2, ["회사와 직무 조사하기", "지원 동기 쓰기", "공통 문항을 글자 수에 맞게 고치기"]),
+    ("interview", "회사별 면접 준비하기", 2, ["회사와 서비스 조사하기", "예상 질문 5개에 답하기"]),
     ("submit", "지원서 제출하기", 1, ["제출 서류 목록 확인하기", "마감 시각 전에 제출하기"]),
 ]
 FORM_CARDS: list[tuple[CardKind, str, int, list[str]]] = [
-    ("essay", "지원서 쓰기", 3, ["지원 이유와 목표 정리하기", "관련 경험 고르기", "초안 쓰고 고치기"]),
+    ("essay", "지원 동기 쓰기", 1, ["지원 이유와 목표 정리하기", "공통 문항을 양식에 맞게 고치기"]),
     ("submit", "신청하기", 1, ["신청 조건 확인하기", "마감 시각 전에 신청하기"]),
 ]
 CONTEST_CARDS: list[tuple[CardKind, str, int, list[str]]] = [
     ("work", "출품작 만들기", 20, ["심사 기준과 제출 형식 확인하기", "주제 정하기", "만들고 다듬기"]),
     ("submit", "작품 제출하기", 1, ["제출물과 신청서 확인하기", "마감 시각 전에 제출하기"]),
 ]
+
+
+# 회사마다 새로 준비해야 하는 것. 공통 준비나 완료한 준비로 해결했다고 보지 않는다
+COMPANY_ONLY = re.compile(r"지원\s*(동기|이유|한\s*이유|하게\s*된|하신)|지원한\s*동기|입사|포부|회사|당사|귀사|자사")
 
 
 # ---------- 카드로 만들 항목 ----------
@@ -81,10 +92,15 @@ class DraftPlan(BaseModel):
     tasks: list[DraftTask]
 
 
+def topics(card: Card) -> list[str]:
+    """카드가 해결하는 항목. 자소서 공통 카드는 미리 정한 문항 주제도 해결한다."""
+    return (card.steps if card.common_for and card.kind == "essay" else []) + [x.text for x in card.sources]
+
+
 async def draft_tasks(plan: Plan, items: list[Item], saved: list[SavedPosting]) -> DraftPlan:
     titles = {s.posting.id: f"{s.posting.org or ''} {s.posting.title}" for s in saved}
-    existing = [{"id": f"C{n}", "title": c.title, "kind": c.kind, "해결하는 항목": [x.text for x in c.sources]}
-                for n, c in enumerate(plan.cards) if c.kind in MERGEABLE and c.sources and c.status != "done"]  # 완료한 카드는 reuse.py가 제안만 한다
+    existing = [{"id": f"C{n}", "title": c.title, "kind": c.kind, "해결하는 항목": topics(c)}
+                for n, c in enumerate(plan.cards) if c.kind in MERGEABLE and topics(c) and c.status != "done"]  # 완료한 카드는 reuse.py가 제안만 한다
     todo = [{"id": f"I{n}", "종류": "자소서 문항" if i.is_question else "부족한 요건", "내용": i.source.text,
              "공고": titles[i.source.posting_id]} for n, i in enumerate(items)]
     return await generate_structured(
@@ -95,7 +111,8 @@ async def draft_tasks(plan: Plan, items: list[Item], saved: list[SavedPosting]) 
                "분야만 비슷하고 따로 공부해야 하는 것은 나눈다(운영체제와 네트워크). "
                "새 항목이 기존 카드로 해결되면 existing_id에 그 카드 id를 쓰고, 아니면 null로 둔다. "
                "kind는 자격증·어학 시험이면 cert, 자소서 문항이면 essay, 나머지는 study다. 요건과 자소서 문항은 섞지 않는다. "
-               "자소서 문항은 같은 경험으로 답할 수 있을 때만 묶고, 회사마다 달라지는 지원 동기는 묶지 않는다. "
+               "자소서 문항은 같은 경험으로 답할 수 있을 때만 묶는다. 성장 과정, 협업, 문제 해결, 강점처럼 어느 회사에나 쓰는 문항은 "
+               "'자소서 공통 문항' 카드에 넣고, 회사마다 달라지는 지원 동기와 입사 후 포부는 묶지 않는다. "
                "title은 '~하기'로 끝나는 짧은 할 일이다. hours는 대학생이 지원 전에 이력서에 쓸 수 있을 만큼 "
                "최소한으로 준비하는 시간(2~30)이다. steps는 바로 할 수 있는 구체적인 순서 3개다. 링크는 쓰지 않는다. "
                "exam은 정보처리기사 같은 국가기술자격 기사면 ntq-engineer, SQLD, ADsP, 토익이면 해당 값, 그 밖에는 null이다. "
@@ -113,7 +130,8 @@ def apply_tasks(plan: Plan, items: list[Item], draft: DraftPlan, existing: Plan)
             continue
         sources = [i.source for i in picked]
         target = cards.get(shown.get(t.existing_id or "", ""))
-        if target and (target.kind == "essay") == (t.kind == "essay") and target.kind in MERGEABLE:
+        if target and (target.kind == "essay") == (t.kind == "essay") and target.kind in MERGEABLE and topics(target) \
+                and not (target.common_for and any(COMPANY_ONLY.search(x.text) for x in sources)):
             target.sources += sources
             if target.kind == "essay" and target.status == "done":  # 쓴 답이 있어도 새 공고에 맞게 고쳐야 한다
                 target.status = "doing"
@@ -151,19 +169,25 @@ def fixed_cards(s: SavedPosting) -> Iterator[Card]:
         yield Card(id=f"{card_kind}:{s.posting.id}", kind=card_kind, title=title, hours=hours, steps=steps)
 
 
+def common_kinds(s: SavedPosting) -> set[str]:
+    return set() if s.posting.type == "contest" else {"essay"} if s.posting.type in ("bootcamp", "club") else {"resume", "essay", "interview"}
+
+
+def common_cards(saved: list[SavedPosting]) -> Iterator[Card]:
+    for kind, title, hours, steps in COMMON_CARDS:
+        ids = [s.posting.id for s in saved if kind in common_kinds(s)]
+        if ids:
+            yield Card(id=f"common:{kind}", kind=kind, title=title, hours=hours, steps=steps, common_for=ids)
+
+
 def tidy(plan: Plan, saved: list[SavedPosting]) -> Plan:
     """빠진 공고와 사라진 요건을 카드에서 빼고, 공고마다 정해진 카드를 채운다. 진행 상태는 유지한다."""
     valid = {(i.source.posting_id, i.source.text) for i in items_of(saved)}
-    merged = []
-    for c in plan.cards:
-        if not c.sources:
-            continue
-        sources = [x for x in c.sources if (x.posting_id, x.text) in valid]
-        if sources:
-            merged.append(c.model_copy(update={"sources": sources}))
-    status = {c.id: c.status for c in plan.cards if not c.sources}
-    fixed = [c.model_copy(update={"status": status.get(c.id, "todo")}) for s in saved for c in fixed_cards(s)]
-    cards = merged + fixed
+    sources = {c.id: [x for x in c.sources if (x.posting_id, x.text) in valid] for c in plan.cards}
+    merged = [c.model_copy(update={"sources": sources[c.id]}) for c in plan.cards if sources[c.id] and not c.common_for]
+    status = {c.id: c.status for c in plan.cards}
+    fixed = [*common_cards(saved), *(c for s in saved for c in fixed_cards(s))]
+    cards = merged + [c.model_copy(update={"status": status.get(c.id, "todo"), "sources": sources.get(c.id, [])}) for c in fixed]
     ids = {c.id for c in cards}
     return Plan(cards=cards, studies={k: v for k, v in plan.studies.items() if k in ids}, transfers=plan.transfers)
 
@@ -225,7 +249,7 @@ def next_exam(exam_id: str, deadline: str | None, hours: int) -> ExamInfo | None
 
 
 def postings_of(card: Card) -> list[str]:
-    return list(dict.fromkeys(x.posting_id for x in card.sources)) or [card.id.split(":", 1)[1]]
+    return card.common_for or list(dict.fromkeys(x.posting_id for x in card.sources)) or [card.id.split(":", 1)[1]]
 
 
 def _view(card: Card, saved: dict[str, SavedPosting]) -> CardView | None:
@@ -319,9 +343,12 @@ def _lines(plan: Plan, cards: list[CardView], saved: list[SavedPosting]) -> list
     active = [s.posting.id for s in saved if not s.rejected and not (s.posting.deadline and s.posting.deadline < today())]
 
     def options(posting_id: str) -> list[TransferOption]:
-        kept = [c for c in on[posting_id] if c.status == "done"]
-        found = [TransferOption(posting_id=i, remaining=left[i], reused=[c.title for c in kept if i in riders[c.id]]) for i in active]
-        return sorted((o for o in found if o.reused), key=lambda o: o.remaining)
+        out = []
+        for i in active:
+            shared = [c for c in on[posting_id] if i in riders[c.id]]
+            if shared:
+                out.append(TransferOption(posting_id=i, remaining=left[i], reused=[c.title for c in shared if c.status == "done"]))
+        return sorted(out, key=lambda o: (o.remaining, -len(o.reused)))
 
     out = []
     for s in sorted(saved, key=lambda s: s.saved_at):  # 담은 순서

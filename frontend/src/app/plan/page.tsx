@@ -110,7 +110,7 @@ function PlanCardItem({
       <h3 className={cn("mt-1.5 text-base leading-snug font-semibold break-keep", done && "text-muted-foreground")}>{card.title}</h3>
       {names.length > 1 ? (
         <p className="mt-1.5 font-medium text-brand">
-          공고 {names.length}개 공통{card.saved_hours > 0 && `, ${card.saved_hours}시간 절약`}
+          {card.common_for.length > 0 && "한 번만 준비하면 돼요. "}공고 {names.length}개 공통{card.saved_hours > 0 && `, ${card.saved_hours}시간 절약`}
         </p>
       ) : (
         names[0] && <p className="mt-1 truncate text-muted-foreground">{names[0].short}</p>
@@ -132,7 +132,7 @@ function PlanCardItem({
       )}
       {!done && helper && (
         <ul className="mt-2 space-y-1">
-          {names.map((n) => (
+          {(card.common_for.length ? names.slice(0, 1) : names).map((n) => (
             <li key={n.id}>
               <Link
                 className="font-medium text-brand underline underline-offset-4"
@@ -142,7 +142,7 @@ function PlanCardItem({
                   card.sources.find((s) => s.posting_id === n.id)?.text,
                 )}
               >
-                {names.length > 1 ? `${n.short}에 쓰기` : helper.label}
+                {names.length > 1 && !card.common_for.length ? `${n.short}에 쓰기` : helper.label}
               </Link>
             </li>
           ))}

@@ -153,6 +153,7 @@ class SavedPosting(BaseModel):
     source_text: str | None = None  # 사용자가 붙여 넣은 공고 원문
     analysis: Analysis | None = None
     rejected: bool = False  # 불합격. 일정에서는 빠지고 끝낸 준비만 남는다
+    passed: bool = False  # 합격. 표시만 하고 일정은 그대로 둔다. 불합격과 함께 참일 수 없다
 
 
 class Me(BaseModel):
@@ -215,6 +216,7 @@ class Card(BaseModel):
     sources: list[CardSource] = []
     exam_id: ExamId | None = None
     reuse: Reuse | None = None
+    common_for: list[str] = []  # 회사와 상관없이 한 번만 하는 준비면, 이 준비를 쓰는 공고 id 전부
 
 
 class Problem(BaseModel):
@@ -343,6 +345,7 @@ class QuizRequest(BaseModel):
 
 class SavedUpdate(BaseModel):
     rejected: bool
+    passed: bool = False
 
 
 class KeptWork(BaseModel):

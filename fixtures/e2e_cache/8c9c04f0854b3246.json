@@ -4,12 +4,13 @@
  "title": "백엔드 개발 인턴 (채용연계형)",
  "deadline": "2027-01-15",
  "tags": [
-  "백엔드 개발",
+  "백엔드",
   "Java",
   "Spring Boot",
   "REST API",
   "Docker",
   "AWS EC2",
-  "JUnit"
+  "JUnit",
+  "단위 테스트"
  ]
 }

@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { Hero } from "@/components/hero";
-import { MyLines } from "@/components/my-lines";
 import { buttonVariants } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
 
@@ -23,7 +22,6 @@ const sum = (i: 1 | 2) => EXAMPLE.reduce((total, row) => total + row[i], 0);
 
 export default function LandingPage() {
   const { me } = useApp();
-  if (me?.saved.length) return <MyLines />; // 담은 공고가 있으면 소개 대신 내 노선도를 보여 준다
   return (
     <main className="flex flex-1 flex-col">
       <Hero>

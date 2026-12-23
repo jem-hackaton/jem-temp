@@ -124,6 +124,7 @@ async def analyze(posting_id: str, req: AnalyzeRequest, user: UserId) -> SavedPo
 async def update_saved(posting_id: str, req: SavedUpdate, user: UserId) -> SavedPosting:
     saved = await _get_saved(user, posting_id)
     saved.rejected = req.rejected
+    saved.passed = req.passed and not req.rejected
     await asyncio.to_thread(get_store().put_saved, user, saved)
     return saved
 
@@ -155,6 +156,7 @@ async def sync_plan(user: UserId) -> PlanView:
     """아직 카드가 없는 요건과 문항을 카드로 만들거나 기존 카드에 합친다."""
     async with _sync_locks[user]:
         before, saved = await _load_plan(user)
+        before = plan.tidy(before, saved)  # 공통 카드에도 새 문항을 넣을 수 있게 먼저 채운다
         items = plan.new_items(before, saved)
         draft = await _ai(plan.draft_tasks(before, items, saved)) if items else None
         known, found = {c.id for c in before.cards}, {}
@@ -165,6 +167,7 @@ async def sync_plan(user: UserId) -> PlanView:
         async with _write_locks[user]:
             current, saved = await _load_plan(user)  # LLM을 기다리는 동안 옮긴 카드와 뺀 공고를 반영한다
             if draft:
+                current = plan.tidy(current, saved)
                 plan.apply_tasks(current, items, draft, before)
                 for c in current.cards:
                     if c.id not in known and c.sources:

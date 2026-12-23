@@ -5,6 +5,8 @@ import { request } from "@/lib/api";
 import { getSupabase, hasSupabase } from "@/lib/supabase";
 import type { Me, PostingList, SavedPosting, Spec } from "@/lib/types";
 
+export type Result = "passed" | "rejected";
+
 type User = { id: string; email: string };
 
 type AppState = {
@@ -21,7 +23,7 @@ type AppState = {
   save: (postingId: string) => Promise<void>;
   unsave: (postingId: string) => Promise<void>;
   analyze: (postingId: string, text?: string) => Promise<void>;
-  setRejected: (postingId: string, rejected: boolean) => Promise<void>;
+  setResult: (postingId: string, result: Result | null) => Promise<void>;
   importPosting: (text: string, url: string) => Promise<boolean>;
   saveSpec: (spec: Spec) => Promise<boolean>;
 };
@@ -151,9 +153,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           setError(message(e));
         }
       },
-      setRejected: async (id, rejected) => {
+      setResult: async (id, result) => {
         try {
-          put(await request<SavedPosting>("PATCH", `/api/saved/${id}`, { rejected }));
+          put(await request<SavedPosting>("PATCH", `/api/saved/${id}`, { rejected: result === "rejected", passed: result === "passed" }));
         } catch (e) {
           setError(message(e));
         }

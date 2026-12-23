@@ -1,8 +1,8 @@
 {
- "summary": "Java와 Spring Boot 경험은 스펙에 잘 드러나지만, REST API 개발 경험은 자료에 명시되지 않아 구체적으로 정리해 두는 게 좋아요. Docker와 AWS EC2 배포 경험도 보완이 필요해요.",
+ "summary": "Java와 Spring Boot를 활용한 백엔드 프로젝트 경험, API 성능 개선 성과가 강점이에요. REST API 경험을 명확히 정리하고 Docker·AWS EC2·JUnit 경험을 보완해 보세요.",
  "requirements": [
   {
-   "text": "Java 활용 능력",
+   "text": "Java 개발 경험",
    "kind": "required",
    "status": "met",
    "evidence_ids": [
@@ -10,7 +10,7 @@
    ]
   },
   {
-   "text": "Spring Boot 활용 능력",
+   "text": "Spring Boot 개발 경험",
    "kind": "required",
    "status": "met",
    "evidence_ids": [
@@ -25,7 +25,7 @@
    "evidence_ids": []
   },
   {
-   "text": "Docker 이미지 생성 및 컨테이너 실행 경험",
+   "text": "Docker 이미지 제작 및 컨테이너 실행 경험",
    "kind": "required",
    "status": "gap",
    "evidence_ids": []

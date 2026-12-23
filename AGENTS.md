@@ -110,7 +110,7 @@
   - `GET /api/plan`: 준비 일정(카드, 먼저 할 일, 주의). `POST /api/plan/sync`: 새 요건을 기존 카드와 합침(LLM). `PATCH /api/plan/cards/{id}` `{status}`: 카드 옮기기
   - `GET /api/saved/{id}/documents`: 이력서, 문항별 자소서. `POST` 같은 주소 `{question, action, text, note}` → 글 하나(`question`이 null이면 이력서, `action`은 `draft`/`evaluate`/`improve`/`restore`)
   - `POST /api/saved/{id}/interview` `{action, answer}` (`start`/`answer`/`finish`) → 면접 진행 상태. 평가는 끝난 뒤에만 나온다
-  - `PATCH /api/saved/{id}` `{rejected}`: 불합격 표시. `GET /api/saved/{id}/recycle`: 남은 준비 시간. `POST` 같은 주소 → 그 준비로 갈 수 있는 공고와 추가 시간
+  - `PATCH /api/saved/{id}` `{rejected, passed}`: 불합격이나 합격 표시(둘 다 켜지지 않고, 합격은 일정을 바꾸지 않는다). `GET /api/saved/{id}/recycle`: 남은 준비 시간. `POST` 같은 주소 → 그 준비로 갈 수 있는 공고와 추가 시간
   - `/api/plan/cards/{id}/study`: `GET` 공부 루틴, `POST` 날짜별로 나누기, `POST .../{n}` 그날 학습지 만들기, `POST .../{n}/quiz` `{answers}` 채점. 학습 사이트는 `fixtures/study_sites.json`에서만 고른다
 - `GET /.well-known/poppy.json`: 개인 AI 에이전트용 공개 문서(Poppy 1.0). 공고 조회만 공개하고 사용자별 API는 넣지 않는다
 - SSE 이벤트 `type`: `session` | `step` | `text` | `text_reset` | `notice` | `approval_request` | `done` | `error`
@@ -167,7 +167,7 @@
 - (Claude 사용 당시) **API 키가 없을 때 `AuthenticationError`가 아니라 `TypeError: Could not resolve authentication method`** → SDK가 요청을 만들 때 자격 증명을 못 찾음 → `loop.py`가 마지막 `except Exception`에서 에러 이벤트로 바꿔 보낸다. 로컬은 `backend/.env`의 `ANTHROPIC_API_KEY`를 확인.
 - (Claude 사용 당시) **`claude-opus-5-5`에서 400 에러** → `thinking: {type: "disabled"}`, `budget_tokens`, `tool_choice` `any`/`tool`은 이 모델에서 거부됨 → 생각 깊이는 `output_config.effort`로만 조절하고, 도구 호출은 프롬프트로 유도한다. effort 기본값은 `medium`.
 - **`DEMO_MODE=replay`에서 `녹화본 없음`** → 녹화 키가 입력 문구(승인/거절 순서 포함)의 해시라서 한 글자만 달라도 못 찾음 → 시연은 예시 질문 버튼으로 하고, 문구를 바꿨으면 `record`로 다시 녹화한다.
-- **환승 데모가 `replay`에서 `AI 분석에 실패했어요`** → 녹화 키에 완료한 카드 목록까지 들어감 → 예시 스펙, `예시 A사`, `예시 B사` 버튼을 그대로 쓰고, A사에서 Docker·AWS·협업 카드 3개를 끝낸 뒤 B사를 등록한다. 문구나 프롬프트를 바꾸면 `scripts/record_transfer_demo.py`(과금됨) → `scripts/make_e2e_cache.py` 순서로 다시 녹화한다.
+- **환승 데모가 `replay`에서 `AI 분석에 실패했어요`** → 녹화 키에 완료한 카드 목록까지 들어감 → 예시 스펙, `예시 A사`, `예시 B사` 버튼을 그대로 쓰고, A사에서 `기본 이력서 만들기`, `자소서 공통 문항 쓰기`, Docker 카드 3개를 끝낸 뒤 B사를 등록한다. 문구나 프롬프트를 바꾸면 `scripts/record_transfer_demo.py`(과금됨) → `scripts/make_e2e_cache.py` 순서로 다시 녹화한다.
 - **E2E가 `녹화본 없음`으로 실패** → `e2e/agent.spec.ts`의 시나리오 문구와 `fixtures/e2e_cache` 녹화본이 안 맞음 → `backend/scripts/make_e2e_cache.py`를 같은 문구로 고치고 다시 실행.
 - **`DEMO_MODE=replay`에서 두 번째 질문만 `녹화본 없음`** → 녹화 키는 대화 전체 순서(첫 질문 → 승인 → 후속 질문)의 해시라서, 녹화 때와 다른 순서로 묻거나 `session_id` 없이 보내면 못 찾음 → 리허설과 똑같은 순서로 시연한다.
 - **OpenAI 두 번째 요청에서 `400 Unknown parameter: 'input[2].parsed_arguments'`** → `responses.stream()` 도우미가 응답 항목에 SDK 전용 필드를 붙여서, 그대로 기록에 넣어 다시 보내면 거부됨 → `responses.create(stream=True)` 원시 스트림을 쓴다 (`providers.py`에서 처리됨).
