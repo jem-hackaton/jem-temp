@@ -104,6 +104,7 @@ export type Posting = {
   source: string;
   details: Record<string, string>;
   custom: boolean;
+  closed?: boolean; // 지원 페이지가 없어져 마감된 것으로 보임
 };
 
 export type PostingSource = { name: string; count: number; live: boolean };
