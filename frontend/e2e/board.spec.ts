@@ -150,6 +150,10 @@ async function mockApi(page: Page) {
         warnings: ["마감이 2개 몰려 있어요."],
         cards: [
           planCard("c1", "Docker 익히기", { posting_ids: ids, saved_hours: 8, steps: ["이미지 만들기"] }),
+          planCard("common:essay", "자소서 공통 문항 쓰기", {
+            kind: "essay", posting_ids: ids, common_for: ids, steps: ["성장 과정과 가치관", "강점과 약점"],
+            sources: [{ posting_id: "p2", text: "협업 경험을 써 주세요." }],
+          }),
           planCard("submit:p1", "지원서 제출하기", { kind: "submit", hours: 1, posting_ids: ["p1"], due: deadline(2) }),
         ],
         focus: [{ card_id: "c1", reason: "공고 2개에 함께 쓰여요" }],
@@ -251,6 +255,16 @@ test("담은 공고 → 겹치는 준비를 합친 일정 → 버튼과 끌어�
   await expect(page.getByText("8시간을 아꼈어요", { exact: false })).toBeVisible();
   await expect(page.getByRole("region", { name: "먼저 할 일" })).toContainText("Docker 익히기");
   await expect(column("할 일").getByText("공고 2개 공통, 8시간 절약")).toBeVisible();
+
+  // 공통 문항은 펼치지 않아도 보이고, 등록한 공고가 모두 나온다
+  const essay = column("할 일").getByRole("listitem").filter({ has: page.getByRole("heading", { name: "자소서 공통 문항 쓰기" }) });
+  await expect(essay.getByText("성장 과정과 가치관")).toBeVisible();
+  await expect(essay.getByText("협업 경험을 써 주세요.").first()).toBeVisible();
+  const filter = page.getByRole("region", { name: "공고별로 보기" });
+  await expect(filter.getByRole("button")).toHaveText([/전체/, /D-2, 남은 준비 3개/, /D-9, 남은 준비 2개/]);
+  await filter.getByRole("button", { name: /D-9/ }).click();
+  await expect(page.getByRole("heading", { name: "지원서 제출하기" })).toHaveCount(0);
+  await filter.getByRole("button", { name: /전체/ }).click();
 
   await page.getByRole("button", { name: "Docker 익히기 시작" }).click();
   await expect(column("진행 중").getByRole("heading", { name: "Docker 익히기" })).toBeVisible();

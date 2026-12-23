@@ -7,13 +7,12 @@ import { signIn } from "./login";
 const API = "http://localhost:8000/api";
 const DONE = ["기본 이력서", "자소서 공통", "Docker"]; // backend/scripts/record_transfer_demo.py 와 같아야 한다
 
-async function register(page: Page, label: string) {
+async function register(page: Page, label: string, total: number) {
   await page.goto("/saved");
   await page.getByRole("button", { name: "공고 직접 등록" }).click();
   await page.getByRole("button", { name: label }).click();
   await page.getByRole("button", { name: "공고 등록", exact: true }).click();
-  await expect(page.getByRole("button", { name: "다시 분석" }).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "분석하는 중" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "다시 분석" })).toHaveCount(total); // 새 공고까지 분석이 끝나야 한다
 }
 
 test("A사 등록 → 3개 완료 → B사 등록 → 재사용 적용 → 불합격 → 환승 → 남은 카드만 일정에", async ({ page, request }) => {
@@ -29,7 +28,7 @@ test("A사 등록 → 3개 완료 → B사 등록 → 재사용 적용 → 불�
   await page.getByRole("button", { name: "스펙 저장" }).click();
   await expect(page.getByText("저장했어요.")).toBeVisible();
 
-  await register(page, demo.postings[0].label);
+  await register(page, demo.postings[0].label, 1);
   await page.goto("/plan");
   const done = page.getByRole("region", { name: "완료", exact: true });
   await expect(page.getByRole("region", { name: "할 일", exact: true }).getByText("Docker").first()).toBeVisible();
@@ -45,7 +44,7 @@ test("A사 등록 → 3개 완료 → B사 등록 → 재사용 적용 → 불�
   await expect.poll(async () => (await plan()).cards.filter((c) => c.status === "done").length).toBe(3);
 
   // 지원 현황에서 제안을 보고 적용한다. 적용하기 전에는 일정이 그대로다
-  await register(page, demo.postings[1].label);
+  await register(page, demo.postings[1].label, 2);
   await page.goto("/status");
   const offers = page.getByRole("region", { name: "재사용 제안" });
   await expect(offers.getByText("이미 완료", { exact: true })).toBeVisible();

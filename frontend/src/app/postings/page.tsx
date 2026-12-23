@@ -3,11 +3,10 @@
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Dday } from "@/components/dday";
 import { Hero } from "@/components/hero";
-import { PostingGraph, type Pick } from "@/components/posting-graph";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
 import { request } from "@/lib/api";
-import { buildPreps, reusable, type Prep } from "@/lib/posting-graph";
+import { buildPreps, type Prep } from "@/lib/preps";
 import { daysLeft, matchedKeywords, safeUrl, TYPE_LABELS } from "@/lib/postings";
 import type { PlanCard, PlanView, Posting, PostingType, SavedPosting } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -95,7 +94,6 @@ export default function BoardPage() {
   const [query, setQuery] = useState("");
   const [sortChoice, setSort] = useState<"match" | "deadline" | null>(null);
   const [limit, setLimit] = useState(PAGE);
-  const [pick, setPick] = useState<Pick | null>(null);
   const [cards, setCards] = useState(NO_CARDS);
   const search = useDeferredValue(query.trim().toLowerCase());
   const spec = me?.spec ?? null;
@@ -125,7 +123,6 @@ export default function BoardPage() {
     return [...(board?.postings ?? []), ...saved.map((s) => s.posting).filter((p) => !ids.has(p.id))]; // 직접 등록한 공고
   }, [board, saved]);
   const preps = useMemo(() => buildPreps(everything, saved, mine, spec), [everything, saved, mine, spec]);
-  const common = mine.filter((c) => c.common_for.length > 0 && c.status === "done");
 
   const searched = useMemo(
     () =>
@@ -135,12 +132,10 @@ export default function BoardPage() {
     [all, search],
   );
   const shown = useMemo(() => {
-    const only = pick && new Set(pick.kind === "prep" ? preps.byKey.get(pick.id)?.ids : [pick.id]);
-    const from = pick ? everything.map((posting) => ({ posting, matched: matchedKeywords(posting, spec) })) : searched;
-    const list = from.filter(({ posting: p }) => (only ? only.has(p.id) : type === "all" || p.type === type));
+    const list = searched.filter(({ posting }) => type === "all" || posting.type === type);
     // 서버가 마감순으로 보내고 sort는 안정 정렬이라, 겹치는 수가 같으면 마감순이 유지된다
     return sort === "match" ? list.sort((a, b) => b.matched.length - a.matched.length) : list;
-  }, [searched, type, sort, pick, preps, everything, spec]);
+  }, [searched, type, sort]);
 
   const counts = (t: PostingType) => searched.filter(({ posting }) => posting.type === t).length;
   const offline = board?.sources.filter((s) => !s.live).map((s) => s.name) ?? [];
@@ -167,7 +162,6 @@ export default function BoardPage() {
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
-              setPick(null);
               setLimit(PAGE);
             }}
             className="mt-8 h-14 w-full max-w-xl rounded-full bg-card px-7 text-lg outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-brand"
@@ -180,7 +174,6 @@ export default function BoardPage() {
                 aria-pressed={type === t}
                 onClick={() => {
                   setType(t);
-                  setPick(null);
                   setLimit(PAGE);
                 }}
                 className={cn(
@@ -199,34 +192,10 @@ export default function BoardPage() {
       </Hero>
 
       <div className="wrap pb-24">
-      {board && board.postings.length > 0 && (
-        <div className="mb-14">
-          <p className="section-title">공고 한눈에 보기</p>
-          <p className="mt-2 mb-6 break-keep text-muted-foreground">
-            점 하나가 공고 하나, 원 안의 숫자는 그 준비가 적힌 공고 수예요. {saved.length > 0 ? "파란 이름표는 담은 공고이고, 선은 그 공고에 필요한 준비로 이어져요. " : ""}준비를 누르면 그
-            준비가 적힌 공고만 아래에 모아 드려요.
-          </p>
-          {common.length > 0 && (
-            <ul className="mb-6 space-y-1 rounded-2xl bg-tint p-5 break-keep">
-              {common.map((c) => (
-                <li key={c.id}>
-                  끝낸 <strong>{c.title}</strong>: 다른 공고 {reusable(c, board.postings)}개를 준비할 때 다시 쓸 수 있어요.
-                </li>
-              ))}
-            </ul>
-          )}
-          <PostingGraph postings={everything} saved={saved} preps={preps} pick={pick} onPick={(p) => { setPick(p); setLimit(PAGE); }} />
-        </div>
-      )}
       <div className="mt-4 mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p role="status" className="section-title">
-          {pick ? pick.label : type === "all" ? "전체" : TYPE_LABELS[type]} {board && pick?.kind !== "posting" && `${shown.length}개`}
+        <p className="section-title">
+          {type === "all" ? "전체" : TYPE_LABELS[type]} {board && `${shown.length}개`}
         </p>
-        {pick && (
-          <Button size="sm" variant="ghost" className="mr-auto" onClick={() => setPick(null)}>
-            전체 보기
-          </Button>
-        )}
         <select
           aria-label="정렬"
           value={sort}

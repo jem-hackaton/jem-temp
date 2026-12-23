@@ -84,10 +84,17 @@ function PlanCardItem({
   const days = daysLeft(card.due);
   const helper = HELPERS[card.kind];
   const done = card.status === "done";
+  const commonEssay = card.kind === "essay" && card.common_for.length > 0;
   const names = card.posting_ids.flatMap((id) => {
     const p = postings.get(id);
     return p ? [{ id, short: p.org ?? p.title, full: [p.org, p.title].filter(Boolean).join(" ") }] : [];
   });
+  // 공통 자소서는 그 문항이 실제로 있는 공고에서만 쓴다. 다른 공고로 보내면 공통 문항이 아닌 문항이 열린다
+  const targets = commonEssay
+    ? names.filter((n) => card.sources.some((s) => s.posting_id === n.id))
+    : card.common_for.length
+      ? names.slice(0, 1)
+      : names;
   return (
     <li
       draggable
@@ -115,6 +122,28 @@ function PlanCardItem({
       ) : (
         names[0] && <p className="mt-1 truncate text-muted-foreground">{names[0].short}</p>
       )}
+      {commonEssay && (
+        <div className="mt-3 rounded-xl bg-tint p-3 break-keep">
+          <p className="font-semibold">공통 문항 {card.steps.length}개</p>
+          <ol className="mt-1.5 list-decimal space-y-1 pl-4">
+            {card.steps.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ol>
+          {card.sources.length > 0 && (
+            <>
+              <p className="mt-3 font-semibold">공고에 실제로 나온 문항</p>
+              <ul className="mt-1.5 space-y-1">
+                {card.sources.map((s) => (
+                  <li key={`${s.posting_id} ${s.text}`}>
+                    <span className="text-muted-foreground">{names.find((n) => n.id === s.posting_id)?.short}</span> {s.text}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      )}
       {!done && (card.reuse?.applied || card.transferred) && (
         <p className="mt-2 flex gap-1.5 text-xs font-semibold">
           {card.reuse?.applied && <span className="rounded-full bg-secondary px-2.5 py-1">보완 필요</span>}
@@ -132,7 +161,7 @@ function PlanCardItem({
       )}
       {!done && helper && (
         <ul className="mt-2 space-y-1">
-          {(card.common_for.length ? names.slice(0, 1) : names).map((n) => (
+          {targets.map((n) => (
             <li key={n.id}>
               <Link
                 className="font-medium text-brand underline underline-offset-4"
@@ -142,7 +171,7 @@ function PlanCardItem({
                   card.sources.find((s) => s.posting_id === n.id)?.text,
                 )}
               >
-                {names.length > 1 && !card.common_for.length ? `${n.short}에 쓰기` : helper.label}
+                {commonEssay || (names.length > 1 && !card.common_for.length) ? `${n.short}에 쓰기` : helper.label}
               </Link>
             </li>
           ))}
@@ -153,7 +182,7 @@ function PlanCardItem({
           <summary className="cursor-pointer">자세히</summary>
           <div className="mt-2 space-y-2 break-keep">
             {card.start && card.due && <p className="tabular-nums">권장 기간 {range(card.start, card.due)}</p>}
-            {card.steps.length > 0 && (
+            {card.steps.length > 0 && !commonEssay && (
               <ol className="list-decimal space-y-1 pl-4 text-foreground">
                 {card.steps.map((s, i) => (
                   <li key={i}>{s}</li>
@@ -237,28 +266,15 @@ function Column({
   );
 }
 
-/** 원 두 개가 겹친 자리에 아낀 시간을 넣는다. 원은 준비를 함께 쓰는 공고 */
-function OverlapFigure({ names, hours }: { names: string[]; hours: number }) {
-  const circle = "absolute top-0 flex aspect-square w-[58%] items-center rounded-full border border-white bg-white/40 text-sm";
-  return (
-    <div aria-hidden className="relative mx-auto aspect-[1.72] w-full max-w-md">
-      <p className={cn(circle, "left-0")}>
-        <span className="w-[62%] truncate pl-6">{names[0]}</span>
-      </p>
-      <p className={cn(circle, "right-0 justify-end text-right")}>
-        <span className="w-[62%] truncate pr-6">{names[1]}</span>
-      </p>
-      <p className="absolute inset-0 grid place-items-center font-display text-4xl font-light tracking-tighter sm:text-5xl">
-        {hours}
-      </p>
-    </div>
-  );
-}
-
 function Summary({ plan, postings }: { plan: PlanView; postings: Map<string, Posting> }) {
-  const titles = new Map(plan.cards.map((c) => [c.id, c.title]));
-  const shared = plan.cards.find((c) => c.saved_hours > 0);
-  const names = (shared?.posting_ids ?? []).slice(0, 2).map((id) => postings.get(id)?.org ?? postings.get(id)?.title ?? "");
+  // 회사마다 같은 이름의 할 일이 있어, 한 공고의 일이면 회사 이름을 붙인다
+  const titles = new Map(
+    plan.cards.map((c) => {
+      const p = c.posting_ids.length === 1 ? postings.get(c.posting_ids[0]) : undefined;
+      return [c.id, p ? `${p.org ?? p.title} ${c.title}` : c.title];
+    }),
+  );
+  const shared = plan.cards.filter((c) => c.saved_hours > 0).sort((a, b) => b.saved_hours - a.saved_hours);
   return (
     <div className="space-y-10">
       {plan.saved_hours > 0 && (
@@ -266,7 +282,14 @@ function Summary({ plan, postings }: { plan: PlanView; postings: Map<string, Pos
           <p className="feature-title">
             겹치는 준비를 한 번에 묶어 약 <strong className="font-normal">{plan.saved_hours}시간</strong>을 아꼈어요.
           </p>
-          <OverlapFigure names={names} hours={plan.saved_hours} />
+          <ul aria-label="한 번에 묶은 준비" className="divide-y divide-white/70 border-y border-white/70">
+            {shared.slice(0, 5).map((c) => (
+              <li key={c.id} className="flex items-baseline justify-between gap-4 py-3 break-keep">
+                <span className="font-semibold">{c.title}</span>
+                <span className="shrink-0 text-sm">공고 {c.posting_ids.length}개에 한 번</span>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
       {plan.warnings.length > 0 && (
@@ -296,10 +319,37 @@ function Summary({ plan, postings }: { plan: PlanView; postings: Map<string, Pos
   );
 }
 
+/** 등록한 공고를 모두 보여 준다. 누르면 그 공고의 준비만 남긴다 */
+function PostingFilter({ list, cards, only, onChange }: { list: Posting[]; cards: PlanCard[]; only: string | null; onChange: (id: string | null) => void }) {
+  const chip = (id: string | null, label: string, detail: string) => (
+    <li key={id ?? "all"}>
+      <Button variant={only === id ? "default" : "outline"} aria-pressed={only === id} onClick={() => onChange(id)}>
+        {label} <span className="font-normal tabular-nums">{detail}</span>
+      </Button>
+    </li>
+  );
+  return (
+    <section aria-label="공고별로 보기" className="mt-10">
+      <h2 className="section-title">등록한 공고 {list.length}개</h2>
+      <ul className="mt-3 flex flex-wrap gap-2">
+        {chip(null, "전체", `${cards.length}개`)}
+        {list.map((p) => {
+          const left = cards.filter((c) => c.status !== "done" && c.posting_ids.includes(p.id)).length;
+          return chip(p.id, p.org ?? p.title, `${ddayLabel(daysLeft(p.deadline))}, 남은 준비 ${left}개`);
+        })}
+      </ul>
+    </section>
+  );
+}
+
 export default function PlanPage() {
   const { me, analyzing, loadError } = useApp();
   const { plan, cards, error, syncing, move, decideReuse, reload } = usePlan();
   const postings = new Map(me?.saved.map((s) => [s.posting.id, s.posting]));
+  const active = (me?.saved ?? []).filter((s) => !s.rejected).map((s) => s.posting);
+  active.sort((a, b) => (a.deadline ?? "9999").localeCompare(b.deadline ?? "9999"));
+  const [picked, setPicked] = useState<string | null>(null);
+  const only = active.some((p) => p.id === picked) ? picked : null; // 고른 공고를 빼거나 불합격으로 바꾸면 전체로 돌아간다
   const working = syncing || analyzing.size > 0;
 
   return (
@@ -348,13 +398,14 @@ export default function PlanPage() {
             </div>
             <Summary plan={plan} postings={postings} />
             <CalendarExport cards={cards} postings={postings} />
+            <PostingFilter list={active} cards={cards} only={only} onChange={setPicked} />
             <div className="mt-6 grid items-start gap-4 md:grid-cols-3">
               {COLUMNS.map((col) => (
                 <Column
                   key={col.status}
                   label={col.label}
                   empty={col.empty}
-                  cards={cards.filter((c) => c.status === col.status)}
+                  cards={cards.filter((c) => c.status === col.status && (!only || c.posting_ids.includes(only)))}
                   postings={postings}
                   onMove={move}
                   onDropCard={(id) => {
