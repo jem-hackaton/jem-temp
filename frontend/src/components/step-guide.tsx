@@ -14,7 +14,7 @@ export const STEPS = [
   { href: "/plan", title: "일정 확인", body: "마감일에 맞춰 할 일을 확인해요.", cta: "일정 확인하기" },
 ];
 
-const PAGES = ["/spec", "/postings", "/saved", "/plan", "/committee", "/status"];
+const PAGES = ["/spec", "/postings", "/saved", "/plan", "/status"];
 const SEEN = "plan-seen";
 
 const subscribe = (change: () => void) => {

@@ -95,6 +95,7 @@ test("자소서 확인 → 서류 순위와 준비 효과 → 선택한 면접 �
   // 면접 없이도 서류 순위와 준비 효과까지 본다. 재심사만 실패하면 순위는 남고 재심사만 다시 한다
   const result = page.getByRole("region", { name: "내 순위" });
   await expect(result).toContainText("31명 중 18위");
+  await expect(page.getByRole("region", { name: "시작 안내" })).toHaveCount(0); // 순위가 아래로 밀리지 않게 한다
   await expect(result).toContainText("서류 순위");
   await expect(result).toContainText("실제 합격률이 아니라");
   await expect(page.getByText("AI 분석에 실패했어요.")).toBeVisible();
