@@ -85,3 +85,20 @@ test("직무를 고르면 채용과 인턴을 먼저 보여 주고, 부트캠프
   await page.getByRole("group", { name: "공고 유형" }).getByRole("button", { name: "부트캠프 1" }).click();
   await expect(titles(page)).toHaveText(["AI 부트캠프"]);
 });
+
+test("고른 직무는 다른 화면을 여러 곳 다녀와도 남는다", async ({ page }) => {
+  await page.route("http://localhost:8000/api/postings", (route) =>
+    route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { postings: POSTINGS, sources: [] } }),
+  );
+  await page.goto("/postings");
+  await role(page, /게임/).click();
+  for (const name of ["내 스펙", "담은 공고", "일정", "모의 심사", "지원 현황"]) {
+    await page.getByRole("navigation").getByRole("link", { name, exact: true }).click();
+    await expect(page).not.toHaveURL(/postings/);
+    await expect(page.getByRole("navigation").getByRole("link", { name, exact: true })).toHaveAttribute("aria-current", "page");
+  }
+  await page.getByRole("navigation").getByRole("link", { name: "공고", exact: true }).click();
+  await expect(role(page, /게임/)).toHaveAttribute("aria-pressed", "true");
+  await expect(titles(page)).toHaveText(["캐릭터 기획자"]);
+  await expect(role(page, "앱 0")).toHaveCSS("opacity", "0.6"); // 공고가 없는 버튼은 흐리다
+});
