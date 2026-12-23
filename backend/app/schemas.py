@@ -582,6 +582,9 @@ class StudyToday(BaseModel):
     title: str
     tasks: list[str]
     late: int  # 밀린 날 수
+    task: str = ""  # 아직 체크하지 않은 첫 할 일
+    minutes: int = 0  # 그 할 일의 예상 시간
+    left: int = 0  # 그날 남은 할 일의 시간 합
 
 
 class Choice(BaseModel):
@@ -709,6 +712,10 @@ class StudyView(BaseModel):
 
 class QuizRequest(BaseModel):
     answers: list[int]
+
+
+class TaskCheck(BaseModel):
+    done: bool
 
 
 # ---- 개취뽀: 불합격한 준비 되살리기 ----
