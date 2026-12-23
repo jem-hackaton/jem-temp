@@ -15,7 +15,7 @@ import { TransferPanel } from "@/components/transfer-panel";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useApp } from "@/hooks/use-app";
-import { deadlineLabel, prepareHref, safeUrl, TYPE_LABELS } from "@/lib/postings";
+import { deadlineLabel, interviewHref, prepareHref, safeUrl, TYPE_LABELS } from "@/lib/postings";
 import { stageStatus } from "@/lib/stages";
 import type { Analysis, Line, Price, Requirement, SavedPosting, Stage } from "@/lib/types";
 
@@ -183,7 +183,7 @@ export function PostingDialog({
                 {TYPE_LABELS[posting.type]} <span className="font-medium text-foreground">{posting.org}</span>
                 <span className="ml-2 font-medium text-foreground sm:hidden">{deadlineLabel(posting.deadline)}</span>
                 {(rejected || item.passed) && (
-                  <strong className="ml-2 rounded-full bg-paper px-2.5 py-1 text-xs text-ink">{stageStatus(item.stages)}</strong>
+                  <strong className="ml-2 inline-block rounded-full bg-paper px-2.5 py-1 text-xs text-ink">{stageStatus(item.stages)}</strong>
                 )}
               </p>
               <Dialog.Title className="mt-1 text-xl leading-snug font-semibold tracking-[-0.015em] break-keep wrap-anywhere sm:text-2xl">{posting.title}</Dialog.Title>
@@ -274,11 +274,14 @@ export function PostingDialog({
                 </Button>
               )}
               <Link className={buttonVariants({ variant: needsAnalysis || rejected ? "outline" : "default" })} href={prepareHref(posting.id, "essay")}>
-                자소서·면접 준비
+                자소서 준비
+              </Link>
+              <Link className={buttonVariants({ variant: "outline" })} href={interviewHref(posting.id)}>
+                AI 면접
               </Link>
               {me?.spec && analysis && (
                 <Link className={buttonVariants({ variant: "outline" })} href={`/committee?posting=${encodeURIComponent(posting.id)}`}>
-                  모의 심사
+                  취업 시뮬레이션
                 </Link>
               )}
               <Menu.Root>

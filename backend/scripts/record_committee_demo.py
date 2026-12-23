@@ -67,7 +67,7 @@ with TestClient(app) as client:
         now = call("POST", path, {"action": "start"})
         while not now["report"]:
             now = call("POST", path, {"action": "answer", "answer": ANSWER})
-        return now["report"]
+        return now
 
     def papers() -> dict:
         pool = call("POST", f"{base}/pool")
@@ -77,11 +77,12 @@ with TestClient(app) as client:
         draft(q)
     with ThreadPoolExecutor() as threads:  # 빨리 끝나게 면접과 서류 심사를 함께 녹화한다
         report, verdict = threads.submit(interview), threads.submit(papers)
-        print("면접", report.result()["score"], report.result()["summary"])
+        interviewed = report.result()
+        print("면접", interviewed["report"]["score"], interviewed["report"]["summary"])
         verdict = verdict.result()
         bodies = [{"ranking": verdict["ranking"], "custom": c} for c in (None, CUSTOM)]
         effects = [e for found in threads.map(lambda b: call("POST", f"{base}/what-if", b), bodies) for e in found]
-        result = call("POST", f"{base}/final", {"ranking": verdict["ranking"], "effects": effects})
+        result = call("POST", f"{base}/final", {"ranking": verdict["ranking"], "effects": effects, "interview_id": interviewed["id"]})
         ranking = result["ranking"]
         for r in ranking:
             print(f"  최종 {r['final_rank']}위(서류 {r['rank']}위) {r['alias'] or '(나)'} {r['total']} = 서류 {r['average']} {r['scores']}, 면접 {r['interview']}. {r['tagline']}")
