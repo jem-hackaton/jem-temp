@@ -42,14 +42,20 @@ function MannerNumbers({ signals, className }: { signals: AnswerSignals; classNa
   );
 }
 
+const INTRO = [
+  ["질문 4개에 답해요", "AI 면접관이 이 공고와 내 스펙, 여기서 쓴 자소서를 읽고 물어봐요. 답이 모호하면 꼬리 질문이 이어져요."],
+  ["화상 면접처럼 말로 답해요", "카메라를 보고 '답변 시작하기'를 누른 뒤 말하고, 다 말하면 '답변 끝내기'를 눌러요."],
+  ["답변마다 평가받아요", "끝나면 점수와 모범 답안, 시선과 자세, 말 속도와 군말을 알려 드려요."],
+];
+
 function Turn({ turn, number }: { turn: InterviewTurn; number: number }) {
   return (
-    <li className="border-t pt-8">
+    <li className="border-t pt-8 first:border-t-0 first:pt-0">
       <p className="flex items-center gap-3 text-sm text-muted-foreground">
-        <span className="font-display text-3xl leading-none font-light text-brand">{number}</span> {turn.kind}
+        <span className="text-3xl leading-none font-semibold text-brand">{number}</span> {turn.kind}
       </p>
       <p className="mt-3 text-xl leading-snug font-semibold break-keep sm:text-2xl">{turn.question}</p>
-      {turn.answer && <p className="mt-4 ml-auto w-fit max-w-[90%] rounded-[1.75rem] rounded-tr-md bg-secondary px-6 py-4 whitespace-pre-wrap">{turn.answer}</p>}
+      {turn.answer && <p className="mt-4 ml-auto w-fit max-w-[90%] rounded-2xl rounded-tr-md bg-primary px-6 py-4 whitespace-pre-wrap">{turn.answer}</p>}
       {turn.feedback && (
         <div className="mt-6 space-y-2 break-keep">
           <p className="text-lg font-semibold tabular-nums text-brand">{turn.feedback.score}점</p>
@@ -74,7 +80,7 @@ function Turn({ turn, number }: { turn: InterviewTurn; number: number }) {
 
 function Report({ report }: { report: NonNullable<Interview["report"]> }) {
   return (
-    <section aria-label="면접 결과" className="panel p-5 sm:p-10">
+    <section aria-label="면접 결과" className="panel p-5 sm:p-8">
       <ScoreMark score={report.score} />
       <p className="mt-5 text-lg break-keep">{report.summary}</p>
       <div className="mt-6 grid gap-6 text-sm md:grid-cols-2">
@@ -248,9 +254,9 @@ export function InterviewRoom({
 
   const status = (
     <>
-      <p role="status" className="min-h-5 text-sm text-muted-foreground">
+      <p role="status" className="text-sm text-muted-foreground empty:sr-only">
         {busy === "prepare" && "카메라와 마이크를 켜고 있어요. 처음에는 몇 초 걸려요."}
-        {busy === "start" && "공고와 내 이력서, 자소서를 읽고 질문을 준비하고 있어요."}
+        {busy === "start" && "공고와 내 스펙, 자소서를 읽고 질문을 준비하고 있어요."}
         {busy === "hearing" && "마지막 말까지 받아 적고 있어요."}
         {busy === "answer" && (interview?.remaining ? "답변을 듣고 있어요." : "답변을 듣고 있어요. 마지막 답변이면 평가까지 10초쯤 걸려요.")}
         {busy === "finish" && "면접을 평가하고 있어요. 10초쯤 걸려요."}
@@ -267,7 +273,7 @@ export function InterviewRoom({
   const live = devices !== "off" && !interview?.report;
   const number = interview?.turns.length ?? 0;
   const room = (
-    <section aria-label="면접장" hidden={!live} className="mx-auto max-w-3xl space-y-5">
+    <section aria-label="면접장" hidden={!live} className="panel space-y-5 p-5 sm:p-8">
       <div className="min-h-24 text-center">
         {waitingForMe && last && (
           <>
@@ -279,7 +285,7 @@ export function InterviewRoom({
           </>
         )}
       </div>
-      <div className="relative overflow-hidden rounded-[1.75rem] bg-secondary">
+      <div className="relative mx-auto max-w-3xl overflow-hidden rounded-2xl bg-secondary">
         {/* 거울처럼 보이게 좌우만 뒤집는다. 분석은 원본 영상으로 한다 */}
         <video ref={videoRef} muted playsInline aria-label="내 모습" className="aspect-[4/3] w-full -scale-x-100 object-cover" />
         {answering && (
@@ -318,13 +324,19 @@ export function InterviewRoom({
   );
 
   return (
-    <div className="max-w-4xl space-y-10">
+    <div className="space-y-4">
       {!interview && (
-        <div className="max-w-3xl space-y-6 rounded-[1.75rem] bg-tint p-5 text-lg sm:p-10">
-          <p className="break-keep">
-            AI 면접관이 이 공고와 내 스펙, 여기서 쓴 이력서와 자소서를 읽고 질문 4개를 해요. 화상 면접처럼 카메라를 보고 말로
-            답하면, 답이 모호할 때 꼬리 질문이 이어져요. 끝나면 답변마다 점수와 모범 답안, 시선과 자세, 말 속도까지 알려 드려요.
-          </p>
+        <div className="panel space-y-6 p-5 sm:p-8">
+          <h2 className="section-title">이 공고에 맞춘 모의 면접이에요</h2>
+          <ol className="grid gap-3 md:grid-cols-3">
+            {INTRO.map(([title, text], i) => (
+              <li key={title} className="rounded-xl bg-tint p-5 break-keep">
+                <span className="text-2xl leading-none font-semibold text-brand">{i + 1}</span>
+                <h3 className="mt-3 font-bold">{title}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+              </li>
+            ))}
+          </ol>
           <p className="text-sm break-keep text-muted-foreground">
             카메라와 마이크가 필요해요. 영상은 이 브라우저 안에서만 분석하고 저장하지 않아요. 말은 Chrome 음성 인식으로 글자로
             바꿔요.
@@ -335,7 +347,7 @@ export function InterviewRoom({
         </div>
       )}
       {inProgress && devices === "off" && (
-        <div className="max-w-3xl space-y-4 rounded-[1.75rem] bg-tint p-5 sm:p-10">
+        <div className="panel space-y-4 p-5 sm:p-8">
           <p className="break-keep">진행 중인 면접이 있어요. 카메라와 마이크를 켜고 이어서 답해 주세요.</p>
           <Button onClick={() => void prepare()} disabled={!!busy}>
             면접 이어하기
@@ -345,14 +357,16 @@ export function InterviewRoom({
       {interview?.report && (
         <>
           <Report report={interview.report} />
-          <ol className="space-y-10">
-            {interview.turns.map((t, i) => (
-              <Turn key={i} turn={t} number={i + 1} />
-            ))}
-          </ol>
-          <Button variant="outline" onClick={() => void begin()} disabled={!!busy}>
-            새 질문으로 다시 하기
-          </Button>
+          <div className="panel space-y-8 p-5 sm:p-8">
+            <ol className="space-y-8">
+              {interview.turns.map((t, i) => (
+                <Turn key={i} turn={t} number={i + 1} />
+              ))}
+            </ol>
+            <Button variant="outline" onClick={() => void begin()} disabled={!!busy}>
+              새 질문으로 다시 하기
+            </Button>
+          </div>
         </>
       )}
       {room}

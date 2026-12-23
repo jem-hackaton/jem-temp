@@ -96,7 +96,7 @@ export type Me = { spec: Spec | null; saved: SavedPosting[]; storage: "supabase"
 
 // ---- 개취뽀: 준비 일정 (칸반) ----
 
-export type CardKind = "study" | "cert" | "essay" | "resume" | "work" | "test" | "interview" | "submit";
+export type CardKind = "study" | "cert" | "essay" | "work" | "test" | "interview" | "submit";
 export type CardStatus = "todo" | "doing" | "done";
 
 export type ExamInfo = {
@@ -119,6 +119,7 @@ export type PlanCard = {
   status: CardStatus;
   sources: { posting_id: string; text: string }[];
   exam_id: string | null;
+  recommended: boolean; // 추천을 보고 직접 넣은 자격증
   posting_ids: string[];
   start: string | null; // 이날에는 시작해야 함
   due: string | null; // 마감일이 없는 공고면 null
@@ -126,15 +127,36 @@ export type PlanCard = {
   exam: ExamInfo | null;
 };
 
+export type StudyToday = {
+  card_id: string;
+  card_title: string;
+  number: number; // 며칠째 분량인지 (1부터)
+  total: number;
+  title: string;
+  tasks: string[];
+  late: number; // 밀린 날 수
+};
+
+export type CertSuggestion = {
+  exam_id: string;
+  name: string;
+  reason: string;
+  note: string | null; // 응시 자격처럼 미리 확인할 것
+  hours: number;
+  posting_ids: string[];
+  exam: ExamInfo | null;
+};
+
 export type PlanView = {
   cards: PlanCard[];
   focus: { card_id: string; reason: string }[];
+  today: StudyToday[]; // 시작한 공부 루틴의 오늘 분량
   warnings: string[];
   saved_hours: number;
   needs_sync: boolean; // 아직 카드로 만들지 않은 요건이 있음
 };
 
-// ---- 개취뽀: 이력서·자소서 도우미 ----
+// ---- 개취뽀: 자소서 도우미 ----
 
 export type Criterion = { name: string; score: number; reason: string; suggestion: string };
 export type Evaluation = {
@@ -149,16 +171,15 @@ export type Writing = Version & {
   adapted_from: string | null; // 비슷한 문항의 답을 바꿔 썼으면 그 공고 이름
   previous: Version | null; // 개선을 반영하기 전 글
 };
-export type EssayQuestion = { text: string; limit: number | null };
+export type EssayQuestionInput = { text: string; limit: number | null }; // limit: 최대 글자 수 (공백 포함)
+export type EssayQuestion = EssayQuestionInput & { id: string };
 export type DocumentsView = {
-  resume: Writing | null;
   essays: Record<string, Writing>;
   interview: Interview | null;
   questions: EssayQuestion[];
-  questions_basis: "original" | "common"; // common: 공고에 문항이 없어 흔한 문항을 씀
 };
 export type WritingRequest = {
-  question: string | null; // null이면 이력서
+  question: string;
   action: "draft" | "evaluate" | "improve" | "restore";
   text?: string;
   note?: string;
@@ -228,6 +249,7 @@ export type Lesson = {
 export type StudyDay = {
   title: string;
   tasks: string[];
+  sites: { name: string; url: string }[]; // 학습지를 열기 전에도 보여 줄 곳
   lesson: Lesson | null; // 그날 공부를 열 때 만든다
   answers: number[] | null; // 마지막으로 낸 퀴즈 답
   done: boolean;

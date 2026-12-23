@@ -10,9 +10,15 @@ export const TYPE_LABELS: Record<PostingType, string> = {
   club: "동아리",
 };
 
-/** 오늘(한국 시간)부터 마감까지 남은 날. 마감일이 없으면 null */
+/** 출처가 2026-12-98처럼 달력에 없는 날짜를 보낼 때가 있다 */
+export function isDate(day: string): boolean {
+  const time = Date.parse(day);
+  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(day);
+}
+
+/** 오늘(한국 시간)부터 마감까지 남은 날. 마감일이 없거나 달력에 없는 날짜면 null */
 export function daysLeft(deadline: string | null): number | null {
-  if (!deadline) return null;
+  if (!deadline || !isDate(deadline)) return null;
   const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
   return Math.round((Date.parse(deadline) - Date.parse(today)) / 86_400_000);
 }
@@ -23,9 +29,14 @@ export function ddayLabel(days: number | null): string {
   return days === 0 ? "오늘" : `D-${days}`;
 }
 
-export type PrepareTab = "resume" | "essay" | "interview";
+/** 공고 마감일 표시. 날짜가 잘못됐으면 상시로 보이지 않게 구분한다 */
+export function deadlineLabel(deadline: string | null): string {
+  return deadline && !isDate(deadline) ? "확인 필요" : ddayLabel(daysLeft(deadline));
+}
 
-/** 공고별 이력서·자소서·면접 도우미 주소 */
+export type PrepareTab = "essay" | "interview";
+
+/** 공고별 자소서·면접 도우미 주소 */
 export function prepareHref(postingId: string, tab: PrepareTab, question?: string): string {
   const params = new URLSearchParams({ posting: postingId, tab });
   if (question) params.set("q", question);
@@ -37,7 +48,7 @@ export function safeUrl(url: string | null): string | undefined {
   return url && /^https?:\/\//i.test(url) ? url : undefined;
 }
 
-export function contains(text: string, term: string): boolean {
+function contains(text: string, term: string): boolean {
   const t = term.toLowerCase().trim();
   if (!t) return false;
   // 영문 기술명은 단어 단위로 비교한다 (Java가 JavaScript에 걸리지 않게)

@@ -110,10 +110,16 @@ def test_llm_failure_keeps_plan(client, monkeypatch):
 
 # ---------- 카드 구성과 날짜 ----------
 
+def test_plan_saved_before_resume_removal_still_loads():
+    old = {"id": "resume:a", "kind": "resume", "title": "이력서 맞추기", "hours": 3, "steps": [], "status": "done"}
+    kept = card().model_dump()
+    assert [c.id for c in Plan.model_validate({"cards": [old, kept]}).cards] == ["c1"]
+
+
 def test_fixed_cards_follow_posting_type():
     kinds = lambda **k: {c.kind for c in view([], [saved(**k)])[0].cards}  # noqa: E731
-    assert kinds() == {"resume", "essay", "interview", "submit"}
-    assert kinds(questions=["지원 동기"]) == {"resume", "interview", "submit"}
+    assert kinds() == {"essay", "interview", "submit"}
+    assert kinds(questions=["지원 동기"]) == {"interview", "submit"}
     assert kinds(type="bootcamp") == {"essay", "submit"}
     assert kinds(type="contest") == {"work", "submit"}
     assert "test" in kinds(schedule=["코딩테스트: 2027-01-25"])
