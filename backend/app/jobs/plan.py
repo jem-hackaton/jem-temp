@@ -123,6 +123,36 @@ async def draft_tasks(plan: Plan, items: list[Item], saved: list[SavedPosting]) 
                + UNTRUSTED)
 
 
+# 자격증을 부르는 말. 스펙, 공고, 카드에서 같은 시험인지 가릴 때 쓴다
+EXAM_WORDS: dict[ExamId, tuple[str, ...]] = {
+    "ntq-engineer": ("정보처리기사",),
+    "sqld": ("sqld", "sql 개발자"),
+    "adsp": ("adsp", "데이터분석 준전문가"),
+    "toeic": ("토익", "toeic"),
+    "security-engineer": ("정보보안기사",),
+    "bigdata-engineer": ("빅데이터분석기사",),
+    "linux-master-2": ("리눅스마스터",),
+    "network-2": ("네트워크관리사",),
+    "istqb-ctfl": ("istqb", "ctfl"),
+    "aws-ccp": ("cloud practitioner", "aws ccp"),
+    "aws-saa": ("solutions architect associate", "certified solutions architect", "aws saa"),
+    "aws-dva": ("aws certified developer", "aws developer associate", "aws dva"),
+    "aws-aif": ("aws certified ai practitioner", "aws ai practitioner"),
+    "azure-900": ("az-900", "azure fundamentals"),
+    "gcp-ace": ("associate cloud engineer",),
+    "cka": ("cka", "certified kubernetes administrator"),
+    "ckad": ("ckad", "certified kubernetes application developer"),
+    "terraform": ("terraform associate",),
+}
+
+
+def exams_in(text: str) -> list[ExamId]:
+    """글에 이름이 나온 시험. 띄어쓰기는 무시하고, 영문은 단어 단위로 본다 (CKA가 CKAD에 걸리지 않게)."""
+    def named(word: str) -> bool:
+        return bool(re.search(r"(?<![a-z0-9])" + r"\s*".join(map(re.escape, word.replace(" ", ""))) + r"(?![a-z0-9])", text.lower()))
+    return [i for i, words in EXAM_WORDS.items() if any(map(named, words))]
+
+
 def apply_tasks(plan: Plan, items: list[Item], draft: DraftPlan, existing: Plan) -> None:
     """LLM 결과를 plan에 반영한다. existing은 LLM에게 보여 준 시점의 계획이다."""
     by_id = {f"I{n}": i for n, i in enumerate(items)}
@@ -140,9 +170,12 @@ def apply_tasks(plan: Plan, items: list[Item], draft: DraftPlan, existing: Plan)
             if target.kind == "essay" and target.status == "done":  # 쓴 답이 있어도 새 공고에 맞게 고쳐야 한다
                 target.status = "doing"
         else:
+            # AI에게는 시험 일부만 알려 주므로, 이름이 나온 시험은 코드가 찾는다
+            named = exams_in(" ".join([t.title, *(x.text for x in sources)]))
+            exam = t.exam if not named or t.exam in named else named[0]
             plan.cards.append(Card(id=uuid.uuid4().hex[:12], kind=t.kind, title=t.title, steps=t.steps[:5],
                                    hours=min(max(t.hours, 2), 30), sources=sources,
-                                   exam_id=t.exam if t.kind == "cert" else None))
+                                   exam_id=exam if t.kind == "cert" else None))
     for i in by_id.values():  # LLM이 빠뜨린 항목도 잃지 않는다
         plan.cards.append(Card(id=uuid.uuid4().hex[:12], kind="essay" if i.is_question else "study",
                                title=i.source.text, hours=4, steps=[], sources=[i.source]))
@@ -237,6 +270,11 @@ def _due(card: Card, s: SavedPosting) -> str | None:
 def _exams() -> dict[str, dict]:
     data = json.loads((FIXTURES_DIR / "exam_schedules.json").read_text(encoding="utf-8"))
     return {e["id"]: e for e in data["exams"]}
+
+
+def anytime(exam_id: str) -> bool:
+    """정기 회차 없이 원하는 날을 골라 보는 시험."""
+    return _exams()[exam_id].get("always", False)
 
 
 def next_exam(exam_id: str, deadline: str | None, days: int) -> ExamInfo | None:

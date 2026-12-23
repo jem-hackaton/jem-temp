@@ -252,7 +252,7 @@ test("자격증 추천 → 고른 것만 일정에 추가", async ({ page }) => 
   await page.getByRole("tab", { name: "자격증" }).click();
   await page.getByRole("button", { name: "자격증 추천받기" }).click();
   const advice = page.getByRole("region", { name: "자격증 추천" });
-  await expect(advice).toContainText("데이터를 다루는 업무에 도움이 돼요.");
+  await expect(advice.getByRole("listitem")).toContainText([/1순위 핵심 업무와 잘 맞아요.*SQLD/, /2순위 일부 업무에 도움이 돼요.*AWS Cloud Practitioner/]);
   const todo = page.getByRole("region", { name: "할 일", exact: true });
   await advice.getByRole("button", { name: "SQLD 일정에 넣기" }).click();
   await expect(advice.getByRole("link", { name: /공부하러 가기/ })).toHaveAttribute("href", "/study?card=sqld");
