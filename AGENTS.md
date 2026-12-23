@@ -43,10 +43,11 @@
 
 - 작업 전에 `git config user.name`을 `TASKS.md`의 담당자 표와 대조해 담당자를 확인한다. 확인되지 않을 때만 사용자에게 물어본다.
 - 담당 폴더 안의 파일만 수정한다. 다른 폴더를 고쳐야 하면 수정하지 말고, 누구에게 무엇을 요청할지 알려준다.
-- 공통 파일(공통 데이터 타입(`backend/app/schemas.py`, `frontend/src/lib/types.ts`), 패키지 설정, 공통 레이아웃, `AGENTS.md`, `CLAUDE.md`, `.mcp.json`, `TASKS.md`)은 팀원과 합의했는지 사용자에게 확인한 뒤 수정한다.
+- 공통 파일(공통 데이터 타입(`backend/app/schemas.py`, `frontend/src/lib/types.ts`), 패키지 설정, 공통 레이아웃, `AGENTS.md`, `.mcp.json`, `TASKS.md`)은 팀원과 합의했는지 사용자에게 확인한 뒤 수정한다.
   - 예외: 패키지 추가와 `TASKS.md`의 본인 항목 상태 변경은 합의 없이 할 수 있다. 패키지를 추가하면 팀원에게 알리도록 사용자에게 말한다.
 - 공통 파일 변경은 기능 작업과 섞지 않고 따로 커밋해 바로 합친다.
 - 요청과 관련 없는 리팩터링, 파일 이동, 전체 포맷팅을 하지 않는다.
+- 규칙 파일은 `AGENTS.md` 하나만 쓴다. `CLAUDE.md`를 만들지 않는다 (`/init` 포함). `CLAUDE.md`가 있으면 Claude Code가 `AGENTS.md`를 읽지 않는다.
 
 ## Git
 
