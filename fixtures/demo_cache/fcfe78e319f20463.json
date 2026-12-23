@@ -1,0 +1,14 @@
+{
+ "scores": [
+  {
+   "number": 1,
+   "score": 58,
+   "reason": "실사용 API 성과는 좋지만 Docker 수강만으로 이미지·컨테이너 경험을 채우진 못해요."
+  },
+  {
+   "number": 2,
+   "score": 58,
+   "reason": "실사용 API 성과는 좋지만 Docker·EC2 배포와 JUnit 경험이 없어 요건 공백이 커요."
+  }
+ ]
+}

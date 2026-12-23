@@ -17,6 +17,7 @@ from pydantic import BaseModel
 
 from app.config import FIXTURES_DIR
 from app.jobs.analysis import UNTRUSTED
+from app.jobs.optimize import Job, optimize
 from app.jobs.sources import today
 from app.llm.client import generate_structured
 from app.schemas import (Budget, Card, CardKind, CardSource, CardView, ExamId, ExamInfo, Focus, Line, Plan, PlanView,
@@ -384,6 +385,14 @@ def _budget(prices: list[Price], active: list[SavedPosting], daily: int) -> Budg
                   balance=available - needed if available is not None else None)
 
 
+def _jobs(prices: list[Price], active: list[SavedPosting]) -> list[Job]:
+    """가격표를 그대로 최적화 입력으로 쓴다. 면접 카드는 빠져 있고, 이미 지원서를 낸 공고는 더 고를 것이 없어 뺀다."""
+    deadlines = {s.posting.id: s.posting.deadline for s in active}
+    return [Job(id=p.posting_id, days=_days(today(), d) + 1 if (d := deadlines[p.posting_id]) else None,
+                cards={i.card_id: i.hours for i in p.items if not i.done})
+            for p in prices if not any(i.done and i.card_id == f"submit:{p.posting_id}" for i in p.items)]
+
+
 def _lines(plan: Plan, cards: list[CardView], saved: list[SavedPosting]) -> list[Line]:
     """공고마다 노선 하나. 역은 끝낸 것부터, 그다음은 마감이 빠른 순서다."""
     due = {c.id: c.due or "9999" for c in cards}
@@ -449,4 +458,5 @@ def build_view(plan: Plan, saved: list[SavedPosting]) -> PlanView:
     return PlanView(cards=cards, focus=_focus(cards, by_id, daily), today=_today(cards, plan.studies),
                     warnings=_warnings(cards, [s for s in saved if not s.rejected], daily),
                     saved_hours=sum(c.saved_hours for c in cards), needs_sync=bool(new_items(plan, saved)), lines=lines,
-                    prices=prices, budget=_budget(prices, active, daily))
+                    prices=prices, budget=_budget(prices, active, daily),
+                    optimization=optimize(_jobs(prices, active), daily))

@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { EMPTY_SPEC } from "../src/lib/spec-fields";
 import type { DocumentsView, Insights, Interview, Me, NextPosting, PlanCard, PlanView, Posting, SavedPosting, Spec, StudyView, Writing } from "../src/lib/types";
 import { signIn } from "./login";
+import { fakeSpeech } from "./speech";
 
 // 외부 공고 출처와 LLM에 의존하지 않도록 API 응답을 흉내 낸다. 실제 API는 backend/tests/test_jobs.py 에서 확인한다
 const API = "http://localhost:8000/api/**";
@@ -576,24 +577,6 @@ test("서버에 연결하지 못하면 안내하고 다시 불러올 수 있다"
   await page.getByRole("button", { name: "다시 불러오기" }).click();
   await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
 });
-
-// 가짜 음성 인식: 답변을 끝내면 window.__say에 넣은 말을 인식한 것처럼 돌려준다
-const fakeSpeech = () => {
-  class FakeRecognition {
-    onresult: ((e: unknown) => void) | null = null;
-    onend: (() => void) | null = null;
-    onerror: ((e: unknown) => void) | null = null;
-    start() {}
-    stop() {
-      const transcript = (window as unknown as { __say: string }).__say;
-      this.onresult?.({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript } }] });
-      setTimeout(() => this.onend?.(), 0);
-    }
-    abort() {}
-  }
-  // Chrome에는 접두사 없는 SpeechRecognition도 있어서 둘 다 바꾼다
-  Object.assign(window, { SpeechRecognition: FakeRecognition, webkitSpeechRecognition: FakeRecognition });
-};
 
 async function openInterview(page: Page) {
   await mockApi(page);
