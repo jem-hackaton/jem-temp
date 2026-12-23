@@ -1,0 +1,14 @@
+{
+ "scores": [
+  {
+   "number": 1,
+   "score": 60,
+   "reason": "실사용 API의 성능 개선 성과는 뚜렷하지만 Docker는 학습에 그치고, 의견 조율 사례도 구체적이지 않아요."
+  },
+  {
+   "number": 2,
+   "score": 59,
+   "reason": "실사용 API의 성능 개선은 강점이나 Docker·EC2·JUnit 경험과 구체적인 의견 조율 사례가 드러나지 않아요."
+  }
+ ]
+}

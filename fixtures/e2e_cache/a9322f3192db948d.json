@@ -1,0 +1,14 @@
+{
+ "scores": [
+  {
+   "number": 1,
+   "score": 60,
+   "reason": "실사용 API 성능 개선은 강점이지만 Docker·EC2·JUnit 근거와 구체적 갈등 조율은 부족해요."
+  },
+  {
+   "number": 2,
+   "score": 60,
+   "reason": "Docker 학습은 했지만 실무 적용이 아니어서 요건 충족 차이는 없고, 배포·테스트 근거도 부족해요."
+  }
+ ]
+}

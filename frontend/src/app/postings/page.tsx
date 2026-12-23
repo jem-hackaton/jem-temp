@@ -10,12 +10,16 @@ import { useApp } from "@/hooks/use-app";
 import { request } from "@/lib/api";
 import { buildPreps, type Prep } from "@/lib/preps";
 import { daysLeft, matchedKeywords, safeUrl, TYPE_LABELS } from "@/lib/postings";
+import { desiredRoles, ROLES, type Role, rolesOf } from "@/lib/roles";
 import type { PlanCard, PlanView, Posting, PostingType, SavedPosting } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 10;
 const NO_SAVED: SavedPosting[] = [];
 const NO_CARDS: PlanCard[] = [];
+const inRoles = (own: Role[], picked: Role[]) => picked.length === 0 || picked.some((r) => own.includes(r));
+// 직무를 고르면 채용과 인턴 위주로 보여 준다. 부트캠프와 동아리는 유형을 골랐을 때만 나온다
+const isExtra = (p: Posting) => p.type === "bootcamp" || p.type === "club";
 
 function Row({ posting, matched, preps }: { posting: Posting; matched: string[]; preps: Prep[] }) {
   const { user, login, me, save, unsave } = useApp();
@@ -95,9 +99,27 @@ function Row({ posting, matched, preps }: { posting: Posting; matched: string[];
   );
 }
 
+function Chip({ label, count, on, onClick }: { label: string; count?: number | string; on: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={cn(
+        "flex h-11 shrink-0 items-center gap-2 rounded-full border border-foreground/12 bg-foreground/5 px-4 text-sm font-semibold whitespace-nowrap outline-none hover:bg-foreground/12 focus-visible:ring-3 focus-visible:ring-ring",
+        on && "border-transparent bg-paper text-ink hover:bg-paper not-dark:bg-primary not-dark:text-white not-dark:hover:bg-primary not-dark:hover:text-white",
+      )}
+    >
+      {label} {count !== undefined && <span className={cn("tabular-nums", on ? "text-primary not-dark:text-white" : "text-brand")}>{count}</span>}
+    </button>
+  );
+}
+
 export default function BoardPage() {
   const { board, me, loadError, analyzing } = useApp();
   const [type, setType] = useState<PostingType | "all">("all");
+  const [roles, setRoles] = useState<Role[]>([]); // 비어 있으면 모든 직무
+  const [withUnknown, setWithUnknown] = useState(false); // 직무가 적혀 있지 않은 공고도 함께 보기
   const [query, setQuery] = useState("");
   const [sortChoice, setSort] = useState<"match" | "deadline" | null>(null);
   const [page, setPage] = useState(1);
@@ -108,7 +130,7 @@ export default function BoardPage() {
   const sort = sortChoice ?? (spec ? "match" : "deadline");
 
   const all = useMemo(
-    () => (board?.postings ?? []).map((posting) => ({ posting, matched: matchedKeywords(posting, spec) })),
+    () => (board?.postings ?? []).map((posting) => ({ posting, matched: matchedKeywords(posting, spec), roles: rolesOf(posting) })),
     [board, spec],
   );
   // 끝낸 준비를 알아야 겹치는 공고를 짚는다. 카드를 합치는 일(LLM)은 일정 화면에서만 한다
@@ -139,11 +161,16 @@ export default function BoardPage() {
       ),
     [all, search],
   );
+  const typed = useMemo(() => searched.filter(({ posting }) => type === "all" || posting.type === type), [searched, type]);
   const shown = useMemo(() => {
-    const list = searched.filter(({ posting }) => type === "all" || posting.type === type);
+    const list = typed.filter(
+      (p) => (inRoles(p.roles, roles) || (withUnknown && p.roles.length === 0)) && !(roles.length > 0 && type === "all" && isExtra(p.posting)),
+    );
     // 서버가 마감순으로 보내고 sort는 안정 정렬이라, 겹치는 수가 같으면 마감순이 유지된다
-    return sort === "match" ? list.sort((a, b) => b.matched.length - a.matched.length) : list;
-  }, [searched, type, sort]);
+    if (sort === "match") list.sort((a, b) => b.matched.length - a.matched.length);
+    // 직무를 고르면 공모전은 채용과 인턴 뒤에 둔다
+    return roles.length > 0 ? list.sort((a, b) => Number(a.posting.type === "contest") - Number(b.posting.type === "contest")) : list;
+  }, [typed, roles, withUnknown, sort, type]);
 
   const pages = Math.ceil(shown.length / PAGE_SIZE);
   const current = Math.min(page, Math.max(pages, 1)); // 다시 불러온 목록이 짧아져도 빈 쪽을 보여주지 않는다
@@ -152,7 +179,17 @@ export default function BoardPage() {
     listTop.current?.scrollIntoView();
   }
 
-  const counts = (t: PostingType) => searched.filter(({ posting }) => posting.type === t).length;
+  const byRole = searched.filter((p) => inRoles(p.roles, roles) || (withUnknown && p.roles.length === 0));
+  const counts = (t: PostingType) => byRole.filter(({ posting }) => posting.type === t).length;
+  const extra = roles.length > 0 ? byRole.filter((p) => isExtra(p.posting)).length : 0;
+  const unknown = typed.filter((p) => p.roles.length === 0).length;
+  const desired = desiredRoles(spec?.desired_roles ?? []);
+  const desiredOn = desired.length > 0 && desired.length === roles.length && desired.every((r) => roles.includes(r));
+  function pickRoles(next: Role[]) {
+    setRoles(next);
+    if (next.length === 0) setWithUnknown(false);
+    setPage(1);
+  }
   const offline = board?.sources.filter((s) => !s.live).map((s) => s.name) ?? [];
 
   const closing = all.filter(({ posting }) => {
@@ -182,30 +219,53 @@ export default function BoardPage() {
           </div>
           <div role="group" aria-label="공고 유형" className="mt-4 flex flex-wrap gap-2">
             {(["all", ...Object.keys(TYPE_LABELS)] as (PostingType | "all")[]).map((t) => (
-              <button
+              <Chip
                 key={t}
-                type="button"
-                aria-pressed={type === t}
+                label={t === "all" ? "전체" : TYPE_LABELS[t]}
+                count={board ? (t === "all" ? byRole.length - extra : counts(t)) : "-"}
+                on={type === t}
                 onClick={() => {
                   setType(t);
                   setPage(1);
                 }}
-                className={cn(
-                  "flex h-11 items-center gap-2 rounded-full border border-foreground/12 bg-foreground/5 px-4 text-sm font-semibold outline-none hover:bg-foreground/12 focus-visible:ring-3 focus-visible:ring-ring",
-                  type === t && "border-transparent bg-paper text-ink hover:bg-paper not-dark:bg-primary not-dark:text-white not-dark:hover:bg-primary not-dark:hover:text-white",
-                )}
-              >
-                {t === "all" ? "전체" : TYPE_LABELS[t]}{" "}
-                <span className={cn("tabular-nums", type === t ? "text-primary not-dark:text-white" : "text-brand")}>
-                  {board ? (t === "all" ? searched.length : counts(t)) : "-"}
-                </span>
-              </button>
+              />
             ))}
           </div>
+          {/* 휴대폰에서는 한 줄로 두고 옆으로 민다. 안쪽 여백은 초점 테두리가 잘리지 않게 한다 */}
+          <div role="group" aria-label="직무" className="-mx-1 mt-1 flex gap-2 overflow-x-auto p-1 [scrollbar-width:none] md:flex-wrap">
+            <Chip label="모든 직무" on={roles.length === 0} onClick={() => pickRoles([])} />
+            {desired.length > 0 && <Chip label="내 희망 직무" on={desiredOn} onClick={() => pickRoles(desiredOn ? [] : desired)} />}
+            {ROLES.map((r) => (
+              <Chip
+                key={r}
+                label={r}
+                count={board ? typed.filter((p) => p.roles.includes(r) && !(type === "all" && isExtra(p.posting))).length : "-"}
+                on={roles.includes(r)}
+                onClick={() => pickRoles(roles.includes(r) ? roles.filter((x) => x !== r) : [...roles, r])}
+              />
+            ))}
+          </div>
+          {type === "all" && extra > 0 && (
+            <p className="mt-3 text-sm text-muted-foreground">채용과 인턴 위주로 보여 드려요. 부트캠프와 동아리 {extra}개는 위에서 유형을 고르면 볼 수 있어요.</p>
+          )}
+          {roles.length > 0 && unknown > 0 && (
+            <label className="mt-3 flex w-fit cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={withUnknown}
+                onChange={(e) => {
+                  setWithUnknown(e.target.checked);
+                  setPage(1);
+                }}
+                className="size-4 accent-primary"
+              />
+              직무가 적혀 있지 않은 개발 공고 {unknown}개도 함께 보기
+            </label>
+          )}
 
       <div ref={listTop} className="mt-10 mb-4 flex scroll-mt-28 flex-wrap items-center justify-between gap-3">
         <p className="section-title">
-          {type === "all" ? "전체" : TYPE_LABELS[type]} {board && `${shown.length}개`}
+          {[...(type === "all" ? [] : [TYPE_LABELS[type]]), ...roles].join(", ") || "전체"} {board && `${shown.length}개`}
         </p>
         <select
           aria-label="정렬"
@@ -225,7 +285,7 @@ export default function BoardPage() {
 
       {!board && !loadError && <p className="py-12 text-center text-muted-foreground">공고를 불러오는 중이에요.</p>}
       {board && shown.length === 0 && (
-        <p className="py-12 text-center text-muted-foreground">조건에 맞는 공고가 없어요. 검색어나 유형을 바꿔 보세요.</p>
+        <p className="py-12 text-center text-muted-foreground">조건에 맞는 공고가 없어요. 검색어나 유형, 직무를 바꿔 보세요.</p>
       )}
       <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {shown.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE).map(({ posting, matched }) => (

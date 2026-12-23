@@ -1,0 +1,14 @@
+{
+ "scores": [
+  {
+   "number": 1,
+   "score": 45,
+   "reason": "실사용 API 성능 개선은 강점이나 Docker 강의만으로 배포·테스트 요건을 채우진 못해요."
+  },
+  {
+   "number": 2,
+   "score": 45,
+   "reason": "실사용 API 성능 개선은 강점이나 Docker·EC2 배포와 JUnit 경험, 갈등 조율 근거가 부족해요."
+  }
+ ]
+}

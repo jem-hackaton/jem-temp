@@ -15,7 +15,7 @@ class Settings(BaseSettings):
 
     openai_api_key: str | None = None
     openai_model: str = "gpt-6-luna"
-    openai_tts_model: str = "gpt-4o-mini-tts-2025-12-15"  # 2027-01-06 종료 예정 (ADR 0023)
+    openai_tts_model: str = "gpt-4o-mini-tts-2025-12-15"  # 2027-01-06 종료 예정 (ADR 0024)
 
     anthropic_api_key: str | None = None
     claude_model: str = "claude-opus-5-5"

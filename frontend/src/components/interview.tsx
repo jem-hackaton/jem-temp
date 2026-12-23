@@ -2,6 +2,7 @@
 
 import { Mic, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { ScoreMark } from "@/components/score-mark";
 import { Button } from "@/components/ui/button";
 import { request, requestBlob } from "@/lib/api";
@@ -113,6 +114,24 @@ function Report({ report }: { report: NonNullable<Interview["report"]> }) {
         </div>
       )}
     </section>
+  );
+}
+
+/** 끝난 면접의 결과: 총평과 답변별 피드백 */
+export function InterviewResult({ interview, children }: { interview: Interview; children?: ReactNode }) {
+  if (!interview.report) return null;
+  return (
+    <>
+      <Report report={interview.report} />
+      <div className="panel space-y-8 p-5 sm:p-8">
+        <ol className="space-y-8">
+          {interview.turns.map((t, i) => (
+            <Turn key={i} turn={t} number={i + 1} />
+          ))}
+        </ol>
+        {children}
+      </div>
+    </>
   );
 }
 
@@ -440,20 +459,12 @@ export function InterviewRoom({
         </div>
       )}
       {interview?.report && (
-        <>
-          <Report report={interview.report} />
-          <div className="panel space-y-8 p-5 sm:p-8">
-            <ol className="space-y-8">
-              {interview.turns.map((t, i) => (
-                <Turn key={i} turn={t} number={i + 1} />
-              ))}
-            </ol>
-            <div className="space-y-3">
-              <p className="font-medium">새 질문으로 다시 해 볼까요?</p>
-              <ModeButtons verb="다시 하기" onPick={(m) => void begin(m)} disabled={!!busy} variant="outline" />
-            </div>
+        <InterviewResult interview={interview}>
+          <div className="space-y-3">
+            <p className="font-medium">새 질문으로 다시 해 볼까요?</p>
+            <ModeButtons verb="다시 하기" onPick={(m) => void begin(m)} disabled={!!busy} variant="outline" />
           </div>
-        </>
+        </InterviewResult>
       )}
       {room}
       {status}
