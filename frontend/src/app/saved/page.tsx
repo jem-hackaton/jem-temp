@@ -199,7 +199,6 @@ export default function SavedPage() {
     <Page
       art="papers"
       title="담은 공고"
-      lead="내 스펙과 견줘 무엇을 준비할지 보고, 결과가 나오면 합격이나 불합격을 눌러 주세요."
       action={
         !importing && (
           <Button size="lg" variant="light" onClick={() => setImporting(true)} disabled={!me}>

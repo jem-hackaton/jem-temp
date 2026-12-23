@@ -574,13 +574,13 @@ export default function PlanPage() {
       art="cubes"
       title="일정 관리"
       lead={
-        <p role="status">
-          {analyzing.size > 0
-            ? "담은 공고를 분석하고 있어요. 끝나면 일정에 넣을게요."
-            : syncing
-              ? "공고마다 필요한 준비를 비교해 겹치는 것을 묶고 있어요."
-              : "마감일에 맞춘 할 일이에요."}
-        </p>
+        (analyzing.size > 0 || syncing) && (
+          <p role="status">
+            {analyzing.size > 0
+              ? "담은 공고를 분석하고 있어요. 끝나면 일정에 넣을게요."
+              : "공고마다 필요한 준비를 비교해 겹치는 것을 묶고 있어요."}
+          </p>
+        )
       }
     >
       {error && (
