@@ -2,7 +2,6 @@
 
 import { Search } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import papers from "@/art/papers.webp";
 import { Dday } from "@/components/dday";
 import { Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
@@ -106,8 +105,8 @@ function Chip({ label, count, on, onClick }: { label: string; count?: number | s
       aria-pressed={on}
       onClick={onClick}
       className={cn(
-        "flex h-11 shrink-0 items-center gap-2 rounded-full border border-foreground/12 bg-foreground/5 px-4 text-sm font-semibold whitespace-nowrap outline-none hover:bg-foreground/12 focus-visible:ring-3 focus-visible:ring-ring",
-        on && "border-transparent bg-paper text-ink hover:bg-paper not-dark:bg-primary not-dark:text-white not-dark:hover:bg-primary not-dark:hover:text-white",
+        "flex h-11 shrink-0 items-center gap-2 rounded-full border border-input bg-white/75 px-4 text-sm font-semibold whitespace-nowrap outline-none hover:bg-accent dark:border-foreground/12 dark:bg-foreground/5 dark:hover:bg-foreground/12 focus-visible:ring-3 focus-visible:ring-ring",
+        on && "border-transparent bg-paper text-ink hover:bg-paper dark:border-transparent dark:bg-paper dark:hover:bg-paper not-dark:bg-primary not-dark:text-white not-dark:hover:bg-primary not-dark:hover:text-white",
       )}
     >
       {label} {count !== undefined && <span className={cn("tabular-nums", on ? "text-primary not-dark:text-white" : "text-brand")}>{count}</span>}
@@ -199,7 +198,7 @@ export default function BoardPage() {
 
   return (
     <Page
-      art={papers}
+      art="magnifier"
       title={`지금 지원할 수 있는 공고${board ? ` ${board.postings.length}개` : ""}`}
       lead={board ? `3일 안에 마감되는 공고 ${closing}개` : loadError ? "공고를 불러오지 못했어요" : "공고를 불러오는 중"}
     >

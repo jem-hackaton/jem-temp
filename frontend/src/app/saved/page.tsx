@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import papers from "@/art/papers.webp";
 import { Dday } from "@/components/dday";
 import { Page } from "@/components/page";
 import { TimeBar } from "@/components/price";
@@ -162,7 +161,7 @@ export default function SavedPage() {
   );
   return (
     <Page
-      art={papers}
+      art="papers"
       title="담은 공고"
       lead="내 스펙과 견줘 무엇을 준비할지 보고, 서류와 면접으로 이어 가세요."
       action={

@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import cubes from "@/art/cubes.webp";
 import { LineMap } from "@/components/line-map";
 import { Page } from "@/components/page";
 import { PriceDrops } from "@/components/price";
@@ -104,7 +103,7 @@ export default function StatusPage() {
   const lines = plan?.lines.filter((l) => postings.has(l.posting_id)) ?? [];
   return (
     <Page
-      art={cubes}
+      art="stairs"
       title="지원 현황"
       lead={
         <p role="status" className="min-h-7">

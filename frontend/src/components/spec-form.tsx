@@ -147,8 +147,8 @@ function Roles({ value, onChange }: { value: string[]; onChange: (roles: string[
                 aria-pressed={on}
                 onClick={() => onChange(on ? value.filter((r) => r !== role) : [...value, role])}
                 className={cn(
-                  "h-10 rounded-full border border-foreground/12 bg-foreground/5 px-4 text-sm font-semibold outline-none hover:bg-foreground/12 focus-visible:ring-3 focus-visible:ring-ring",
-                  on && "border-transparent bg-paper text-ink hover:bg-paper",
+                  "h-10 rounded-full border border-input bg-white/75 dark:border-foreground/12 dark:bg-foreground/5 px-4 text-sm font-semibold outline-none hover:bg-accent dark:hover:bg-foreground/12 focus-visible:ring-3 focus-visible:ring-ring",
+                  on && "border-transparent bg-paper text-ink hover:bg-paper dark:border-transparent dark:bg-paper dark:hover:bg-paper not-dark:bg-primary not-dark:text-white not-dark:hover:bg-primary",
                 )}
               >
                 {role}
@@ -271,10 +271,10 @@ export function SpecForm({
                 onClick={() => i !== step && go(i)}
                 className={cn(
                   "glass flex h-full w-full items-center gap-2.5 rounded-2xl px-4 py-3 text-left text-sm font-semibold break-keep outline-none hover:border-ring focus-visible:ring-3 focus-visible:ring-ring",
-                  i === step && "border-transparent bg-paper text-ink",
+                  i === step && "border-transparent bg-paper text-ink not-dark:bg-primary not-dark:text-white",
                 )}
               >
-                <span className={cn("tabular-nums", i === step ? "text-primary" : "text-brand")}>{i + 1}</span>
+                <span className={cn("tabular-nums", i === step ? "text-primary not-dark:text-white" : "text-brand")}>{i + 1}</span>
                 {s.title}
               </button>
             </li>
