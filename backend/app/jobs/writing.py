@@ -44,7 +44,7 @@ def similar_questions(plan: Plan, posting_id: str, question: str) -> list[tuple[
     return []
 
 
-def _posting(saved: SavedPosting) -> str:
+def posting_text(saved: SavedPosting) -> str:
     posting = saved.posting.model_dump(include={"type", "org", "title", "tags", "details"})
     if saved.analysis:
         posting["요건"] = [r.text for r in saved.analysis.requirements]
@@ -104,7 +104,7 @@ async def write(saved: SavedPosting, spec: Spec, question: str | None, note: str
                 reuse: str | None = None, current: Version | None = None) -> Version:
     """초안을 쓴다. reuse가 있으면 그 답을 이 공고에 맞게 바꾸고, current가 있으면 평가를 반영해 고친다."""
     facts = _facts(spec, note)
-    prompt = "내 사실:\n" + "\n".join(f"[{k}] {v}" for k, v in facts.items()) + "\n\n" + _posting(saved)
+    prompt = "내 사실:\n" + "\n".join(f"[{k}] {v}" for k, v in facts.items()) + "\n\n" + posting_text(saved)
     if question:
         prompt += f"\n\n문항: {question}"
     task = ""
@@ -140,7 +140,7 @@ class DraftEvaluation(BaseModel):
 async def evaluate(saved: SavedPosting, question: str | None, text: str) -> Evaluation:
     kind = "자기소개서 답" if question else "이력서(자기소개서 문항에 답하는지는 보지 않는다)"
     draft = await generate_structured(
-        _posting(saved) + (f"\n\n문항: {question}" if question else "") + f"\n\n<자료>\n{text}\n</자료>", DraftEvaluation,
+        posting_text(saved) + (f"\n\n문항: {question}" if question else "") + f"\n\n<자료>\n{text}\n</자료>", DraftEvaluation,
         system=f"채용 담당자로서 {kind}을 채점한다. 네 항목을 각각 0~25점으로 매긴다. "
                "job_fit: 공고의 직무와 맞는 경험인가. specificity: 상황, 행동, 결과가 숫자나 고유명사로 구체적인가. "
                "keywords: 공고의 핵심 기술과 요구 역량이 자연스럽게 드러나는가. writing: 구조, 문장, 맞춤법, 문항에 답했는지. "

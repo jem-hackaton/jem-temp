@@ -14,11 +14,12 @@ from typing import Annotated, TypeVar
 
 from fastapi import APIRouter, Header, HTTPException
 
-from app.jobs import analysis, plan, writing
+from app.jobs import analysis, interview, plan, writing
 from app.jobs.sources import KST, load_postings
 from app.jobs.store import get_store
-from app.schemas import (AnalyzeRequest, CardUpdate, DocumentsView, ImportRequest, Me, PlanView, Posting, PostingList,
-                         SavedPosting, SaveRequest, Spec, SpecParseRequest, Version, Writing, WritingRequest)
+from app.schemas import (AnalyzeRequest, CardUpdate, DocumentsView, ImportRequest, InterviewRequest,
+                         InterviewView, Me, PlanView, Posting, PostingList, SavedPosting, SaveRequest, Spec, SpecParseRequest,
+                         Version, Writing, WritingRequest)
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api")
@@ -185,7 +186,7 @@ async def get_documents(posting_id: str, user: UserId) -> DocumentsView:
     saved = await _get_saved(user, posting_id)
     docs = await asyncio.to_thread(get_store().get_documents, user, posting_id)
     questions, basis = writing.questions_of(saved)
-    return DocumentsView(**docs.model_dump(), questions=questions, questions_basis=basis)
+    return DocumentsView(resume=docs.resume, essays=docs.essays, interview=interview.view(docs.interview), questions=questions, questions_basis=basis)
 
 
 async def _reusable(user: str, posting_id: str, question: str) -> tuple[str, str] | None:
@@ -243,3 +244,43 @@ async def write_document(posting_id: str, req: WritingRequest, user: UserId) -> 
             docs.essays[req.question] = result
         await asyncio.to_thread(store.put_documents, user, posting_id, docs)
     return result
+
+
+# ---------- AI 면접 ----------
+
+@router.post("/saved/{posting_id}/interview")
+async def run_interview(posting_id: str, req: InterviewRequest, user: UserId) -> InterviewView:
+    store = get_store()
+    saved = await _get_saved(user, posting_id)
+    spec = await _require_spec(user)
+    docs = await asyncio.to_thread(store.get_documents, user, posting_id)
+    now = docs.interview
+    before = now.model_copy(deep=True) if now else None
+    if req.action == "start":
+        now = await _ai(interview.start(saved, spec, docs))
+    else:
+        if now is None or now.report:
+            raise HTTPException(409, "진행 중인 면접이 없어요. 새로 시작해 주세요.")
+        if req.action == "answer":
+            if not req.answer.strip():
+                raise HTTPException(422, "답변을 입력해 주세요.")
+            if now.turns[-1].answer is None:  # 피드백만 실패했으면 답은 이미 저장돼 있다
+                await _ai(interview.answer(saved, now, req.answer.strip()))
+        elif not any(t.answer for t in now.turns):
+            raise HTTPException(409, "답변을 하나 이상 한 뒤에 끝낼 수 있어요.")
+
+    async def store_interview(expected) -> None:
+        async with _write_locks[user]:
+            await _get_saved(user, posting_id)
+            latest = await asyncio.to_thread(store.get_documents, user, posting_id)  # 그사이 쓴 글을 지킨다
+            if latest.interview != expected:
+                raise HTTPException(409, "다른 창에서 면접이 진행됐어요. 새로 고쳐 주세요.")
+            latest.interview = now
+            await asyncio.to_thread(store.put_documents, user, posting_id, latest)
+
+    await store_interview(before)
+    if req.action == "finish" or now.turns[-1].answer is not None:
+        before = now.model_copy(deep=True)
+        await _ai(interview.finish(saved, spec, docs, now))
+        await store_interview(before)
+    return interview.view(now)
