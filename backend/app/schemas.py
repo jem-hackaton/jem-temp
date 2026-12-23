@@ -366,6 +366,25 @@ class AnswerFeedback(BaseModel):
     good: str
     improve: str
     example: str  # 내 사실로 쓴 모범 답안
+    manner: str | None = None  # 태도 조언. 답할 때 잰 수치가 없으면 None
+
+
+class AnswerSignals(BaseModel):
+    """답하는 동안 브라우저가 웹캠과 음성 인식으로 잰 수치. 영상과 소리는 서버로 오지 않는다.
+
+    웹캠을 끄면 얼굴·자세 값이, 글로 답하면 말 값이 None이다.
+    """
+    seconds: float = Field(ge=0, le=3600)  # 답한 시간
+    face: float | None = Field(default=None, ge=0, le=1)  # 얼굴이 화면에 보인 비율
+    gaze: float | None = Field(default=None, ge=0, le=1)  # 얼굴이 보일 때 정면(카메라·화면)을 본 비율
+    head_tilt: float | None = Field(default=None, ge=0, le=90)  # 고개 좌우 기울기 평균(도)
+    head_motion: float | None = Field(default=None, ge=0, le=90)  # 고개 방향이 흔들린 정도(도, 표준편차)
+    smile: float | None = Field(default=None, ge=0, le=1)  # 미소 비율
+    stiff: float | None = Field(default=None, ge=0, le=1)  # 굳은 표정(미간 찌푸림, 입술 누름) 비율
+    shoulder_tilt: float | None = Field(default=None, ge=0, le=90)  # 어깨 기울기 평균(도)
+    slouch: float | None = Field(default=None, ge=0, le=1)  # 처음 자세보다 구부정한 비율
+    chars_per_min: int | None = Field(default=None, ge=0, le=2000)  # 말한 글자 수(공백 제외) / 분
+    fillers: int | None = Field(default=None, ge=0, le=1000)  # '음', '어' 같은 군말 횟수
 
 
 class InterviewTurn(BaseModel):
@@ -373,13 +392,16 @@ class InterviewTurn(BaseModel):
     question: str
     answer: str | None = None
     feedback: AnswerFeedback | None = None
+    signals: AnswerSignals | None = None
 
 
 class InterviewReport(BaseModel):
-    score: int  # 답변 점수의 평균
+    score: int  # 답변 점수의 평균. 태도는 점수에 넣지 않는다
     summary: str
     strengths: list[str]
     improvements: list[str]
+    manner: str | None = None  # 태도 총평. 잰 수치가 없으면 None
+    signals: AnswerSignals | None = None  # 답한 시간으로 가중 평균한 수치 (군말은 합계)
 
 
 class Interview(BaseModel):
@@ -397,6 +419,7 @@ class InterviewView(BaseModel):
 class InterviewRequest(BaseModel):
     action: Literal["start", "answer", "finish"]
     answer: str = Field(default="", max_length=3000)
+    signals: AnswerSignals | None = None  # answer일 때만
 
 
 class Documents(BaseModel):

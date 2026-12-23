@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useRef, useState } from "react";
 import { Dday } from "@/components/dday";
 import { Hero } from "@/components/hero";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,7 @@ import { daysLeft, matchedKeywords, safeUrl, TYPE_LABELS } from "@/lib/postings"
 import type { Posting, PostingType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const PAGE = 40;
+const PAGE_SIZE = 10;
 
 function Row({ posting, matched }: { posting: Posting; matched: string[] }) {
   const { user, login, me, save, unsave } = useApp();
@@ -83,7 +83,8 @@ export default function BoardPage() {
   const [type, setType] = useState<PostingType | "all">("all");
   const [query, setQuery] = useState("");
   const [sortChoice, setSort] = useState<"match" | "deadline" | null>(null);
-  const [limit, setLimit] = useState(PAGE);
+  const [page, setPage] = useState(1);
+  const listTop = useRef<HTMLDivElement>(null);
   const search = useDeferredValue(query.trim().toLowerCase());
   const spec = me?.spec ?? null;
   const sort = sortChoice ?? (spec ? "match" : "deadline");
@@ -104,6 +105,13 @@ export default function BoardPage() {
     // 서버가 마감순으로 보내고 sort는 안정 정렬이라, 겹치는 수가 같으면 마감순이 유지된다
     return sort === "match" ? list.sort((a, b) => b.matched.length - a.matched.length) : list;
   }, [searched, type, sort]);
+
+  const pages = Math.ceil(shown.length / PAGE_SIZE);
+  const current = Math.min(page, Math.max(pages, 1)); // 다시 불러온 목록이 짧아져도 빈 쪽을 보여주지 않는다
+  function goTo(next: number) {
+    setPage(next);
+    listTop.current?.scrollIntoView();
+  }
 
   const counts = (t: PostingType) => searched.filter(({ posting }) => posting.type === t).length;
   const offline = board?.sources.filter((s) => !s.live).map((s) => s.name) ?? [];
@@ -130,7 +138,7 @@ export default function BoardPage() {
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
-              setLimit(PAGE);
+              setPage(1);
             }}
             className="mt-8 h-14 w-full max-w-xl rounded-full bg-card px-7 text-lg outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-brand"
           />
@@ -142,7 +150,7 @@ export default function BoardPage() {
                 aria-pressed={type === t}
                 onClick={() => {
                   setType(t);
-                  setLimit(PAGE);
+                  setPage(1);
                 }}
                 className={cn(
                   "flex items-center justify-between gap-2 rounded-2xl border border-input/60 bg-white/55 px-4 py-2.5 text-sm font-semibold backdrop-blur-md outline-none hover:bg-white/90 focus-visible:ring-3 focus-visible:ring-brand sm:flex-col sm:items-start sm:rounded-3xl sm:py-4",
@@ -160,14 +168,17 @@ export default function BoardPage() {
       </Hero>
 
       <div className="wrap pb-24">
-      <div className="mt-4 mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div ref={listTop} className="mt-4 mb-4 flex scroll-mt-28 flex-wrap items-center justify-between gap-3">
         <p className="section-title">
           {type === "all" ? "전체" : TYPE_LABELS[type]} {board && `${shown.length}개`}
         </p>
         <select
           aria-label="정렬"
           value={sort}
-          onChange={(e) => setSort(e.target.value as "match" | "deadline")}
+          onChange={(e) => {
+            setSort(e.target.value as "match" | "deadline");
+            setPage(1);
+          }}
           className="h-10 rounded-full border border-input bg-card px-4 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <option value="deadline">마감 빠른 순</option>
@@ -182,16 +193,22 @@ export default function BoardPage() {
         <p className="py-12 text-center text-muted-foreground">조건에 맞는 공고가 없어요. 검색어나 유형을 바꿔 보세요.</p>
       )}
       <ul className={cn("divide-y", shown.length > 0 && "border-y")}>
-        {shown.slice(0, limit).map(({ posting, matched }) => (
+        {shown.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE).map(({ posting, matched }) => (
           <Row key={posting.id} posting={posting} matched={matched} />
         ))}
       </ul>
-      {shown.length > limit && (
-        <div className="py-6 text-center">
-          <Button variant="outline" onClick={() => setLimit(limit + PAGE)}>
-            {Math.min(PAGE, shown.length - limit)}개 더 보기
+      {pages > 1 && (
+        <nav aria-label="공고 페이지" className="flex items-center justify-center gap-4 py-6">
+          <Button variant="outline" disabled={current === 1} onClick={() => goTo(current - 1)}>
+            이전
           </Button>
-        </div>
+          <span aria-live="polite" className="text-sm tabular-nums">
+            {current} / {pages}
+          </span>
+          <Button variant="outline" disabled={current === pages} onClick={() => goTo(current + 1)}>
+            다음
+          </Button>
+        </nav>
       )}
       {offline.length > 0 && (
         <p className="py-4 text-sm text-muted-foreground">

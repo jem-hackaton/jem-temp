@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // npm install 때 복사하는 MediaPipe 실행 파일
+    "public/mediapipe/wasm/**",
   ]),
 ]);
 
