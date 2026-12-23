@@ -239,7 +239,7 @@ test("스펙 등록 → 겹치는 공고 먼저 보기 → 담기 → 갭 분석
 
 test("담은 공고 → 겹치는 준비를 합친 일정 → 버튼과 끌어서 옮기기", async ({ page }) => {
   await mockApi(page);
-  await page.goto("/");
+  await page.goto("/postings");
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("button", { name: "프론트엔드 채용 담기" }).click();
   await page.getByRole("link", { name: "일정" }).click();
@@ -261,7 +261,7 @@ test("담은 공고 → 겹치는 준비를 합친 일정 → 버튼과 끌어�
 
 test("자소서 초안 → 평가 → 질문에 답해 개선 → 점수 변화", async ({ page }) => {
   await mockApi(page);
-  await page.goto("/");
+  await page.goto("/postings");
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("link", { name: /담은 공고/ }).click();
   await page.getByRole("link", { name: "이력서·자소서·면접 준비" }).click();
@@ -288,7 +288,7 @@ test("자소서 초안 → 평가 → 질문에 답해 개선 → 점수 변화"
 
 test("AI 면접 → 꼬리 질문 → 답변별 피드백", async ({ page }) => {
   await mockApi(page);
-  await page.goto("/");
+  await page.goto("/postings");
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("link", { name: /담은 공고/ }).click();
   await page.getByRole("link", { name: "이력서·자소서·면접 준비" }).click();
@@ -310,7 +310,7 @@ test("AI 면접 → 꼬리 질문 → 답변별 피드백", async ({ page }) => 
 
 test("불합격 → 남은 준비 → 조금만 더하면 되는 공고 담기", async ({ page }) => {
   await mockApi(page);
-  await page.goto("/");
+  await page.goto("/postings");
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("link", { name: /담은 공고/ }).click();
   await page.getByRole("button", { name: "불합격" }).click();
@@ -328,7 +328,7 @@ test("불합격 → 남은 준비 → 조금만 더하면 되는 공고 담기",
 
 test("공부 루틴 → 학습지 → 퀴즈를 맞히면 카드 완료", async ({ page }) => {
   await mockApi(page);
-  await page.goto("/");
+  await page.goto("/postings");
   await page.getByRole("button", { name: "서버 인턴 담기" }).click();
   await page.getByRole("link", { name: "일정", exact: true }).click();
   await page.getByRole("link", { name: "AI와 공부하기" }).click();
@@ -351,7 +351,7 @@ test("공부 루틴 → 학습지 → 퀴즈를 맞히면 카드 완료", async 
 
 test("유형과 검색어로 공고를 거른다", async ({ page }) => {
   await mockApi(page);
-  await page.goto("/");
+  await page.goto("/postings");
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(["프론트엔드 채용", "서버 인턴"]);
   await page.getByRole("button", { name: /채용연계형 인턴/ }).click();
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(["서버 인턴"]);
@@ -361,7 +361,7 @@ test("유형과 검색어로 공고를 거른다", async ({ page }) => {
 
 test("서버에 연결하지 못하면 안내하고 다시 불러올 수 있다", async ({ page }) => {
   await page.route(API, (route) => route.abort());
-  await page.goto("/");
+  await page.goto("/postings");
   await expect(page.getByText("서버에 연결하지 못했어요.", { exact: false })).toBeVisible();
   await page.unroute(API);
   await mockApi(page);

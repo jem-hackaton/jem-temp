@@ -89,7 +89,7 @@ export default function SpecPage() {
           {saved && (
             <p role="status" className="mt-4 text-sm">
               저장했어요.{" "}
-              <Link href="/" className="font-medium text-phosphor underline underline-offset-4">
+              <Link href="/postings" className="font-medium text-phosphor underline underline-offset-4">
                 나와 겹치는 공고 보기
               </Link>
             </p>

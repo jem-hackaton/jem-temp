@@ -126,7 +126,8 @@ for (const width of [375, 640, 1440]) {
       page.getByRole("link", { name: "개취뽀" }).boundingBox(),
       nav.locator("..").boundingBox(),
     ]);
-    expect(navBox!.x).toBeGreaterThanOrEqual(logoBox!.x + logoBox!.width);
+    // 좁은 화면에서는 메뉴가 로고 아래 줄로 내려간다
+    if (navBox!.y < logoBox!.y + logoBox!.height) expect(navBox!.x).toBeGreaterThanOrEqual(logoBox!.x + logoBox!.width);
     expect(navBox!.x + navBox!.width).toBeLessThanOrEqual(barBox!.x + barBox!.width);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });

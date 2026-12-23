@@ -6,9 +6,9 @@ import { Button } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
 
 // 로그인하지 않아도 볼 수 있는 화면. /agent는 메뉴에 없는 개발용 화면이다
-const PUBLIC = ["/", "/agent"];
+const PUBLIC = ["/", "/postings", "/agent"];
 
-/** 공고 목록이 아닌 화면은 로그인해야 보인다 */
+/** 소개와 공고 목록이 아닌 화면은 로그인해야 보인다 */
 export function LoginGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user, login } = useApp();

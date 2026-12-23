@@ -47,7 +47,7 @@ async function mock(page: Page, google = { cancel: false }) {
 
 test("로그인하지 않으면 공고 목록만 보이고, 담기를 누르면 로그인한 뒤 돌아온다", async ({ page }) => {
   const tokens = await mock(page);
-  await page.goto("/");
+  await page.goto("/postings");
   await expect(page.getByRole("heading", { name: "서버 개발자" })).toBeVisible();
   for (const path of ["/saved", "/plan", "/spec", "/friends", "/prepare", "/study"]) {
     await page.goto(path);
@@ -55,10 +55,10 @@ test("로그인하지 않으면 공고 목록만 보이고, 담기를 누르면 
   }
   expect(tokens).toEqual([]);
 
-  await page.goto("/");
+  await page.goto("/postings");
   await page.getByRole("button", { name: "서버 개발자 담기" }).click();
   await expect(page.getByRole("button", { name: "로그아웃" })).toBeVisible();
-  await expect(page).toHaveURL(/\/$/); // 로그인 코드는 주소에서 지운다
+  await expect(page).toHaveURL(/\/postings$/); // 로그인 코드는 주소에서 지운다
   await expect.poll(() => tokens[0]).toBe("Bearer e2e-token");
 });
 
@@ -95,4 +95,18 @@ test("375px에서 가로 스크롤이 없다", async ({ page }) => {
   await page.goto("/plan");
   await expect(page.getByRole("button", { name: "Google로 로그인" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
+test("소개 화면에서 시작하기를 누르면 로그인한 뒤 스펙 등록으로 이어진다", async ({ page }) => {
+  await mock(page);
+  for (const width of [375, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("취업 준비가 일정이 돼요");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await page.getByRole("link", { name: "시작하기" }).click();
+  await page.getByRole("button", { name: "Google로 로그인" }).click();
+  await expect(page.getByRole("button", { name: "로그아웃" })).toBeVisible();
+  await expect(page).toHaveURL(/\/spec$/);
 });

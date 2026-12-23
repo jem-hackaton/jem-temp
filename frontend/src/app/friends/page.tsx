@@ -201,7 +201,7 @@ export default function FriendsPage() {
               {me ? (
                 <p className="mt-3 break-keep">
                   공고를 담으면 같은 공고를 준비하는 친구와, 같이 준비하기 좋은 공부를 여기에 보여 드려요.{" "}
-                  <Link href="/" className={linkClass}>
+                  <Link href="/postings" className={linkClass}>
                     공고 보러 가기
                   </Link>
                 </p>

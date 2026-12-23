@@ -282,7 +282,7 @@ export default function SavedPage() {
       {me?.saved.length === 0 && (
         <div className="py-16 text-center">
           <p className="text-muted-foreground">아직 담은 공고가 없어요.</p>
-          <Link href="/" className="mt-2 inline-block font-medium text-phosphor underline underline-offset-4">
+          <Link href="/postings" className="mt-2 inline-block font-medium text-phosphor underline underline-offset-4">
             공고 보러 가기
           </Link>
         </div>

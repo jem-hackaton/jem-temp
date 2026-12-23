@@ -1,209 +1,86 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState } from "react";
-import { Dday } from "@/components/dday";
-import { Hourglass } from "@/components/hourglass";
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 import { useApp } from "@/hooks/use-app";
-import { daysLeft, matchedKeywords, safeUrl, TYPE_LABELS } from "@/lib/postings";
-import type { Posting, PostingType } from "@/lib/types";
-import { cn } from "@/lib/utils";
 
-const PAGE = 40;
+const STEPS = [
+  { title: "공고를 한곳에서 골라요", body: "채용, 인턴, 부트캠프, 공모전, 대외활동 공고를 모았어요. 스펙은 한 번만 등록하면 나와 겹치는 공고부터 보여요." },
+  { title: "마감일부터 거꾸로 일정을 짜요", body: "공고마다 필요한 준비를 뽑고, 겹치는 준비는 카드 하나로 합쳐요. 먼저 할 일과 시간이 모자란 공고도 알려 줘요." },
+  { title: "일정에서 바로 준비해요", body: "이력서와 자소서를 쓰고 평가받고, AI 면접을 연습하고, 날짜별 학습지로 공부해요." },
+  { title: "불합격해도 준비는 남아요", body: "이미 해 둔 준비로 지원할 수 있는 다른 공고와, 더 필요한 시간을 찾아 줘요." },
+];
 
-function Row({ posting, matched }: { posting: Posting; matched: string[] }) {
-  const { user, login, me, save, unsave } = useApp();
-  const [pending, setPending] = useState(false);
-  const saved = !!me?.saved.some((s) => s.posting.id === posting.id);
-  const matchedSet = new Set(matched.map((k) => k.toLowerCase()));
+// 공고 2개를 담은 예시. [준비, 따로 할 때 시간, 합쳤을 때 시간]
+const EXAMPLE: [string, number, number][] = [
+  ["SQL 연습", 40, 20],
+  ["Docker 익히기", 16, 8],
+  ["지원서 2개 쓰기", 12, 12],
+];
+const sum = (i: 1 | 2) => EXAMPLE.reduce((total, row) => total + row[i], 0);
 
-  async function toggle() {
-    if (!user) return login();
-    setPending(true);
-    await (saved ? unsave(posting.id) : save(posting.id));
-    setPending(false);
-  }
-
-  return (
-    <li className="flex gap-3 border-b px-4 py-5 last:border-b-0 hover:bg-muted sm:gap-6 sm:px-6">
-      <Dday deadline={posting.deadline} />
-      <details className="group min-w-0 flex-1">
-        <summary className="cursor-pointer list-none rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
-          <p className="text-sm text-muted-foreground">
-            {TYPE_LABELS[posting.type]}
-            {posting.org && <span className="font-medium text-foreground"> {posting.org}</span>}
-          </p>
-          <h2 className="mt-1 text-lg leading-snug font-semibold break-keep group-hover:underline">{posting.title}</h2>
-          {matched.length > 0 && (
-            <p className="mt-1.5 text-sm font-medium text-phosphor">내 스펙과 겹침: {matched.slice(0, 6).join(", ")}</p>
-          )}
-          <p className="mt-1 line-clamp-1 text-sm text-muted-foreground group-open:line-clamp-none">
-            {posting.tags.filter((t) => !matchedSet.has(t.toLowerCase())).join(", ")}
-          </p>
-        </summary>
-        <dl className="mt-3 grid gap-2 text-sm">
-          {Object.entries(posting.details).map(([k, v]) => (
-            <div key={k} className="grid gap-x-4 sm:grid-cols-[7rem_1fr]">
-              <dt className="text-muted-foreground">{k}</dt>
-              <dd className="whitespace-pre-line">{v}</dd>
-            </div>
-          ))}
-          <div className="grid gap-x-4 sm:grid-cols-[7rem_1fr]">
-            <dt className="text-muted-foreground">출처</dt>
-            <dd className="flex flex-wrap gap-x-4">
-              {posting.source}
-              {safeUrl(posting.url) && (
-                <a className="underline underline-offset-4" href={safeUrl(posting.url)} target="_blank" rel="noreferrer">
-                  공고 원문
-                </a>
-              )}
-              {safeUrl(posting.apply_url) && posting.apply_url !== posting.url && (
-                <a className="underline underline-offset-4" href={safeUrl(posting.apply_url)} target="_blank" rel="noreferrer">
-                  지원 페이지
-                </a>
-              )}
-            </dd>
-          </div>
-        </dl>
-      </details>
-      <Button
-        variant={saved ? "secondary" : "outline"}
-        aria-label={`${posting.title} ${saved ? "빼기" : "담기"}`}
-        onClick={toggle}
-        disabled={pending || (user !== null && !me)}
-      >
-        {saved ? "담김" : "담기"}
-      </Button>
-    </li>
-  );
-}
-
-export default function BoardPage() {
-  const { board, me, loadError } = useApp();
-  const [type, setType] = useState<PostingType | "all">("all");
-  const [query, setQuery] = useState("");
-  const [sortChoice, setSort] = useState<"match" | "deadline" | null>(null);
-  const [limit, setLimit] = useState(PAGE);
-  const search = useDeferredValue(query.trim().toLowerCase());
-  const spec = me?.spec ?? null;
-  const sort = sortChoice ?? (spec ? "match" : "deadline");
-
-  const all = useMemo(
-    () => (board?.postings ?? []).map((posting) => ({ posting, matched: matchedKeywords(posting, spec) })),
-    [board, spec],
-  );
-  const searched = useMemo(
-    () =>
-      all.filter(({ posting: p }) =>
-        search.split(/\s+/).every((w) => [p.title, p.org, ...p.tags].join(" ").toLowerCase().includes(w)),
-      ),
-    [all, search],
-  );
-  const shown = useMemo(() => {
-    const list = searched.filter(({ posting }) => type === "all" || posting.type === type);
-    // 서버가 마감순으로 보내고 sort는 안정 정렬이라, 겹치는 수가 같으면 마감순이 유지된다
-    return sort === "match" ? list.sort((a, b) => b.matched.length - a.matched.length) : list;
-  }, [searched, type, sort]);
-
-  const counts = (t: PostingType) => searched.filter(({ posting }) => posting.type === t).length;
-  const offline = board?.sources.filter((s) => !s.live).map((s) => s.name) ?? [];
-
-  const closing = all.filter(({ posting }) => {
-    const days = daysLeft(posting.deadline);
-    return days !== null && days >= 0 && days <= 3;
-  }).length;
-
+export default function LandingPage() {
+  const { me } = useApp();
   return (
     <main className="page">
-      <h1 className="page-title">
-        지금 지원할 수 있는 공고
-        {board && <span className="font-pixel font-normal text-phosphor"> {board.postings.length}</span>}
-        {board && "개"}
-      </h1>
-
-      <section className="crt crt-on mt-8 p-4 text-base sm:p-8">
-        <div className="grid items-center gap-x-12 lg:grid-cols-[auto_1fr]">
-          <Hourglass className="hidden px-6 leading-none lg:block" />
-          <div>
-            <p className="border-b border-phosphor/40 px-3 pb-3">
-              {board ? `3일 안에 마감되는 공고 ${closing}개` : loadError ? "공고를 불러오지 못했어요" : "공고를 불러오는 중"}
-            </p>
-            <div className="mt-3" role="group" aria-label="공고 유형">
-              {(["all", ...Object.keys(TYPE_LABELS)] as (PostingType | "all")[]).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  aria-pressed={type === t}
-                  onClick={() => {
-                    setType(t);
-                    setLimit(PAGE);
-                  }}
-                  className={cn(
-                    "flex w-full items-center gap-3 px-3 py-1.5 text-left outline-none hover:bg-phosphor/20 focus-visible:ring-2 focus-visible:ring-ring",
-                    type === t && "crt-inverse hover:bg-phosphor",
-                  )}
-                >
-                  {t === "all" ? "전체" : TYPE_LABELS[t]} <span aria-hidden className="leader" />
-                  <span>{board ? (t === "all" ? searched.length : counts(t)) : "-"}</span>
-                </button>
-              ))}
-            </div>
+      <section className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+        <div>
+          <h1 className="page-title">
+            공고를 담으면
+            <br />
+            취업 준비가 일정이 돼요
+          </h1>
+          <p className="mt-6 max-w-xl text-lg break-keep">
+            개취뽀는 여러 공고의 준비를 한 일정으로 합쳐요. 같은 공부를 두 번 계획하지 않고, 자소서와 면접까지 이어서 준비하세요.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            {/* 로그인하지 않았으면 /spec에서 로그인부터 안내한다 */}
+            <Link href={me?.spec ? "/postings" : "/spec"} className={buttonVariants({ size: "lg", className: "px-8 text-base" })}>
+              시작하기
+            </Link>
+            <Link href="/postings" className={buttonVariants({ variant: "outline", size: "lg", className: "text-base" })}>
+              공고 먼저 보기
+            </Link>
           </div>
         </div>
-        <label className="mt-5 flex items-center gap-3 border-t border-phosphor/40 px-3 pt-4 focus-within:border-phosphor">
-          <span aria-hidden>검색 &gt;</span>
-          <input
-            type="search"
-            aria-label="공고 검색"
-            placeholder="회사, 직무, 기술"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setLimit(PAGE);
-            }}
-            className="h-9 min-w-0 flex-1 bg-transparent outline-none placeholder:text-phosphor/70"
-          />
-        </label>
+        <div className="rounded-lg border bg-card p-5 sm:p-8">
+          <h2 className="text-xl font-bold break-keep">겹치는 준비는 한 번만 해요</h2>
+          <p className="mt-1 text-sm text-muted-foreground">예시: 공고 2개를 담았을 때</p>
+          <ul className="mt-5 grid">
+            {EXAMPLE.map(([name, apart, merged]) => (
+              <li key={name} className="flex justify-between gap-3 border-t py-3">
+                {name}
+                <span className="tabular-nums">
+                  {apart !== merged && <del className="mr-2 text-muted-foreground">{apart}시간</del>}
+                  <span className="font-semibold">{merged}시간</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 flex items-baseline justify-between gap-3 rounded-lg bg-secondary px-4 py-3 font-semibold">
+            아낀 시간 <span className="text-2xl font-bold tabular-nums">{sum(1) - sum(2)}시간</span>
+          </p>
+        </div>
       </section>
 
-      <div className="mt-10 mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-lg font-semibold">
-          {type === "all" ? "전체" : TYPE_LABELS[type]} {board && `${shown.length}개`}
-        </p>
-        <select
-          aria-label="정렬"
-          value={sort}
-          onChange={(e) => setSort(e.target.value as "match" | "deadline")}
-          className="h-10 rounded-full border border-input bg-card px-4 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          <option value="deadline">마감 빠른 순</option>
-          <option value="match" disabled={!spec}>
-            내 스펙과 많이 겹치는 순
-          </option>
-        </select>
-      </div>
-
-      {!board && !loadError && <p className="py-12 text-center text-muted-foreground">공고를 불러오는 중이에요.</p>}
-      {board && shown.length === 0 && (
-        <p className="py-12 text-center text-muted-foreground">조건에 맞는 공고가 없어요. 검색어나 유형을 바꿔 보세요.</p>
-      )}
-      <ul className={cn(shown.length > 0 && "glass")}>
-        {shown.slice(0, limit).map(({ posting, matched }) => (
-          <Row key={posting.id} posting={posting} matched={matched} />
-        ))}
-      </ul>
-      {shown.length > limit && (
-        <div className="py-6 text-center">
-          <Button variant="outline" onClick={() => setLimit(limit + PAGE)}>
-            {Math.min(PAGE, shown.length - limit)}개 더 보기
-          </Button>
-        </div>
-      )}
-      {offline.length > 0 && (
-        <p className="py-4 text-sm text-muted-foreground">
-          {offline.join(", ")} 공고는 실시간이 아니라 저장해 둔 목록이에요. 지원 전에 원문을 확인하세요.
-        </p>
-      )}
+      <section aria-labelledby="steps" className="mt-20">
+        <h2 id="steps" className="text-2xl font-bold sm:text-3xl">
+          이렇게 준비해요
+        </h2>
+        <ol className="mt-6 rounded-lg border bg-card">
+          {STEPS.map(({ title, body }, i) => (
+            <li key={title} className="flex gap-4 border-b px-4 py-6 last:border-b-0 sm:gap-8 sm:px-8">
+              <span aria-hidden className="text-2xl font-bold text-primary tabular-nums">
+                {i + 1}
+              </span>
+              <div className="grid flex-1 gap-x-8 gap-y-1 md:grid-cols-[18rem_1fr]">
+                <h3 className="text-lg font-semibold break-keep">{title}</h3>
+                <p className="break-keep text-muted-foreground">{body}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
     </main>
   );
 }
