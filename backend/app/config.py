@@ -29,7 +29,6 @@ class Settings(BaseSettings):
 
     supabase_url: str | None = None
     supabase_secret_key: str | None = None
-    shared_user_id: str | None = None  # 넣으면 로그인하지 않은 요청을 모두 이 사용자로 처리한다 (ADR 0043)
 
     @property
     def cors_origin_list(self) -> list[str]:

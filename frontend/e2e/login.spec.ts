@@ -13,7 +13,7 @@ const POSTING: Posting = {
   id: "p1", type: "job", org: "회사", title: "서버 개발자", deadline: null, tags: [], url: null, apply_url: null, source: "테스트", details: {}, custom: false,
 };
 
-async function mock(page: Page, google = { cancel: false }, shared = false) {
+async function mock(page: Page, google = { cancel: false }) {
   const tokens: (string | undefined)[] = []; // 사용자별 API에 보낸 Authorization
   const me: Me = { spec: null, saved: [], storage: "supabase" };
   const plan: PlanView = { cards: [], focus: [], today: [], warnings: [], saved_hours: 0, needs_sync: false, lines: [], prices: [], budget: { daily_hours: 4, until: null, available: null, needed: 0, balance: null } };
@@ -23,7 +23,6 @@ async function mock(page: Page, google = { cancel: false }, shared = false) {
     const path = new URL(req.url()).pathname;
     if (path === "/api/postings")
       return route.fulfill({ headers: cors, json: { postings: [POSTING], sources: [] } });
-    if (!req.headers().authorization && !shared) return route.fulfill({ status: 401, headers: cors, json: {} });
     tokens.push(req.headers().authorization);
     return route.fulfill({ headers: cors, json: path === "/api/plan" ? plan : path === "/api/insights" ? { levers: [], experiences: [], failures: [], patterns: [] } : me });
   });
@@ -111,18 +110,6 @@ test("소개 화면에서 시작하기를 누르면 바로 로그인하고 스�
   await expect(page).toHaveURL(/\/spec$/);
   await expect(page.getByRole("button", { name: "로그아웃" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "주 메뉴" })).toBeVisible();
-});
-
-test("공용 계정이 켜져 있으면 Google 로그인 없이 들어가고, 새로고침해도 이어진다", async ({ page }) => {
-  const tokens = await mock(page, undefined, true);
-  await page.goto("/");
-  await page.getByRole("button", { name: "시작하기" }).first().click();
-  await expect(page).toHaveURL(/\/spec$/);
-  await page.reload();
-  await expect(page.getByRole("button", { name: "로그아웃" })).toBeVisible();
-  expect(tokens.every((t) => t === undefined)).toBe(true);
-  await page.getByRole("button", { name: "로그아웃" }).click();
-  await expect(page.getByRole("button", { name: "Google로 로그인" })).toBeVisible();
 });
 
 test("소개 화면에서 로그인을 취소하면 소개에 남고, 다시 시작할 수 있다", async ({ page }) => {

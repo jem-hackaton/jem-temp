@@ -29,7 +29,6 @@ def token(key=KEY, **over):
 def client(monkeypatch):
     monkeypatch.setenv("SUPABASE_URL", "https://test.supabase.co")
     monkeypatch.setenv("SUPABASE_SECRET_KEY", "secret")
-    monkeypatch.setenv("SHARED_USER_ID", "")
     get_settings.cache_clear()
     gotrue = SyncGoTrueClient(url="https://test.supabase.co/auth/v1")
     jwk = json.loads(jwt.algorithms.ECAlgorithm.to_jwk(KEY.public_key())) | {"kid": "k1", "alg": "ES256"}
@@ -57,14 +56,6 @@ def test_bad_tokens_are_rejected(client, bad):
 
 def test_user_id_header_is_not_trusted(client):
     assert client.get("/api/me", headers={"X-User-Id": USER}).status_code == 401
-
-
-def test_shared_user_needs_no_login(client, monkeypatch):
-    monkeypatch.setenv("SHARED_USER_ID", USER)
-    get_settings.cache_clear()
-    assert client.get("/api/me").status_code == 200
-    assert auth.current_user(None) == USER
-    assert get_me(client, "garbage").status_code == 401
 
 
 def test_every_api_but_postings_needs_login(client):
