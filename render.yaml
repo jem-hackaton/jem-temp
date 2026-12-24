@@ -30,3 +30,5 @@ services:
         sync: false
       - key: SUPABASE_SECRET_KEY
         sync: false
+      - key: SHARED_USER_ID # 넣으면 로그인 없이 모두가 이 계정을 쓴다 (ADR 0043)
+        sync: false

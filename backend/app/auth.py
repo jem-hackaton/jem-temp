@@ -16,9 +16,11 @@ Bearer = Annotated[HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_
 
 def current_user(credentials: Bearer) -> str:
     login = HTTPException(401, "로그인이 필요해요. 다시 로그인해 주세요.", headers={"WWW-Authenticate": "Bearer"})
-    if credentials is None:
-        raise login
     s = get_settings()
+    if credentials is None:
+        if s.shared_user_id:
+            return s.shared_user_id
+        raise login
     if not (s.supabase_url and s.supabase_secret_key):
         raise HTTPException(503, "서버에 로그인 설정이 없어요. (SUPABASE_URL, SUPABASE_SECRET_KEY)")
     try:

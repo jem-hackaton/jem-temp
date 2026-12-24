@@ -29,6 +29,10 @@ type AppState = {
   savePortfolio: (file: File | null) => Promise<void>;
 };
 
+// 서버가 공용 계정을 켜 두면 Google 로그인 없이 들어간다. 새로고침해도 이어지게 브라우저에 표시해 둔다 (ADR 0043)
+const SHARED_KEY = "shared-login";
+const SHARED_USER: User = { id: "shared", email: "공용 계정" };
+
 const AppContext = createContext<AppState | null>(null);
 
 export function useApp(): AppState {
@@ -52,7 +56,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     // Google 로그인을 취소하거나 실패하면 주소에 error를 붙여 돌아온다
     const failed = /[?&#]error=/.test(window.location.search + window.location.hash);
     const { data } = getSupabase().auth.onAuthStateChange((event, session) => {
-      const next = session && { id: session.user.id, email: session.user.email ?? "" };
+      const next = session
+        ? { id: session.user.id, email: session.user.email ?? "" }
+        : localStorage.getItem(SHARED_KEY) ? SHARED_USER : null;
       setUser((u) => (u && next && u.id === next.id ? u : next)); // 토큰만 갱신됐으면 그대로 둔다
       if (event === "INITIAL_SESSION" && failed && !session) setError("Google 로그인을 끝내지 못했어요. 다시 시도해 주세요.");
     });
@@ -107,6 +113,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     () => ({
       user,
       login: async () => {
+        setUser(undefined);
+        const shared = await request<Me>("GET", "/api/me").then(() => true, () => false);
+        if (shared) {
+          localStorage.setItem(SHARED_KEY, "1");
+          return setUser(SHARED_USER);
+        }
+        setUser(null);
         // 지난번에 실패한 흔적이 주소에 남아 있으면 다음 로그인도 실패로 처리되므로 지운다
         const back = new URL(window.location.href);
         back.hash = "";
@@ -122,6 +135,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
       },
       logout: async () => {
+        localStorage.removeItem(SHARED_KEY);
+        if (user?.id === SHARED_USER.id) return setUser(null);
         // 이 브라우저에서만 로그아웃한다
         const { error: failed } = await getSupabase().auth.signOut({ scope: "local" });
         if (failed) setError("로그아웃하지 못했어요. 다시 시도해 주세요.");
